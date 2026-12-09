@@ -1,0 +1,54 @@
+{
+  "info": {
+    "_postman_id": "e1a86a92-8a4e-4f2c-9c2a-7f7e3c5d1a10",
+    "name": "VerityQA",
+    "description": "VerityQA API checks. Phase 0 contains only the API foundation health check.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Foundation - API metadata",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 OK', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('returns VerityQA API metadata', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.name).to.eql('VerityQA API');",
+              "  pm.expect(body.version).to.eql('0.1.0');",
+              "  pm.expect(body.status).to.eql('ok');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api",
+          "host": ["{{baseUrl}}"],
+          "path": ["api"]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ]
+}

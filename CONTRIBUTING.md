@@ -16,7 +16,7 @@ Shared root files, cross-module configuration, `server/src/common/**`, `server/s
 ## Git workflow
 
 1. `main` is stable. After the initial bootstrap, never commit directly to it.
-2. Work only on your ownership branch: `feature/frontend`, `feature/database`, `feature/backend`.
+2. Work only on your ownership branch: `feature/frontend`, `feature/database`, `feature/backend`. Commits may be created from the team workstation, but the author identity must match the branch and area owner.
 3. Before switching branches, run `git status --short` and confirm the working tree is clean.
 4. Commit after a logically complete, verified unit of work — not once at the end of the project.
 5. Open a pull request from your ownership branch to `main`; another member must review it.
@@ -26,7 +26,13 @@ Shared root files, cross-module configuration, `server/src/common/**`, `server/s
 
 ## Commit authorship
 
-Use each member's real name and verified email with per-command Git configuration. Never change global Git identity.
+Commits are created from the team workstation, where Git Credential Manager stores credentials for the team's GitHub accounts. Each commit must be authored by the owner of the area it touches:
+
+- `feature/frontend` → Anshara Zahoor \<ansharazahoor9@gmail.com\>
+- `feature/database` → Muhammad Hasnat \<hasnatmuhammad718@gmail.com\>
+- `feature/backend` → Azlan Zafar \<azlant231@gmail.com\>
+
+Use per-command Git configuration with the matching identity. Never change global Git identity.
 
 ```powershell
 git -c user.name="Anshara Zahoor" -c user.email="ansharazahoor9@gmail.com" commit -m "feat(frontend): implement protected application routing"
@@ -34,7 +40,7 @@ git -c user.name="Muhammad Hasnat" -c user.email="hasnatmuhammad718@gmail.com" c
 git -c user.name="Azlan Zafar" -c user.email="azlant231@gmail.com" commit -m "feat(backend): implement authentication endpoints"
 ```
 
-Only use a member's identity for work they reviewed and accepted. No empty commits, artificial contribution commits, backdating, or identity changes after the fact.
+Members must review and accept the commits authored under their identity. No empty commits, artificial contribution commits, backdating, or identity changes after the fact.
 
 ## Commit messages
 
@@ -63,10 +69,12 @@ Never commit `.env`, tokens, passwords, personal access tokens, private SSH keys
 
 ## Authentication for pushes
 
-No SSH identities are configured, so use HTTPS with Git Credential Manager. Force the correct account with a username-qualified URL, for example:
+No SSH identities are configured, so use HTTPS with Git Credential Manager. Push each ownership branch with the username-qualified URL for that branch's owner:
 
 ```powershell
+git push https://Azlan-UI@github.com/Azlan-UI/VerityQA.git feature/backend
 git push https://Anshara01@github.com/Azlan-UI/VerityQA.git feature/frontend
+git push https://hasnat-456@github.com/Azlan-UI/VerityQA.git feature/database
 ```
 
-Each member must authenticate as themselves; do not pretend a push was authenticated as another account.
+The workstation has Git Credential Manager entries for the team accounts; if a push prompts for credentials, sign in as the owner of that branch. Never push an ownership branch from a different account.

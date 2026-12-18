@@ -18,6 +18,11 @@ export interface PaginatedProjects {
   limit: number;
 }
 
+/** Escapes LIKE/ILIKE wildcards so user input matches literally. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
 @Injectable()
 export class ProjectsService {
   constructor(
@@ -76,7 +81,7 @@ export class ProjectsService {
     }
     if (query.search) {
       qb.andWhere('(project.name ILIKE :q OR project.description ILIKE :q)', {
-        q: `%${query.search}%`,
+        q: `%${escapeLike(query.search)}%`,
       });
     }
 
@@ -130,6 +135,10 @@ export class ProjectsService {
       const project = await repo.findOne({ where: { id } });
       if (!project) throw new NotFoundException('Project not found');
       this.assertCanAccess(project, user);
+      if (project.status === ProjectStatus.ARCHIVED) {
+        // Idempotent: archiving again changes nothing and is not re-audited.
+        return { message: 'Project archived' };
+      }
 
       // Archive semantics: soft status change rather than hard delete by default
       project.status = ProjectStatus.ARCHIVED;

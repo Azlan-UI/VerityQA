@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import type { App } from 'supertest/types';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup-app';
+import { resetTestDatabase } from './utils/reset-test-db';
 import { User } from '../src/database/entities/user.entity';
 import { UserRole } from '../src/database/entities/user-role.enum';
 import { UserStatus } from '../src/database/entities/user-status.enum';
@@ -91,6 +92,7 @@ describe('Audit (e2e)', () => {
   });
 
   afterAll(async () => {
+    await resetTestDatabase(ds);
     if (app) await app.close();
   });
   const maybe = hasDb ? it : it.skip;

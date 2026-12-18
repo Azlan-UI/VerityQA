@@ -1,13 +1,11 @@
-﻿import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-import { RolesGuard } from '../auth/guards/roles.guard';
+﻿import { Controller, Get, Query } from '@nestjs/common';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { UserRole } from '../database/entities/user-role.enum';
 import { AuditService, PaginatedAuditLogs } from '../audit/audit.service';
 import { ListAuditLogsQueryDto } from '../audit/dto/list-audit-logs-query.dto';
 
+// JwtAuthGuard and RolesGuard are global (APP_GUARD); @Roles restricts access.
 @Controller('admin')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class AdminController {
   constructor(private readonly auditService: AuditService) {}
 

@@ -5,6 +5,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/setup-app';
+import { resetTestDatabase } from './utils/reset-test-db';
 import { User } from '../src/database/entities/user.entity';
 import { UserRole } from '../src/database/entities/user-role.enum';
 import { UserStatus } from '../src/database/entities/user-status.enum';
@@ -68,6 +69,7 @@ describe('Auth (e2e)', () => {
   });
 
   afterAll(async () => {
+    await resetTestDatabase(dataSource);
     if (app) await app.close();
   });
 

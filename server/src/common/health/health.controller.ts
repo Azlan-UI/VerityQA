@@ -14,14 +14,11 @@ export class HealthController {
   }> {
     const readiness = await this.databaseHealth.getReadiness();
     if (!readiness.ready) {
+      // Connection details stay in the server log; the public endpoint only
+      // reports readiness.
       throw new ServiceUnavailableException({
         status: 'error',
-        database: {
-          ready: false,
-          host: readiness.host,
-          port: readiness.port,
-          database: readiness.database,
-        },
+        database: { ready: false },
       });
     }
     return { status: 'ok', database: { ready: true } };

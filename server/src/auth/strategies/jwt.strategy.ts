@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { User } from '../../database/entities/user.entity';
 import { UserStatus } from '../../database/entities/user-status.enum';
 import { AuthUser } from '../auth.types';
+import { getJwtSecret } from '../jwt-secret';
 
 export interface JwtPayload {
   sub: string;
@@ -23,9 +24,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey:
-        configService.get<string>('JWT_SECRET') ??
-        'dev-insecure-secret-change-me',
+      secretOrKey: getJwtSecret(configService),
     });
   }
 

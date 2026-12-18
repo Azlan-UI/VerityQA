@@ -1,12 +1,19 @@
 # VerityQA
 
 VerityQA is a developer-focused, AI-assisted software testing and
-quality-assurance platform. This repository currently contains the Phase 0
-application foundation: a React shell, a NestJS API shell, local PostgreSQL and
-Redis definitions, environment templates, CI and placeholder documentation.
+quality-assurance platform. Implemented so far (Phases 0–3):
 
-No authentication, projects, discovery, AI planning, test execution or reports
-are implemented yet. Those modules follow the approved phases in
+- **Foundation:** React + TypeScript client, NestJS API, PostgreSQL through
+  TypeORM migrations, Docker Compose, CI.
+- **Authentication:** registration, login, JWT access tokens, `ADMIN` and
+  `DEVELOPER` roles enforced by global guards.
+- **Projects:** owner-scoped create, list/search, view, edit and archive, in the
+  API and the UI.
+- **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
+  API.
+
+Connections, API imports, discovery, AI planning, test execution, performance
+testing and reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Stack
@@ -40,7 +47,9 @@ Install each package independently:
 npm run install:all
 ```
 
-Create a local environment file and replace the placeholder database password:
+Create a local environment file, then replace the placeholder database
+password and set `JWT_SECRET` to a random value of at least 32 characters (the
+server refuses to start without one):
 
 ```powershell
 Copy-Item .env.example .env
@@ -48,23 +57,29 @@ Copy-Item .env.example .env
 
 On macOS or Linux use `cp .env.example .env`. Never commit `.env`.
 
-Start PostgreSQL and Redis, then run the applications in two terminals:
+Start PostgreSQL and Redis, apply the migrations, optionally create the first
+admin account, then run the applications in two terminals:
 
 ```powershell
 npm run db:up
+npm --prefix server run migration:run
+npm --prefix server run seed:admin
 npm run dev:server
 ```
+
+`seed:admin` reads `ADMIN_SEED_EMAIL`, `ADMIN_SEED_PASSWORD` and `ADMIN_SEED_NAME`
+from `.env` (see `.env.example`); nothing is hard-coded.
 
 ```powershell
 npm run dev:client
 ```
 
 Open `http://localhost:5173`. The client proxies `/api` requests to
-`http://localhost:3000/api`. The foundation endpoint is `GET /api`.
+`http://localhost:3000/api`. `GET /api/health/db` reports database readiness.
 
 If host port `5432` or `6379` is already in use, change `POSTGRES_PORT` or
-`REDIS_PORT` in `.env` before starting the containers. The server is not
-connected to either service yet; those integrations arrive in later phases.
+`REDIS_PORT` in `.env` before starting the containers. Redis is not used by the
+server yet; it arrives with the BullMQ jobs phase.
 
 ## Root commands
 
@@ -102,20 +117,37 @@ Compose reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
 `POSTGRES_PORT`, `REDIS_PORT` and the optional `REDIS_HOST`. Ollama variables are
 reserved for later phases. Do not store real secrets in tracked files.
 
-## Authentication (Phase 2 slice)
+## API overview
 
-- `POST /api/auth/register` - public registration; creates `DEVELOPER` only (client role ignored).
-- `POST /api/auth/login` - returns JWT access token.
-- `POST /api/auth/logout` - stateless; client discards token. **JWTs are not revoked server-side until expiration** in this phase.
-- `GET /api/users/me` - protected; requires `Authorization: Bearer <token>`.
-- `GET /api/admin/ping` - ADMIN-only verification endpoint.
+See `docs/API.md` for request and response details.
 
-Set `JWT_SECRET` and `JWT_EXPIRES_IN` in `.env`. Do not commit secrets.
+- Auth: `POST /api/auth/register` (always creates a `DEVELOPER`),
+  `POST /api/auth/login`, `POST /api/auth/logout` (stateless: tokens stay valid
+  until they expire), `GET /api/users/me`.
+- Projects: `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` (archives)
+  under `/api/projects`. Developers see only their own projects; admins see all.
+- Admin: `GET /api/admin/ping`, `GET /api/admin/audit-logs`.
+- Health: `GET /api`, `GET /api/health/db`.
+
+Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRES_IN` in `.env`. Do not commit
+secrets.
 
 ## Testing and CI
 
 Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` and
-`npm run build` before opening a pull request. For auth e2e tests, a reachable PostgreSQL DB and JWT env vars are required.
+`npm run build` before opening a pull request.
+
+The e2e tests run with `NODE_ENV=test` and connect only to `DATABASE_TEST_NAME`
+(default `verityqa_test`), never to the development database, and they empty
+that test database after each suite. Create it once and migrate it:
+
+```powershell
+$env:NODE_ENV='test'; npm --prefix server run migration:run; Remove-Item Env:NODE_ENV
+```
+
+CI runs the server job (lint, typecheck, build, unit tests, migrations, e2e
+against a disposable PostgreSQL service) and the client job (lint, typecheck,
+build) on every pull request and on pushes to `main` and `feature/**`.
 
 The Postman collection in `postman/` currently contains a foundation health
 check. It grows to the required end-to-end suite as modules are delivered.
@@ -138,6 +170,6 @@ AGENTS.md               Engineering rules for contributors and AI tools
 
 - `docs/PROJECT_SPEC.md` - source-of-truth product specification
 - `docs/IMPLEMENTATION_PLAN.md` - phased delivery plan and acceptance gates
-- `docs/architecture.md` - current foundation architecture
-- `docs/API.md` - current API conventions and endpoint
+- `docs/architecture.md` - current architecture
+- `docs/API.md` - API conventions and endpoints
 - `CONTRIBUTING.md` - ownership, workflow and commit conventions

@@ -448,26 +448,20 @@ A module is done only when all of the following are true:
 
 ## 7. Current status
 
-**As of 2026-12-18 (repository audit):**
+**As of 2026-12-18 (after integration):**
 
 | Phase | Status |
 | --- | --- |
-| 0 Foundation | Implemented: React/Vite client, NestJS server, Compose (PostgreSQL, Redis), `.env.example`, CI workflow. The CI run on `main` failed at "Set up Node.js" because the lockfiles it caches aren't on `main`. |
-| 1 Database foundation | Implemented: `User`, `Project`, `AuditLog`; 3 migrations; admin seed. See the correction under Phase 1. |
-| 2 Auth | Implemented and verified by e2e tests (gaps listed under Phase 2). |
-| 3 Projects and audit | Backend implemented and verified by e2e tests; frontend screens integrated (gaps listed under Phase 3). |
+| 0 Foundation | Implemented. CI passes on `main` and every PR: separate server and client jobs; the server job runs migrations and e2e against a disposable PostgreSQL service. |
+| 1 Database foundation | Implemented: `User`, `Project`, `AuditLog`; 4 migrations; admin seed; one config resolver; test mode uses only `DATABASE_TEST_NAME`. |
+| 2 Auth | Implemented and verified by e2e tests. `JWT_SECRET` (32+ chars) is required outside tests. |
+| 3 Projects and audit | Implemented and verified by e2e tests; frontend screens integrated. |
 | 4–13 | Not started. `local-agent/` is a placeholder. No BullMQ, Crawlee, Playwright, Newman, k6 or Ollama code exists. |
 
-**Must be fixed before Phase 4:**
-
-1. E2E tests must use an isolated test database and clean up after themselves. Today they write to the development database.
-2. `JWT_SECRET` must be required: no insecure fallback.
-3. CI must pass: correct the cache paths, add a PostgreSQL service so database-backed e2e tests run instead of silently skipping, and run on feature branches.
-4. Integrate `feature/database`, `feature/backend` and `feature/frontend` into `main` through reviewed pull requests (`main` currently has no `client/` or `server/`).
-5. Bring `README.md`, `docs/architecture.md` and `docs/API.md` up to date (they still describe Phase 0).
+**Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
 **CS-301L gaps still open:** 4th related entity and second CRUD entity (Phase 4 closes the first; Project + Test Case CRUD per the definition), 10+ Postman tests, passing CI, admin audit-review screen.
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** the pre-Phase-4 fixes above, then Phase 4 (connections and environments), subject to explicit instruction.
+**Next executable gate:** Phase 4 (connections and environments), after the owner resolves spec §20 items 3, 24, 26 and 29.

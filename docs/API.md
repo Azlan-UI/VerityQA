@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phase 1 foundation + Phase 2 authentication/user management slice. Auth and user-profile endpoints below are implemented; other business modules remain unimplemented.
+**Status:** Phases 1–3: authentication, users, projects, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
 
 ## Base URL
 
@@ -18,12 +18,12 @@ during development, so browser code uses relative URLs unless
 - DTO validation through NestJS `ValidationPipe` with `whitelist` and
   `forbidNonWhitelisted` enabled. Invalid payloads are rejected with HTTP 400.
 - CORS accepts only origins listed in `CLIENT_ORIGIN`.
-- Authentication and role guards are not implemented yet. Later protected
-  routes will use JWT access tokens and `ADMIN`/`DEVELOPER` roles.
-- The standardized error response shape is finalized in Phase 1. Until then,
-  only framework defaults apply.
-- Timestamps, identifiers and pagination conventions are defined in Phase 1.
-  Do not assume they are available.
+- Every route requires `Authorization: Bearer <token>` unless marked public.
+  `JwtAuthGuard` and `RolesGuard` run globally; ADMIN-only routes return 403
+  to developers. A developer requesting another user's project gets 404.
+- Errors use NestJS's shape: `{ "statusCode", "message", "error" }`.
+- IDs are UUIDs; timestamps are ISO-8601 UTC. List endpoints accept `page` and
+  `limit` and return `{ items, total, page, limit }`.
 
 ## Authentication
 
@@ -130,7 +130,7 @@ Body: any of `name`, `description` (nullable), `status`.
 Archive semantics (no hard delete): sets status `ARCHIVED`, audits `DELETE` with `{archived:true}`. `200` `{ "message": "Project archived" }`.
 
 ### `GET /api/health/db` (public)
-DB readiness. `200` ready; `503` not ready.
+DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 

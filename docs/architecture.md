@@ -1,6 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phase 0 foundation only. This document describes what exists now and
+**Status:** Phases 0–3 implemented (foundation, database, auth, projects and
+audit). This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -18,12 +19,22 @@ NestJS API :3000
   | global prefix /api
   | ConfigModule, CORS allowlist, ValidationPipe
   |
-  +--> GET /api (API metadata)
+  | global JwtAuthGuard + RolesGuard (@Public, @Roles)
+  |
+  +--> AuthModule      /api/auth/*, /api/users/me
+  +--> ProjectsModule  /api/projects (owner-scoped CRUD, archive)
+  +--> AuditModule     transactional audit records
+  +--> AdminModule     /api/admin/* (ADMIN only)
+  +--> HealthModule    /api/health/db
+  |
+  | TypeORM DataSource (DatabaseModule)
+  v
+PostgreSQL :5432  (schema owned by migrations; synchronize=false)
 ```
 
-PostgreSQL and Redis are defined in `docker-compose.yml` but are not connected
-to the application yet. Ollama is not started by the application. These
-integrations belong to later phases.
+Redis is defined in `docker-compose.yml` but not used until the BullMQ jobs
+phase. Ollama is not started by the application. Those integrations belong to
+later phases.
 
 ## Fixed technology decisions
 

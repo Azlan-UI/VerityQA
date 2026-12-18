@@ -1,15 +1,25 @@
 ﻿import { registerAs } from '@nestjs/config';
 
-export interface DatabaseConfig {
+/**
+ * Single source of truth for PostgreSQL connection settings.
+ *
+ * Used by the Nest ConfigModule (`registerAs('database')`) and by the
+ * TypeORM CLI/seed data source in `database/data-source.ts`. Keep this file
+ * free of side effects so it can be imported anywhere.
+ */
+export interface DatabaseConnectionConfig {
   host: string;
   port: number;
   username: string;
   password: string;
   database: string;
   ssl: boolean;
-  synchronize: boolean;
+  synchronize: false;
   logging: boolean;
 }
+
+/** @deprecated Use DatabaseConnectionConfig. */
+export type DatabaseConfig = DatabaseConnectionConfig;
 
 function parsePort(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
@@ -27,42 +37,39 @@ function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   return fallback;
 }
 
-export default registerAs('database', (): DatabaseConfig => {
-  const nodeEnv = process.env.NODE_ENV ?? 'development';
+export function resolveDatabaseConfig(
+  env: NodeJS.ProcessEnv = process.env,
+): DatabaseConnectionConfig {
+  const nodeEnv = env.NODE_ENV ?? 'development';
   const isTest = nodeEnv === 'test';
 
   return {
-    host:
-      process.env.DATABASE_HOST ??
-      process.env.DB_HOST ??
-      process.env.POSTGRES_HOST ??
-      'localhost',
+    host: env.DATABASE_HOST ?? env.DB_HOST ?? env.POSTGRES_HOST ?? 'localhost',
     port: parsePort(
-      process.env.DATABASE_PORT ??
-        process.env.DB_PORT ??
-        process.env.POSTGRES_PORT,
+      env.DATABASE_PORT ?? env.DB_PORT ?? env.POSTGRES_PORT,
       5432,
     ),
     username:
-      process.env.DATABASE_USERNAME ??
-      process.env.DB_USERNAME ??
-      process.env.POSTGRES_USER ??
+      env.DATABASE_USERNAME ??
+      env.DB_USERNAME ??
+      env.POSTGRES_USER ??
       'verityqa',
     password:
-      process.env.DATABASE_PASSWORD ??
-      process.env.DB_PASSWORD ??
-      process.env.POSTGRES_PASSWORD ??
-      '',
+      env.DATABASE_PASSWORD ?? env.DB_PASSWORD ?? env.POSTGRES_PASSWORD ?? '',
     database:
-      process.env.DATABASE_NAME ??
-      process.env.DB_NAME ??
-      process.env.POSTGRES_DB ??
+      env.DATABASE_NAME ??
+      env.DB_NAME ??
+      env.POSTGRES_DB ??
       (isTest ? 'verityqa_test' : 'verityqa'),
-    ssl: parseBoolean(process.env.DATABASE_SSL ?? process.env.DB_SSL, false),
+    ssl: parseBoolean(env.DATABASE_SSL ?? env.DB_SSL, false),
     synchronize: false,
     logging: parseBoolean(
-      process.env.DATABASE_LOGGING ?? process.env.DB_LOGGING,
+      env.DATABASE_LOGGING ?? env.DB_LOGGING,
       nodeEnv === 'development',
     ),
   };
-});
+}
+
+export default registerAs('database', (): DatabaseConnectionConfig =>
+  resolveDatabaseConfig(process.env),
+);

@@ -1,0 +1,175 @@
+import type {
+  ApiInfo,
+  ApiMessage,
+  AuthResponse,
+  PaginatedProjects,
+  Project,
+  ProjectStatus,
+  User,
+} from '../types/api'
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
+  /\/+$/,
+  '',
+)
+const TOKEN_KEY = 'verityqa_access_token'
+
+export class ApiError extends Error {
+  readonly status?: number
+  readonly details?: unknown
+
+  constructor(message: string, status?: number, details?: unknown) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.details = details
+  }
+}
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setStoredToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token)
+}
+
+export function clearStoredToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function getMessage(data: unknown, fallback: string): string {
+  if (data && typeof data === 'object' && 'message' in data) {
+    const msg = (data as ApiMessage).message
+    if (Array.isArray(msg)) return msg.join(', ')
+    if (typeof msg === 'string' && msg.trim()) return msg
+  }
+  return fallback
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  auth = true,
+): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (!headers.has('Accept')) headers.set('Accept', 'application/json')
+  const hasBody = init.body !== undefined
+  if (hasBody && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
+  if (auth) {
+    const token = getStoredToken()
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
+  const text = await response.text()
+  let data: unknown = undefined
+  if (text) {
+    try {
+      data = JSON.parse(text)
+    } catch {
+      data = text
+    }
+  }
+
+  if (!response.ok) {
+    if (response.status === 401 && auth) {
+      clearStoredToken()
+      window.dispatchEvent(new Event('auth:unauthorized'))
+    }
+    throw new ApiError(
+      getMessage(data, `Request failed with status ${response.status}`),
+      response.status,
+      data,
+    )
+  }
+
+  return data as T
+}
+
+export async function getApiInfo(signal?: AbortSignal): Promise<ApiInfo> {
+  const response = await fetch(API_BASE_URL, {
+    headers: { Accept: 'application/json' },
+    signal,
+  })
+  if (!response.ok) {
+    throw new ApiError(
+      `API request failed with status ${response.status}`,
+      response.status,
+    )
+  }
+  return (await response.json()) as ApiInfo
+}
+
+export const authApi = {
+  register(payload: { name: string; email: string; password: string }) {
+    return request<AuthResponse>(
+      '/auth/register',
+      { method: 'POST', body: JSON.stringify(payload) },
+      false,
+    )
+  },
+  login(payload: { email: string; password: string }) {
+    return request<AuthResponse>(
+      '/auth/login',
+      { method: 'POST', body: JSON.stringify(payload) },
+      false,
+    )
+  },
+  logout() {
+    return request<{ message: string }>('/auth/logout', { method: 'POST' }, false)
+  },
+  me() {
+    return request<User>('/users/me')
+  },
+}
+
+export interface ListProjectsParams {
+  search?: string
+  status?: ProjectStatus | ''
+  page?: number
+  limit?: number
+}
+
+export const projectsApi = {
+  list(params: ListProjectsParams = {}) {
+    const q = new URLSearchParams()
+    if (params.search?.trim()) q.set('search', params.search.trim())
+    if (params.status) q.set('status', params.status)
+    if (params.page) q.set('page', String(params.page))
+    if (params.limit) q.set('limit', String(params.limit))
+    const suffix = q.toString() ? `?${q.toString()}` : ''
+    return request<PaginatedProjects>(`/projects${suffix}`)
+  },
+  get(id: string) {
+    return request<Project>(`/projects/${id}`)
+  },
+  create(payload: { name: string; description?: string; status?: ProjectStatus }) {
+    return request<Project>('/projects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  update(
+    id: string,
+    payload: { name?: string; description?: string | null; status?: ProjectStatus },
+  ) {
+    return request<Project>(`/projects/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
+  remove(id: string) {
+    return request<{ message: string }>(`/projects/${id}`, { method: 'DELETE' })
+  },
+}

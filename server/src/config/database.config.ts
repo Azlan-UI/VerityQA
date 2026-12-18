@@ -42,6 +42,19 @@ export function resolveDatabaseConfig(
 ): DatabaseConnectionConfig {
   const nodeEnv = env.NODE_ENV ?? 'development';
   const isTest = nodeEnv === 'test';
+  const mainDatabase =
+    env.DATABASE_NAME ?? env.DB_NAME ?? env.POSTGRES_DB ?? 'verityqa';
+  const testDatabase =
+    env.DATABASE_TEST_NAME ?? env.DB_TEST_NAME ?? 'verityqa_test';
+
+  // Tests must never run against the development/production database: in
+  // test mode only the *_TEST_NAME variables are used, and a test database
+  // that equals the main database is rejected outright.
+  if (isTest && testDatabase === mainDatabase) {
+    throw new Error(
+      `Refusing to run tests against the main database "${mainDatabase}". Set DATABASE_TEST_NAME to a separate database.`,
+    );
+  }
 
   return {
     host: env.DATABASE_HOST ?? env.DB_HOST ?? env.POSTGRES_HOST ?? 'localhost',
@@ -56,11 +69,7 @@ export function resolveDatabaseConfig(
       'verityqa',
     password:
       env.DATABASE_PASSWORD ?? env.DB_PASSWORD ?? env.POSTGRES_PASSWORD ?? '',
-    database:
-      env.DATABASE_NAME ??
-      env.DB_NAME ??
-      env.POSTGRES_DB ??
-      (isTest ? 'verityqa_test' : 'verityqa'),
+    database: isTest ? testDatabase : mainDatabase,
     ssl: parseBoolean(env.DATABASE_SSL ?? env.DB_SSL, false),
     synchronize: false,
     logging: parseBoolean(

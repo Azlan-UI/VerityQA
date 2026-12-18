@@ -10,7 +10,6 @@ export class User extends BaseEntity {
   name!: string;
 
   @Index('UQ_users_email', { unique: true })
-  @Index('IDX_users_email')
   @Column({ type: 'varchar', length: 255, unique: true })
   email!: string;
 

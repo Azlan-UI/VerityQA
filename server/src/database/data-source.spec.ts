@@ -47,6 +47,35 @@ describe('database config', () => {
     expect(cfg.synchronize).toBe(false);
   });
 
+  it('ignores the main database name in test env', () => {
+    const cfg = resolveDatabaseConfig({
+      NODE_ENV: 'test',
+      DATABASE_NAME: 'verityqa',
+      DB_NAME: 'verityqa',
+      DATABASE_TEST_NAME: 'verityqa_e2e',
+    });
+    expect(cfg.database).toBe('verityqa_e2e');
+  });
+
+  it('accepts the legacy DB_TEST_NAME alias in test env', () => {
+    const cfg = resolveDatabaseConfig({
+      NODE_ENV: 'test',
+      DB_NAME: 'verityqa',
+      DB_TEST_NAME: 'legacy_test',
+    });
+    expect(cfg.database).toBe('legacy_test');
+  });
+
+  it('refuses a test database that equals the main database', () => {
+    expect(() =>
+      resolveDatabaseConfig({
+        NODE_ENV: 'test',
+        DATABASE_NAME: 'shared',
+        DATABASE_TEST_NAME: 'shared',
+      }),
+    ).toThrow(/Refusing to run tests/);
+  });
+
   it('builds datasource options with migrations and entity discovery', () => {
     const cfg = resolveDatabaseConfig(baseEnv);
     const opts = buildDataSourceOptions(cfg);

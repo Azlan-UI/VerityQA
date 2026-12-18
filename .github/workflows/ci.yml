@@ -2,65 +2,123 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'feature/**']
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
-  build-and-test:
-    name: Build and test
+  server:
+    name: Server (lint, typecheck, build, unit, e2e)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: verityqa
+          POSTGRES_PASSWORD: verityqa_ci_password
+          POSTGRES_DB: verityqa_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U verityqa -d verityqa_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_HOST: localhost
+      DATABASE_PORT: '5432'
+      DATABASE_USERNAME: verityqa
+      DATABASE_PASSWORD: verityqa_ci_password
+      DATABASE_NAME: verityqa_test
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+    defaults:
+      run:
+        working-directory: server
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check for server package
+        id: present
+        working-directory: .
+        run: |
+          if [ -f server/package-lock.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "No server/ package on this ref; skipping."; fi
+
       - name: Set up Node.js
+        if: steps.present.outputs.yes == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            client/package-lock.json
-            server/package-lock.json
+          cache-dependency-path: server/package-lock.json
 
-      - name: Install client dependencies
+      - name: Install dependencies
+        if: steps.present.outputs.yes == 'true'
         run: npm ci
-        working-directory: client
 
-      - name: Install server dependencies
-        run: npm ci
-        working-directory: server
-
-      - name: Lint client
+      - name: Lint
+        if: steps.present.outputs.yes == 'true'
         run: npm run lint
-        working-directory: client
 
-      - name: Lint server
-        run: npm run lint
-        working-directory: server
-
-      - name: Type-check client
+      - name: Type-check
+        if: steps.present.outputs.yes == 'true'
         run: npm run typecheck
-        working-directory: client
 
-      - name: Type-check server
-        run: npm run typecheck
-        working-directory: server
-
-      - name: Build client
+      - name: Build
+        if: steps.present.outputs.yes == 'true'
         run: npm run build
-        working-directory: client
 
-      - name: Build server
-        run: npm run build
-        working-directory: server
-
-      - name: Run server unit tests
+      - name: Unit tests
+        if: steps.present.outputs.yes == 'true'
         run: npm test -- --runInBand
-        working-directory: server
 
-      - name: Run server e2e tests
+      - name: Run migrations
+        if: steps.present.outputs.yes == 'true'
+        run: npm run migration:run
+
+      - name: E2E tests
+        if: steps.present.outputs.yes == 'true'
         run: npm run test:e2e -- --runInBand
-        working-directory: server
+
+  client:
+    name: Client (lint, typecheck, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check for client package
+        id: present
+        working-directory: .
+        run: |
+          if [ -f client/package-lock.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "No client/ package on this ref; skipping."; fi
+
+      - name: Set up Node.js
+        if: steps.present.outputs.yes == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+
+      - name: Install dependencies
+        if: steps.present.outputs.yes == 'true'
+        run: npm ci
+
+      - name: Lint
+        if: steps.present.outputs.yes == 'true'
+        run: npm run lint
+
+      - name: Type-check
+        if: steps.present.outputs.yes == 'true'
+        run: npm run typecheck
+
+      - name: Build
+        if: steps.present.outputs.yes == 'true'
+        run: npm run build

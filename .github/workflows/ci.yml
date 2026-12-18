@@ -32,7 +32,8 @@ jobs:
       DATABASE_PORT: '5432'
       DATABASE_USERNAME: verityqa
       DATABASE_PASSWORD: verityqa_ci_password
-      DATABASE_NAME: verityqa_test
+      # Test mode connects to DATABASE_TEST_NAME, never the main database.
+      DATABASE_TEST_NAME: verityqa_test
       JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
     defaults:
       run:

@@ -36,6 +36,7 @@ integrations belong to later phases.
 | Roles | `ADMIN` and `DEVELOPER` enforced by backend guards |
 | Discovery | Crawlee + Playwright, same-origin and read-only |
 | API execution | Newman plus a controlled HTTP runner |
+| Performance testing | k6 in an isolated worker; template-generated scripts; verified targets only |
 | Jobs | BullMQ with Redis |
 | AI | Local Ollama serving `qwen3.5:4b` |
 | Delivery | Jest/Supertest, Postman, GitHub Actions, Docker Compose |

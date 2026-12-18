@@ -14,7 +14,10 @@ are implemented yet. Those modules follow the approved phases in
 - Client: React, TypeScript, Vite, React Router and Context API.
 - Server: Node.js, NestJS, TypeORM (from Phase 1), PostgreSQL.
 - Jobs: BullMQ with Redis (from the jobs phase).
-- Discovery and execution: Crawlee, Playwright, Newman.
+- Discovery and execution: Crawlee, Playwright, Newman, a controlled HTTP runner
+  and axe-core.
+- Performance and load testing: k6, self-hosted, against verified targets only
+  (performance phase).
 - Local AI: Ollama with `qwen3.5:4b` (later phases; never a startup
   dependency).
 - Quality: Jest, Supertest, Postman, GitHub Actions.

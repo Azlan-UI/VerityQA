@@ -1,12 +1,15 @@
 # VerityQA — Project Specification
 
-**Status:** Specification extraction only. No application features are implemented at this stage.
+**Status:** Specification. Revised 2026-12-18 to adopt the owner's expanded product definition. Implementation status is tracked in `docs/IMPLEMENTATION_PLAN.md` §7, not here.
 
-**Primary source:** `docs/VerityQA_OpenCode_Project_Context.docx` (preserved from the supplied project-context document; SHA-256 `69D58B0524E452E1B650244E4E77D0ACA9C8351CDA71153D228A6640131EE1E8`).
+**Sources (in order of precedence):**
+
+1. `docs/PRODUCT_DEFINITION.md` — expanded product definition supplied by the project owner on 2026-12-18 (preserved verbatim). It adds performance/load/capacity testing with k6, new entities, endpoints, screens, test categories and result statuses. **Where it differs from the DOCX, it prevails.**
+2. `docs/VerityQA_OpenCode_Project_Context.docx` — original project-context document (SHA-256 `69D58B0524E452E1B650244E4E77D0ACA9C8351CDA71153D228A6640131EE1E8`). It remains authoritative for every detail the expanded definition does not change.
 
 **Extraction verified:** 377 paragraphs, 23 tables, 1 section, header and footer present, no embedded images, no text boxes/shapes. The complete DOCX text and every table were extracted and are represented in this document. See §21 for the source-coverage map.
 
-**Authority:** This document is the structured technical understanding of the supplied DOCX. If this summary and the DOCX differ, the DOCX prevails. Requirements added explicitly by the project owner in the development instruction are marked **[Owner decision]**. Missing details must not be guessed; they are recorded in §20.
+**Authority:** This document is the structured technical understanding of both sources. Requirements added or changed by the project owner are marked **[Owner decision]**; those adopted from the 2026-12-18 definition are marked **[Owner decision 2026-12-18]**. Missing details must not be guessed; they are recorded in §20.
 
 ---
 
@@ -18,10 +21,10 @@
 | --- | --- |
 | Project type | Full-stack web application with AI-assisted discovery and automated testing |
 | Required academic stack | React.js · Node.js · NestJS · PostgreSQL · TypeORM |
-| Automation stack | Crawlee · Playwright · Newman · axe-core |
+| Automation stack | Crawlee · Playwright · Newman · axe-core · k6 **[Owner decision 2026-12-18]** |
 | AI approach | Local Ollama runtime with Qwen3.5 4B (`qwen3.5:4b`); no paid AI API required for the platform runtime |
 | Prepared for | CS-301L Semester Project |
-| Document date | 24 November 2026 |
+| Document date | 24 November 2026 (DOCX); revised 18 December 2026 (expanded definition) |
 
 These decisions are non-negotiable for VerityQA:
 
@@ -35,26 +38,42 @@ These decisions are non-negotiable for VerityQA:
 | Roles | `ADMIN` and `DEVELOPER`, enforced by server-side NestJS guards. |
 | Website discovery | Crawlee with Playwright (including `PlaywrightCrawler` for JavaScript-rendered pages). |
 | API execution | Newman for approved Postman collections; controlled HTTP runner for supported generated API checks. |
+| API parsing | Postman Collection SDK for collections; an OpenAPI parser for OpenAPI documents in JSON or YAML. **[Owner decision 2026-12-18]** |
+| Performance testing | k6 (open-source, self-hosted) for load, stress, spike, soak and capacity tests. Playwright is not a load-testing tool. k6 Cloud and other paid load services are not permitted. **[Owner decision 2026-12-18]** |
+| Accessibility testing | axe-core, run through Playwright as a selectable test type. |
 | Background jobs | BullMQ with Redis. |
 | In-product AI | Local Ollama runtime with Qwen3.5 4B (`qwen3.5:4b`). No paid AI API is required or permitted as a core dependency. |
-| Development AI only | DeepSeek V4.1 Flash is only the OpenCode coding model used while developing VerityQA. It is **not** the platform runtime AI and must not be integrated into the application. |
+| Development AI only | Coding assistants used while building VerityQA — currently Claude Opus 5.5 (Claude Code); originally DeepSeek V4.1 Flash in OpenCode — are development tools only. They are **not** the platform runtime AI and must never be integrated into the application. **[Owner decision 2026-12-18]** |
 | Open-source constraint | The application must not depend on paid AI APIs or paid testing services. Ollama is configurable as a locally running service; the reliable no-cost demo path is local Docker-based deployment when approved. |
 
 The source document's explicit stack warning is preserved: the project does **not** substitute Express for NestJS or Prisma for TypeORM. It follows the CS-301L brief (ReactJS, Node.js with NestJS, PostgreSQL with TypeORM, Postman, Git/GitHub and GitHub Actions).
 
 The academic CS-301L requirements are treated as minimum acceptance criteria. The product features beyond those minimums are organized into an achievable MVP; later enhancements are explicitly out of scope for the first demo.
 
+**Revision summary (2026-12-18) [Owner decision 2026-12-18]:** VerityQA is now positioned as an AI-assisted software testing, **API validation, performance analysis** and quality-assurance platform. The changes adopted from `docs/PRODUCT_DEFINITION.md` are:
+
+- Performance, load, stress, spike, soak and capacity testing with k6 becomes a core module (§5.16), with its own screen, endpoints and reports. It is sequenced after functional execution (see `docs/IMPLEMENTATION_PLAN.md`).
+- A dedicated API testing and validation engine scope (§5.15).
+- New entities: `Environment`, `DiscoveryRun` and `EvidenceArtifact` (§11).
+- An expanded API surface (§12) and twelve screens (§13).
+- Expanded test categories (§9.1) and an `INCONCLUSIVE` result status (§9.3).
+- OpenAPI YAML import and capture of browser-generated network requests during discovery (§5.4, §5.5).
+- Broader administration: system activity, testing infrastructure monitoring and admin summaries (§3, §5.13).
+- Optional real-visitor analytics and infrastructure metrics, available only when the user connects a monitoring source (later).
+
 ---
 
 ## 1. Product definition, vision and positioning
 
-VerityQA is a web-based quality-assurance workspace for developers. A user creates a project, connects an application through an authorized website URL and/or imported API definitions, and asks the platform to discover the application's visible structure and API surface.
+VerityQA is an AI-assisted software testing, API validation, performance analysis and quality-assurance platform for developers. A user creates a project, connects an application through an authorized website URL and/or imported API definitions, and asks the platform to discover the application's visible structure and API surface.
 
 The platform builds an inventory of pages, forms, controls, links and API operations, then recommends areas that deserve testing. The user can accept recommendations, select modules, or describe a custom testing requirement in natural language.
 
-The AI layer converts available evidence and user instructions into structured, reviewable test cases. After approval, dedicated runners execute browser and API tests. Results, screenshots, logs and traces are saved so the developer can understand failures and re-run tests after changes.
+The AI layer converts available evidence and user instructions into structured, reviewable test cases. After approval, dedicated runners execute browser, API and performance tests. Results, screenshots, logs, traces and performance metrics are saved so the developer can understand failures, observe how the application behaves under simulated concurrent traffic, and re-run tests after changes.
 
-**Positioning:** A developer-focused AI-assisted testing workspace that combines application discovery, test planning, browser automation, API testing and evidence-based failure analysis. AI assists the workflow; deterministic tools perform the actual checks.
+**Positioning:** A developer-focused AI-assisted testing workspace that combines application discovery, test planning, browser automation, API testing, performance/load testing and evidence-based failure analysis. AI assists the workflow; deterministic tools perform the actual checks and measurements.
+
+**Tagline:** VerityQA: Discover. Test. Validate. Analyze.
 
 **Vision:** Make useful software testing easier to start by helping developers understand what their application exposes, what should be tested, how to execute those tests and what evidence supports each failure.
 
@@ -66,12 +85,16 @@ The AI layer converts available evidence and user instructions into structured, 
 - Use a local open-weight language model to recommend test areas and generate structured test scenarios without a paid model API.
 - Allow the developer to select modules and test types or supply custom natural-language requirements.
 - Execute approved web tests with Playwright and API collections with Newman or a controlled API runner.
-- Store test evidence and provide understandable reports and failure explanations.
+- Validate API availability, correctness, response structures and response times. **[Owner decision 2026-12-18]**
+- Evaluate behavior under simulated concurrent users with k6, and identify bottlenecks, failure points and the highest tested load that meets configured thresholds. **[Owner decision 2026-12-18]**
+- Store test evidence and provide understandable reports, historical comparisons and failure explanations.
 - Meet the semester project's authentication, roles, database, REST API, audit trail, Postman testing, CI and delivery requirements.
 
 ### 1.2 Product boundary
 
 The first version focuses on authorized web applications and HTTP APIs. It does not promise complete testing of every mobile, desktop, native, hardware or distributed system. It does not claim that a crawler can infer all business rules from a homepage. Protected pages, role-specific journeys and business rules require a supplied test account, API definition or developer-provided requirement.
+
+Performance results describe the application **under the tested conditions only**. VerityQA does not claim an exact universal production capacity: real capacity depends on infrastructure, deployment configuration, database resources, network conditions and traffic patterns, and the load generator's own resources limit what it can measure. A website URL alone does not reveal real visitor counts; real-visitor data requires a connected analytics or monitoring source. **[Owner decision 2026-12-18]**
 
 ---
 
@@ -81,6 +104,8 @@ The first version focuses on authorized web applications and HTTP APIs. It does 
 
 Developers often need to test several layers of an application: navigation, forms, validation, authentication, user workflows and API behavior. Writing and maintaining these tests takes time and testing knowledge. Small teams may not know which areas deserve priority, may miss negative or edge cases, and may have difficulty understanding test failures from raw logs.
 
+They also struggle to test behavior under concurrent user activity: to learn how much traffic an application can handle before it degrades, and which endpoints become slow, start failing or become bottlenecks first. **[Owner decision 2026-12-18]**
+
 ### 2.2 Proposed solution
 
 VerityQA combines deterministic discovery and execution tools with a local AI assistant:
@@ -89,18 +114,22 @@ VerityQA combines deterministic discovery and execution tools with a local AI as
 - Postman and OpenAPI imports describe API operations.
 - The local AI model uses this evidence plus the developer's requirements to recommend test cases.
 - The developer reviews the plan before the test runner executes it.
+- k6 measures behavior under simulated concurrent traffic within approved limits. **[Owner decision 2026-12-18]**
 
 ### 2.3 In scope for the planned MVP
 
 - User registration/login/logout and two roles: `ADMIN` and `DEVELOPER`.
 - Project creation, update, listing and deletion, with project ownership checks.
 - Website URL registration and safe same-origin page discovery.
-- Postman collection import and OpenAPI document import.
-- Discovery summaries for pages, forms, visible controls and API operations.
+- Application connections with separate environments (development, staging, testing). **[Owner decision 2026-12-18]**
+- Postman collection import and OpenAPI document import (JSON or YAML).
+- Discovery summaries for pages, forms, visible controls, observed network requests and API operations.
 - Local AI-assisted testing recommendations and structured test-case generation.
-- Test case review, edit, approve and archive operations.
+- Test case create, edit, approve, reject and archive operations.
 - Custom test-run configuration for modules, test types and natural-language instructions.
-- Browser test execution, API test execution and persisted run reports.
+- Browser test execution, API test execution and validation, and persisted run reports with evidence artifacts.
+- Performance testing (load, stress, spike, soak, capacity) with k6 against authorized targets, within enforced limits, with stored metrics and bottleneck reports. Sequenced after functional execution. **[Owner decision 2026-12-18]**
+- Reports, dashboard and testing history, including historical comparison. **[Owner decision 2026-12-18]**
 - Server-side audit logging for important create/update/delete workflows.
 - Postman collection with at least 10 API tests, GitHub Actions checks and a reproducible demo.
 
@@ -108,11 +137,13 @@ VerityQA combines deterministic discovery and execution tools with a local AI as
 
 - A local developer agent/CLI to test applications bound to localhost without exposing them publicly.
 - Visual regression comparisons and cross-browser execution across more browser engines.
-- Accessibility scans using axe-core.
 - Scheduled regression runs and GitHub pull-request integration.
 - Coverage mapping between user stories, requirements and test cases.
-- Load/performance testing using a separate open-source load-testing engine.
+- Real-visitor analytics from a connected analytics/monitoring source, shown alongside synthetic performance results. **[Owner decision 2026-12-18]**
+- Infrastructure metrics (CPU, memory, database connections/queries, network, queue saturation) for the tested application, when the user provides a monitoring source. **[Owner decision 2026-12-18]**
 - More advanced autonomous test repair or locator suggestions.
+
+Moved into scope by the 2026-12-18 revision: load/performance testing (now k6, §5.16) and accessibility testing with axe-core (now a selectable test type, §9.1). Whether accessibility is required for the first demo remains open (§20 item 20).
 
 ---
 
@@ -120,8 +151,8 @@ VerityQA combines deterministic discovery and execution tools with a local AI as
 
 | Role | Responsibilities | Permissions |
 | --- | --- | --- |
-| `DEVELOPER` | Creates projects, connects authorized applications, imports API definitions, writes requirements, reviews test plans and starts runs. | Manage own projects and project resources; configure test runs; view results; manage own profile. |
-| `ADMIN` | Maintains platform accounts and reviews platform audit activity. | View/manage user accounts; view platform audit log; moderate or disable abusive projects. Does not automatically receive secrets or application credentials. |
+| `DEVELOPER` | Creates projects, connects authorized applications and environments, imports API definitions, writes requirements, generates and reviews test plans, and starts functional, API and performance runs. | Manage own projects and project resources; configure test and performance runs; view results, evidence and history; manage own profile. |
+| `ADMIN` | Maintains platform accounts, monitors projects, system activity and testing infrastructure, and reviews platform audit activity. **[Owner decision 2026-12-18]** | View/manage user accounts and account status; view platform audit log; view projects and system-level activity; view administrative summaries; moderate or disable abusive projects. Does not automatically receive secrets or application credentials. |
 
 - For a team collaboration extension, project-level membership can be added later (`OWNER`, `EDITOR`, `VIEWER`).
 - For the academic minimum, the global `ADMIN` and `DEVELOPER` roles provide two distinct permission levels.
@@ -174,30 +205,40 @@ Example based on the agreed product discussion: selected modules are Authenticat
 - The result analyzer sends sanitized failure evidence to the local LLM and receives a probable explanation and suggested investigation steps.
 - The report clearly separates observed facts from AI hypotheses and lets the developer re-run failed cases.
 
+### 4.4a Performance testing workflow [Owner decision 2026-12-18]
+
+1. The developer opens a project with an authorized, verified environment and chooses a performance test type: load, stress, spike, soak or capacity.
+2. The developer configures virtual users, concurrency limit, ramp-up, duration, requests per user, the interaction sequence (approved endpoints or steps), think time and acceptance thresholds (for example p95 latency and error rate). Values are checked against server-enforced caps.
+3. The backend confirms ownership, target authorization and verification, and the environment policy. Production targets stay disabled unless explicitly enabled. It then creates a run record in `QUEUED` and enqueues a BullMQ job.
+4. A dedicated, resource-limited k6 worker runs a script **generated by VerityQA from a fixed template** using the validated configuration. No model-generated or user-supplied script code is executed.
+5. The worker stores aggregated metrics: virtual users, requests, request rate, successes and failures, error rates, average/median/p90/p95/p99 latency, throughput, timeouts and per-endpoint latency over time. It also stores the load generator's own resource limits.
+6. The report shows the highest tested load that met the configured thresholds, where degradation began and which endpoints degraded first. It separates observed failures from AI-suggested explanations, and states the limitations of the test environment.
+7. Each performance run is immutable history and can be compared with earlier runs.
+
 ### 4.5 Canonical 21-step workflow and system hand-offs
 
 A stage is not complete merely because the AI generated text. The specified database records, validation checks and approval gates are part of the workflow.
 
 1. **Account and project creation.** The developer registers or signs in. The NestJS Auth module verifies credentials, bcrypt hashes passwords, JWT/guards protect APIs, and the developer creates a `Project`. The project row is linked to its owner. Successful project creation generates an `AuditLog` entry.
-2. **Application target registration.** The developer selects Website, API specification, or both. For a website, the developer supplies an authorized base URL and environment label (staging/test by default). For APIs, the developer may import a Postman Collection JSON file or OpenAPI document. `ApplicationConnection` records store the project, target kind, base URL, environment and allowed-host scope; secrets are not stored in plaintext.
+2. **Application target registration.** The developer selects Website, API specification, or both. For a website, the developer supplies an authorized base URL and environment (development, staging or testing; staging/test by default; `Environment` records per §11 **[Owner decision 2026-12-18]**). For APIs, the developer may import a Postman Collection JSON file or OpenAPI document. `ApplicationConnection` records store the project, target kind, base URL, environment and allowed-host scope; secrets are not stored in plaintext.
 3. **Target validation and safety gate.** Before a remote discovery job starts, the backend validates URL scheme and hostname, resolves DNS, blocks loopback/private/link-local/cloud-metadata addresses, enforces the approved host allowlist, and repeats checks after redirects and DNS changes. The developer confirms authorization. Production targets remain disabled by default. Localhost URLs are not sent to a cloud crawler; they require a local agent in a later phase.
 4. **Discovery job creation.** The API creates a `DiscoveryRun` (or equivalent job record) with status `QUEUED` and submits a bounded job to BullMQ. The HTTP request returns promptly with the job/run identifier. The frontend can poll status or receive updates; the crawler does not run inside the request-response cycle.
 5. **Website page discovery.** Crawlee starts from the approved base URL, optional sitemap and developer-supplied routes. The crawler follows same-origin links by default and applies maximum depth, page count, request rate and time limits. It records redirects, HTTP outcomes and inaccessible pages. It does not submit forms or trigger business actions during discovery.
-6. **Browser and UI inspection.** For permitted pages, Playwright loads the page and collects route, title, headings, links, navigation landmarks, buttons, forms, input types, labels, accessible roles/names and visible interactive controls. The system stores normalized `DiscoveredPage` records and associated UI metadata/evidence IDs. Dynamic or protected routes that cannot be reached are explicitly marked unknown or inaccessible.
+6. **Browser and UI inspection.** For permitted pages, Playwright loads the page and collects route, title, headings, links, navigation landmarks, buttons, forms, input types, labels, accessible roles/names and visible interactive controls. It also records the browser-generated network requests the page makes while loading (method, URL/path, status, content type), with secrets redacted, as candidate API endpoints **[Owner decision 2026-12-18]**. Observing requests is passive: discovery never submits forms or triggers actions to cause requests. The system stores normalized `DiscoveredPage` records and associated UI metadata/evidence IDs. Dynamic or protected routes that cannot be reached are explicitly marked unknown or inaccessible.
 7. **API collection/specification import.** The Postman Collection SDK/schema parser or OpenAPI parser reads folders, methods, paths, parameters, authentication definitions, request bodies, schemas, examples and declared responses. `ApiEndpoint` records are created or updated. Import is metadata extraction only: it does not execute every endpoint and does not assume that an example response is the true runtime response.
 8. **Evidence inventory normalization.** The backend normalizes page paths and API operations, removes duplicate records, associates pages/endpoints with the project and assigns stable evidence IDs. It groups candidates into likely modules such as Authentication, Catalog, Shopping Cart, Checkout, Profile and Admin. A module classification is a candidate, not proof that the full business workflow works.
-9. **Developer requirements and requested scope.** The developer enters natural-language requirements, selects all or specific modules, chooses test types and can add custom instructions. The system stores the `Requirement` record and its author. Test types for the MVP are Functional, Negative and Edge Cases; optional future types include Accessibility, Visual Regression, API Contract and Performance.
+9. **Developer requirements and requested scope.** The developer enters natural-language requirements, selects all or specific modules, chooses test types and can add custom instructions. The system stores the `Requirement` record and its author. Test types follow §9.1: Functional, API, Negative, Edge Case, Integration, Regression, Browser/UI, Accessibility, and the performance types Load, Stress, Spike, Soak and Capacity **[Owner decision 2026-12-18]**. Visual Regression remains a later enhancement.
 10. **Dependency and scope reconciliation.** The backend compares selected modules and custom requirements with the discovered page/API inventory. For example, "add products to cart, update quantities and remove products" implies Shopping Cart even if the user selected only Authentication and Checkout. VerityQA explains the dependency and asks for confirmation before expanding execution scope. It must not silently add modules or claim an inferred feature exists without evidence.
 11. **Evidence-bundle construction.** The AI planning service builds a compact evidence bundle for the selected modules only. It includes relevant pages, visible controls, API endpoint definitions, request/response schemas, user requirements, previous approved cases and gaps. It excludes passwords, bearer tokens, API keys, raw secret headers and unrelated personal data. The bundle is sent to the local Ollama Qwen3.5 4B provider.
 12. **AI recommendations and structured test generation.** The model returns candidate modules, test-area recommendations, rationale, priority, uncertainty and structured test cases. Each case includes a title, module, type, priority, preconditions, action steps, expected result, target page or endpoint, safe test-data description and evidence IDs. The model does not return arbitrary executable code. Output is stored as `DRAFT`/`AI_GENERATED`, not as an approved test.
 13. **Backend validation and evidence verification.** NestJS validates the model response against DTOs and a JSON schema. The service checks that each evidence ID exists in the current project, target pages/endpoints are in scope, actions belong to the allowlisted test DSL, required preconditions exist and duplicate cases are removed. Invalid or unsupported cases are rejected or returned for correction; the backend does not trust model output simply because it is valid JSON.
-14. **Developer review and approval.** The developer reviews suggested modules, rationale and each test case. They may edit, approve, reject or archive cases. The UI distinguishes discovered facts, developer-provided requirements and AI assumptions. Only cases with status `APPROVED` are eligible for a `TestRun`. Approval actions are recorded in the audit trail where configured.
+14. **Developer review and approval.** The developer reviews suggested modules, rationale and each test case. They may create, edit, approve, reject or archive cases. The UI distinguishes discovered facts, developer-provided requirements and AI assumptions. Only cases with status `APPROVED` are eligible for a `TestRun`. Approval actions are recorded in the audit trail where configured.
 15. **Test-run configuration.** The developer selects all/selected/custom scope, approved modules, test types, target environment, browser (Chromium for MVP), execution mode, timeouts, bounded retry policy and test-data references. Risky workflows require a staging/test target, dedicated test account, sandbox payment credentials and explicit confirmation. Execution is sequential by default.
 16. **Run validation and queueing.** The backend verifies project ownership/role, target allowlist, approved test cases, environment readiness, test credentials and runner availability. It creates a `TestRun` in `QUEUED` state, stores the immutable run configuration/snapshot and enqueues the work in BullMQ. The API returns the run ID and status.
 17. **Browser/API execution.** The worker dispatches browser actions to Playwright and approved Postman collections to Newman. Generated API assertions may use a controlled HTTP runner. The runner translates only the allowlisted action DSL into browser/API operations; it never evaluates arbitrary JavaScript, shell commands or filesystem paths supplied by the model. Each test produces a result status, duration, logs and evidence references.
 18. **Failure evidence capture and redaction.** The runner captures relevant screenshots, Playwright traces, browser console output, HTTP status and sanitized request/response metadata. Passwords, bearer tokens, cookies, API keys and secret headers are redacted before persistence. Evidence is attached to `TestResult` records and stored in a controlled artifact location.
 19. **AI failure analysis.** For a failed or blocked case, the analysis service sends only sanitized evidence and the original expected behavior to Ollama. The result contains observed facts, a probable cause, supporting evidence references, confidence/uncertainty and suggested investigation steps. The UI labels this as a hypothesis unless the evidence directly proves the cause. AI analysis never changes application code or marks a test passed.
-20. **Report, history and rerun.** The report shows pass/fail/blocked/skipped counts, per-module outcomes, duration, artifacts, AI analysis and comparison with earlier runs. The developer can fix the application, edit a test case, approve a revised case and rerun selected failures. Each run remains immutable history; reruns create new `TestRun`/`TestResult` records rather than overwriting prior evidence.
+20. **Report, history and rerun.** The report shows passed/failed/blocked/skipped/inconclusive counts, per-module outcomes, duration, artifacts, AI analysis and comparison with earlier runs. The developer can fix the application, edit a test case, approve a revised case and rerun selected failures. Each run remains immutable history; reruns create new `TestRun`/`TestResult` records rather than overwriting prior evidence.
 21. **Audit and administration.** Successful create/update/delete operations for configured important workflows write `AuditLog` records with actor, action, entity type/ID and timestamp. Unauthorized changes do not create success audit entries. `ADMIN` can review audit records; `DEVELOPER` cannot access administrative audit endpoints. Secrets are never placed in audit metadata.
 
 ---
@@ -206,47 +247,47 @@ A stage is not complete merely because the AI generated text. The specified data
 
 ### 5.1 Authentication and user management
 
-Registration, login, logout, password hashing with bcrypt, JWT access tokens, current-user profile, role metadata and protected routes. NestJS guards enforce `ADMIN`/`DEVELOPER` permissions. Passwords and tokens are never returned in API responses or audit logs.
+Registration, login, logout, password hashing with bcrypt, JWT access tokens (session/token handling), current-user profile, role metadata and protected routes. NestJS guards enforce `ADMIN`/`DEVELOPER` permissions. Passwords and tokens are never returned in API responses or audit logs.
 
 ### 5.2 Project/workspace management
 
-Create, list, view, update and delete projects. Store project owner, description, status and timestamps. A developer can access only projects they own unless later added as a member. Every important write action creates an audit record.
+Create, list, search, filter, view, update and delete projects. Store project owner, description, status and timestamps. A project contains its website, application connections, environments, requirements, discovery information, test cases, execution history and reports. A developer can access only projects they own unless later added as a member. Every important write action creates an audit record. Whether "delete" is archive or hard delete remains open (§20 item 7).
 
 ### 5.3 Application connections and environments
 
-Register a website base URL and environment label (local/staging/production, with production disabled by default). Store allowed host scope and non-secret configuration. Credentials for test accounts must be encrypted or supplied through a secure local environment; do not save plaintext passwords.
+Register a connected application (website and/or API) and its environments: development, staging and testing, each with its own base URL and configuration. Production is disabled by default. Store authorized domains (allowed host scope), linked API definitions and non-secret environment-specific configuration. Credentials for test accounts must be encrypted or supplied through a secure local environment; do not save plaintext passwords. **[Owner decision 2026-12-18]** adds `Environment` as its own entity (§11); its exact relationship to `ApplicationConnection` is open (§20 item 29).
 
 ### 5.4 Website discovery engine
 
-Seed discovery from the entered URL, optional sitemap and developer-supplied routes. Crawl same-origin links within limits. Use Playwright for JavaScript-rendered pages. Extract route, title, links, forms, input labels/types, buttons, navigation landmarks and visible interactive elements. Store discovery timestamp and errors.
+Seed discovery from the entered URL, optional sitemap and developer-supplied routes. Crawl same-origin links within limits. Use Playwright for JavaScript-rendered pages. Extract route, title, links, forms, input labels/types, buttons, search/filter interfaces, login/registration interfaces, navigation landmarks and visible interactive elements. Passively record browser-generated network requests as candidate API endpoints. Each discovery session is a `DiscoveryRun` with status, limits, timestamps and errors. **[Owner decision 2026-12-18]**
 
 ### 5.5 API import and endpoint discovery
 
-Accept Postman Collection JSON and OpenAPI documents. Parse methods, paths, summaries, parameters, headers, auth schemes, request bodies, schemas and response examples. The import step is metadata extraction; it must not send requests to every imported endpoint automatically.
+Accept Postman Collection JSON (parsed with the Postman Collection SDK) and OpenAPI documents in JSON or YAML (parsed with an OpenAPI parser). Parse names/descriptions, methods (GET, POST, PUT, PATCH, DELETE), paths, required parameters, headers, auth schemes, request bodies, schemas, expected responses, response examples and validation requirements. Merge them with endpoints observed during discovery into one API inventory linked to the project and application. The import step is metadata extraction; it must not send requests to imported endpoints automatically. **[Owner decision 2026-12-18]**
 
 ### 5.6 Requirements and AI analysis
 
-Accept plain-language requirements and link them to discovered pages/endpoints. The local model analyzes evidence, identifies likely test areas, detects missing modules and generates structured recommendations. All generated items are marked AI-generated until a developer approves them.
+Accept plain-language requirements and link them to discovered pages/endpoints. The local model analyzes evidence, identifies logical modules (for example Authentication, User Management, Product Catalog, Shopping Cart, Checkout, Orders, Payments, Profile Management), their relationships and dependencies, likely test areas, priorities and missing scenarios, and generates structured recommendations. All generated items are marked AI-generated until a developer approves them.
 
 ### 5.7 Test case management
 
-Create, edit, approve, archive and search test cases. Each case has ID, title, module, type, priority, preconditions, steps, expected result, target page/endpoint, test data references and status. Support functional, negative, edge-case and optional accessibility scenarios.
+Create, edit, categorize, prioritize, review, approve, reject, archive and search test cases (manual and AI-generated). Each case has ID, title, description, module, category/type, priority, preconditions, input data/test-data references, steps, expected result, assertions, target page/endpoint and status. Support the categories in §9.1. Only `APPROVED` cases can execute. **[Owner decision 2026-12-18]**
 
 ### 5.8 Test-run configuration
 
-Choose all discovered modules, selected modules or custom instructions. Select test types, environment, browser and execution mode. Display inferred dependencies before execution. Confirm risky operations and require sandbox payment/test accounts for checkout flows.
+Choose all discovered modules, selected modules, selected test cases or custom instructions. Select testing categories, target environment, browser configuration, API execution settings, execution limits/duration and approved scope. For performance runs, also configure virtual users, concurrency, ramp-up, duration, requests per user, interaction sequence, think time and thresholds (§4.4a). Display inferred dependencies before execution. Confirm risky operations and require sandbox payment/test accounts for checkout flows.
 
 ### 5.9 Test execution orchestration
 
-Queue long-running jobs using BullMQ/Redis. Playwright runs browser scenarios. Newman runs approved Postman collections locally in an isolated worker. A controlled API runner may execute generated safe API assertions. Worker state is persisted and retry behavior is bounded.
+Queue long-running jobs using BullMQ/Redis. Playwright runs browser scenarios (page accessibility, navigation, form submissions, interactions, authentication flows, workflows) and captures screenshots and traces. Newman runs approved Postman collections locally in an isolated worker. A controlled API runner executes generated safe API assertions. k6 runs performance sessions in a separate resource-limited worker (§5.16). Worker state is persisted, retry behavior is bounded and runs can be cancelled.
 
 ### 5.10 Results, evidence and failure analysis
 
-Persist pass/fail/skipped/blocked status, timing, sanitized logs and artifact references. Show screenshots and Playwright traces for browser failures. AI produces a probable cause, evidence summary and suggested investigation steps; it must not declare a root cause unless the evidence proves it.
+Persist passed/failed/blocked/skipped/inconclusive status, timing, error messages, sanitized API request/response information, HTTP status codes, sanitized logs and relevant performance measurements. Screenshots, traces and logs are stored as `EvidenceArtifact` records. Show screenshots and Playwright traces for browser failures. AI reports the observed problem, affected component, relevant evidence, possible causes and potential severity; it must not declare a root cause unless the evidence proves it, and it never replaces the underlying execution result. **[Owner decision 2026-12-18]**
 
 ### 5.11 Reports and history
 
-Show run summaries, pass/fail counts, failure trends, per-module status, execution duration and previous runs. Export a simple report (HTML/CSV/PDF can be later phases). Maintain history so the developer can compare reruns.
+Show a dashboard and project reports: run summaries, total cases, passed/failed/blocked/skipped counts, API endpoint health, functional results, performance metrics (average and percentile latency, failure rates, throughput, concurrency), identified bottlenecks, potential risk areas, per-module status, execution duration and previous runs. Export a simple report (HTML/CSV/PDF can be later phases). Maintain history so the developer can compare runs and see whether quality and performance are improving or getting worse. **[Owner decision 2026-12-18]**
 
 ### 5.12 Audit trail
 
@@ -254,11 +295,36 @@ Record successful create/update/delete actions for selected workflows: actor, ac
 
 ### 5.13 Administration
 
-Protected admin screens for user status and audit-log review. This module exists partly to satisfy the two-role and audit-review requirements. Keep administrative capabilities small for the MVP.
+Protected admin screens for user management and account status, audit-log review, project and system activity, testing-infrastructure status (queues/workers) and administrative summaries **[Owner decision 2026-12-18]**. This module exists partly to satisfy the two-role and audit-review requirements. Keep administrative capabilities small for the MVP; exact admin actions remain open (§20 item 17).
 
 ### 5.14 Localhost agent (later phase)
 
-A local Node.js CLI/agent connects outbound to the portal, receives an approved run job and runs Playwright against localhost from the developer's machine. A cloud server cannot reach a developer's localhost directly. The agent must have explicit project/host allowlists and bounded permissions.
+A local Node.js CLI/agent connects outbound to the portal, receives an approved run job and runs Playwright against localhost from the developer's machine. A cloud server cannot reach a developer's localhost directly. The agent must have explicit project/host allowlists and bounded permissions. It supports development servers, internal applications and private test environments.
+
+### 5.15 API testing and validation engine [Owner decision 2026-12-18]
+
+A central component that checks whether APIs work correctly and match their expected contract. It runs through Newman (approved collections) and the controlled HTTP runner (structured, allowlisted scenarios). Coverage:
+
+- **Endpoint availability:** the endpoint responds, the method is supported, routes are reachable.
+- **HTTP response validation:** status codes, headers, content types, response time, error responses.
+- **Request validation:** required parameters, missing fields, invalid types/payloads, authentication and authorization.
+- **Response validation:** structure, required fields, data types, schema conformity, expected values and business rules.
+- **Functional API testing:** CRUD, creation/retrieval, updates/deletion, relationships between resources, multi-step workflows.
+- **Negative and edge cases:** invalid requests, missing authentication, unauthorized operations, invalid identifiers, unexpected inputs, boundary conditions, error handling.
+
+Each endpoint gets its own results: assertions passed/failed, observed responses (sanitized), duration and failure evidence. Requests that change data run only within approved scope against approved environments.
+
+### 5.16 Performance, load and capacity testing [Owner decision 2026-12-18]
+
+Runs with k6 in an isolated, resource-limited worker against authorized, verified targets only (§15.4).
+
+- **Test types:** Load (expected traffic), Stress (beyond expected traffic, to find degradation and breaking points), Spike (sudden increases/decreases), Soak (sustained load, to find gradual degradation or leaks), Capacity (the highest tested load meeting defined thresholds).
+- **Configuration:** virtual users, concurrency limit, ramp-up, duration, requests per user, interaction sequence, think time and acceptance thresholds. All are bounded by server-enforced caps (§20 item 27).
+- **Metrics:** total and active virtual users, requests per second, total/successful/failed requests, HTTP error rates, average/median/p90/p95/p99 response times, throughput, timeouts, per-endpoint latency and degradation as load increases. Infrastructure metrics (CPU, memory, database, network, queues) only when the user supplies a monitoring source (later).
+- **Bottleneck identification:** the affected endpoint or workflow, the traffic level at which degradation or failure began, error patterns and supporting evidence. Likely explanations are offered only where evidence supports them and are labeled as hypotheses.
+- **Capacity estimation:** report the highest tested load meeting the configured thresholds, where degradation began and the limitations of the test environment. Never claim a universal production maximum.
+- **Script safety:** k6 scripts are JavaScript. VerityQA generates them from a fixed, reviewed template using validated configuration. Model-generated or user-supplied k6 script code is never executed.
+- **Simulated vs real traffic:** simulated traffic comes from k6 virtual users. Real-visitor analytics require a connected analytics source and are a later enhancement.
 
 ---
 
@@ -266,14 +332,18 @@ A local Node.js CLI/agent connects outbound to the portal, receives an approved 
 
 | Layer | Technology | Responsibility |
 | --- | --- | --- |
-| Frontend | React.js, React Router, Context API, CSS/Bootstrap | Responsive screens, forms, navigation, loading/error/success states and shared auth state. |
+| Frontend | React.js, React Router, TypeScript, HTML5, CSS3, Context API, custom hooks | Responsive screens, forms, navigation, loading/error/success states and shared auth state. Bootstrap is not required. **[Owner decision 2026-12-18]** |
 | Backend | Node.js + NestJS | Feature modules, controllers, services, guards, DTOs, validation, REST responses and orchestration. |
 | ORM / database | TypeORM + PostgreSQL | Entities, relations, repositories, migrations, constraints and transactions. |
 | AI runtime | Ollama + Qwen3.5 4B | Local inference for recommendations, structured scenario generation and evidence-based failure summaries; no paid model API in the product runtime. |
 | Discovery | Crawlee + Playwright | Authorized website crawling and browser inspection. |
-| API execution | Newman | Run approved imported Postman collections. |
-| Jobs | BullMQ + Redis | Queue and retry longer-running discovery and testing tasks. |
-| Quality | axe-core, Jest/Supertest, Postman | Accessibility checks, unit/integration tests and API acceptance tests. |
+| API parsing | Postman Collection SDK, OpenAPI parser | Parse collections and OpenAPI (JSON/YAML) into the API inventory. |
+| API execution | Newman, controlled HTTP runner | Run approved imported Postman collections and structured, allowlisted API scenarios. |
+| Performance testing | k6 | Load, stress, spike, soak and capacity tests in an isolated worker using template-generated scripts. **[Owner decision 2026-12-18]** |
+| Accessibility testing | axe-core | Accessibility checks on pages as a selectable test type. |
+| Jobs | BullMQ + Redis | Queue and retry longer-running discovery, AI, testing and performance tasks. |
+| Quality | Jest/Supertest, Postman | Unit/integration tests and API acceptance tests for VerityQA itself. |
+| Local testing extension | Node.js CLI agent | Later: run approved tests against localhost from the developer's machine. |
 | Delivery | Git, GitHub, GitHub Actions, Docker Compose | Team collaboration, CI workflow and reproducible local deployment. |
 
 ### 6.1 NestJS design rules
@@ -301,7 +371,8 @@ The project can avoid paid AI inference and paid browser/API testing services by
 | Postman collection execution | Newman | Run approved Postman collections and their tests from a local worker/CI pipeline. | Open-source; Newman repository states Apache-2.0. |
 | Postman parsing | Postman Collection SDK / JSON schema | Read collection folders, requests, variables and scripts before test execution. | Use the open collection format; validate supported schema versions. |
 | API description | OpenAPI Specification | Import endpoint operations and request/response schemas from a user-provided OpenAPI file. | Open standard/specification, not a paid discovery API. |
-| Accessibility scan | axe-core | Run automated accessibility rules on discovered pages as an optional test type. | Open-source MPL-2.0; preserve notices and comply with file-level license terms. |
+| Accessibility scan | axe-core | Run automated accessibility rules on discovered pages as a selectable test type. | Open-source MPL-2.0; preserve notices and comply with file-level license terms. |
+| Load/performance testing | k6 (Grafana k6 OSS) | Run template-generated load, stress, spike, soak and capacity scripts in an isolated worker; export aggregated metrics as JSON. **[Owner decision 2026-12-18]** | Open-source, AGPL-3.0; run as a separate, unmodified executable/container. Self-hosted only; k6 Cloud (paid) is not used. Verify the license and version when pinning. |
 | Background jobs | BullMQ + Redis Open Source | Queue crawling, AI generation and test execution outside API request/response cycles. | BullMQ is MIT; Redis can be self-hosted. |
 | Primary database | PostgreSQL + TypeORM | Persist users, projects, discoveries, test cases, runs, results and audit entries. | Open-source database and ORM; follows assignment. |
 
@@ -314,7 +385,8 @@ The AI model does not crawl by itself. Crawlee and Playwright discover pages and
 ### 7.2 What is truly free and what still has a cost?
 
 - No per-request AI fee when Ollama runs a model locally. Model downloads consume disk space and internet bandwidth; inference consumes RAM/VRAM/CPU and electricity.
-- Crawlee, Playwright, Newman, axe-core, BullMQ, PostgreSQL and TypeORM can be run by the team without purchasing a hosted testing subscription.
+- Crawlee, Playwright, Newman, axe-core, k6, BullMQ, PostgreSQL and TypeORM can be run by the team without purchasing a hosted testing subscription.
+- Load generation uses the team's own CPU, memory and network. A laptop-hosted k6 worker can only produce a modest load; results must state the load generator's limits.
 - A paid hosted LLM or hosted browser grid is not required for the MVP.
 - Public deployment, managed Redis, managed PostgreSQL, custom domains and cloud storage may have charges. Prefer a local demonstration or a verified free tier only if the provider's current terms allow it.
 - Never make the application depend on a free external inference endpoint with an uncertain quota. Local Ollama keeps the core AI path under the team's control.
@@ -342,7 +414,9 @@ Qwen3.5 4B is the selected starting model, not a guarantee of expert-level QA re
 - The Ollama registry advertises a much larger maximum context, but the platform must not assume that maximum is practical on a laptop GPU. Benchmark on the actual development machine before increasing context or parallelism.
 - Installation/local API reference: install Ollama, pull the `qwen3.5:4b` model tag, confirm the local Ollama service is running, and configure the NestJS AI provider with a configurable base URL and model name. Keep these values in environment configuration; do not hard-code a developer machine path or expose the Ollama port publicly.
 
-### 7.5 Difference between the platform model and the OpenCode development model
+### 7.5 Difference between the platform model and development-time coding assistants
+
+**[Owner decision 2026-12-18]:** Claude Opus 5.5 (through Claude Code) is the coding assistant currently used to develop VerityQA. Like DeepSeek V4.1 Flash below, it is a development tool only. VerityQA must not call it, depend on it or require an Anthropic API key at runtime. The original DOCX text about the OpenCode model follows for traceability.
 
 - DeepSeek V4.1 Flash is the coding model selected in OpenCode for development assistance. It is **not** the AI model embedded in VerityQA.
 - OpenCode is a developer tool used while writing and changing source code; VerityQA is the application being built and has its own runtime AI provider.
@@ -367,6 +441,7 @@ Qwen3.5 4B is the selected starting model, not a guarantee of expert-level QA re
 | 3. Page crawling | Crawlee with `PlaywrightCrawler` for JavaScript-rendered pages; same-origin links only by default; page/time/depth caps. | Visited URL list and HTML/browser evidence. |
 | 4. UI extraction | Playwright DOM/accessibility inspection: headings, links, buttons, inputs, forms, labels and navigation. | Page inventory and interactive-element inventory. |
 | 5. Grouping | Normalize paths and group pages into likely modules such as Authentication, Catalog, Cart, Checkout and Account. | Candidate application modules. |
+| 4a. Network observation | Passively record browser-generated network requests during page load (method, path, status, content type; secrets redacted). **[Owner decision 2026-12-18]** | Candidate API endpoints merged with the imported inventory. |
 | 6. AI interpretation | Send compact page metadata and developer requirements to Ollama/Qwen. | Testing recommendations with reasons and confidence. |
 | 7. Human review | Developer confirms, rejects or edits modules and scenarios. | Approved discovery inventory and test plan. |
 
@@ -380,7 +455,7 @@ Qwen3.5 4B is the selected starting model, not a guarantee of expert-level QA re
 
 ### 8.3 API discovery pipeline
 
-The developer uploads a Postman collection JSON file and/or an OpenAPI document. The parser extracts HTTP method, path, operation name, parameters, headers, auth scheme, request-body schema, example responses and declared status codes. During import, the platform stores endpoint metadata but does not automatically invoke each API. Actual execution happens only after approval and within the selected environment.
+The developer uploads a Postman collection JSON file and/or an OpenAPI document (JSON or YAML). Endpoints observed passively during website discovery are added as candidates. The parser extracts HTTP method, path, operation name, parameters, headers, auth scheme, request-body schema, example responses and declared status codes. During import, the platform stores endpoint metadata but does not automatically invoke each API. Actual execution happens only after approval and within the selected environment.
 
 ### 8.4 AI output contract
 
@@ -452,9 +527,10 @@ Crawlee is the crawler; Playwright provides browser inspection and interaction; 
 | --- | --- |
 | Scope | Entire discovered application; selected modules; or custom natural-language requirements. |
 | Modules | Discovered modules (Authentication, Search, Shopping Cart, Checkout, Profile, Admin, etc.). Inferred dependencies are suggested and require approval. |
-| Test types | Functional; Negative; Edge Cases. Optional later types: Accessibility, Visual Regression, API Contract and Performance. |
-| Environment | Registered authorized target such as local, staging or test. Production testing is disabled by default. |
-| Runner | Playwright for browser flows; Newman or controlled HTTP runner for APIs; axe-core for accessibility. |
+| Test types **[Owner decision 2026-12-18]** | Functional; API; Negative; Edge Case; Integration; Regression; Browser/UI; Accessibility; Performance types: Load, Stress, Spike, Soak, Capacity. Visual Regression remains later. |
+| Environment | Registered authorized environment such as development, staging or testing. Production testing is disabled by default. |
+| Runner | Playwright for browser flows; Newman or controlled HTTP runner for APIs; axe-core for accessibility; k6 for performance types. |
+| Performance settings | Virtual users, concurrency limit, ramp-up, duration, requests per user, interaction sequence, think time, thresholds (for example p95 latency and error rate). All are capped by the server. |
 | Browser | Chromium in MVP; Firefox/WebKit can follow. |
 | Execution policy | Sequential by default; bounded retries; timeout per test; concurrency limits; stop/cancel controls. |
 
@@ -487,8 +563,18 @@ These are proposed examples. Exact selectors, expected messages, endpoint paths,
 | `RUNNING` | Playwright/Newman is executing tests. |
 | `PASSED` / `FAILED` | Run completed with result summary. |
 | `PARTIAL` | Some tests passed while others failed, were blocked or skipped. |
-| `CANCELLED` | Developer or administrator stopped the run. |
+| `CANCELLED` | Developer or administrator stopped the run (`POST /api/test-runs/:id/cancel`). |
 | `ERROR` | Infrastructure or runner failure prevented reliable completion. |
+
+**Per-test result statuses [Owner decision 2026-12-18]:**
+
+| Status | Meaning |
+| --- | --- |
+| `PASSED` | All assertions held. |
+| `FAILED` | At least one assertion failed with evidence. |
+| `BLOCKED` | A precondition or dependency prevented execution (for example login failed before checkout). |
+| `SKIPPED` | Not executed by configuration or cancellation. |
+| `INCONCLUSIVE` | Executed, but the evidence cannot establish pass or fail (for example a flaky or ambiguous outcome). Exact criteria are open (§20 item 34). |
 
 ### 9.4 Conversation-style end-to-end walkthrough (text only)
 
@@ -502,7 +588,8 @@ This is an illustrative product workflow, not a scripted promise that every webs
 6. Developer requests testing of Authentication and Checkout with Functional and Negative/Edge Cases, plus cart add/update/remove behavior. VerityQA identifies that the custom requirement implies Shopping Cart and asks for approval to expand the scope.
 7. Developer approves the expanded scope. VerityQA describes intended scenarios (valid/invalid login, cart operations, invalid quantities, unavailable products, valid/empty-cart checkout, required-field validation) and marks uncertain selectors/messages/business rules as needing confirmation.
 8. Developer reviews and approves the generated cases, then requests a staging run with a test account and sandbox payment credentials. VerityQA validates and queues the run; Playwright runs approved browser scenarios and Newman or the controlled API runner runs approved API tests; results, timing, screenshots, traces and sanitized logs are saved.
-9. VerityQA reports passed/failed/blocked/skipped cases, separates observed errors from AI probable explanations, links evidence and allows rerunning failed cases after fixes.
+9. VerityQA reports passed/failed/blocked/skipped/inconclusive cases, separates observed errors from AI probable explanations, links evidence and allows rerunning failed cases after fixes.
+10. **[Owner decision 2026-12-18]** On a verified staging environment, the developer runs a bounded load test that ramps virtual users in steps. VerityQA reports request rates, latency percentiles, error rates and per-endpoint latency, the highest tested load that met the thresholds, and which endpoint degraded first. It notes the limits of the test environment and makes no universal capacity claim.
 
 ---
 
@@ -525,6 +612,7 @@ NestJS API (controllers -> services -> TypeORM repositories)
   |         +---- Discovery worker: Crawlee + Playwright
   |         +---- Browser test worker: Playwright
   |         +---- API test worker: Newman / safe API runner
+  |         +---- Performance worker: k6 (isolated, resource-limited)
   |         +---- AI worker: Ollama local HTTP API
   |
   +---- Artifact storage (local folder for MVP; external object storage later)
@@ -536,7 +624,8 @@ NestJS API (controllers -> services -> TypeORM repositories)
 - NestJS backend organized into feature modules, controllers, services, DTOs, guards and TypeORM repositories.
 - PostgreSQL persisted through TypeORM entities, relations and migrations.
 - Asynchronous discovery, AI planning and execution via BullMQ/Redis workers.
-- Playwright for browser inspection/execution; Newman for approved Postman collections; a controlled HTTP runner for supported generated API assertions.
+- Playwright for browser inspection/execution; Newman for approved Postman collections; a controlled HTTP runner for supported generated API assertions; k6 for performance sessions in a separate worker. **[Owner decision 2026-12-18]**
+- Conceptual layers: frontend, backend, database, AI, automation, background processing, and evidence and reporting.
 - Ollama local HTTP API for runtime AI; configurable base URL and model name.
 - Artifact storage as a local folder for the MVP, with external object storage considered later.
 
@@ -550,18 +639,24 @@ The schema below is a logical starting point. The final ERD and TypeORM entities
 | --- | --- | --- |
 | `User` | `id`, `name`, `email` (unique), `passwordHash`, `role`, `status`, `createdAt`, `updatedAt` | Owns projects; creates audit events; role is `ADMIN` or `DEVELOPER`. |
 | `Project` | `id`, `name`, `description`, `ownerId`, `status`, `createdAt`, `updatedAt` | Belongs to `User`; parent for connections, pages, API operations, requirements, cases and runs. |
-| `ApplicationConnection` | `id`, `projectId`, `kind`, `baseUrl`, `environment`, `allowedHosts`, `status` | A project may have a website target and API target/environment. |
-| `DiscoveredPage` | `id`, `projectId`, `connectionId`, `url`, `path`, `title`, `pageType`, `elementsJson`, `discoveredAt` | Represents a discovered route/page and its extracted UI metadata. |
-| `ApiEndpoint` | `id`, `projectId`, `connectionId`, `method`, `path`, `summary`, `authType`, `requestSchemaJson`, `responseExamplesJson` | Normalized endpoint record from Postman/OpenAPI import. |
+| `ApplicationConnection` | `id`, `projectId`, `kind`, `baseUrl`, `allowedHosts`, `status` | A connected website or API application. |
+| `Environment` **[Owner decision 2026-12-18]** | `id`, `projectId`, `connectionId` (see §20 item 29), `name`/`type` (development/staging/testing; production disabled by default), `baseUrl`, `configJson` (non-secret), `verificationStatus`, `status` | Environment-specific target and configuration. Runs and performance tests target an environment. |
+| `DiscoveryRun` **[Owner decision 2026-12-18]** | `id`, `projectId`, `environmentId`/`connectionId`, `status`, `limitsJson`, `startedAt`, `completedAt`, `errorSummary`, `createdById` | One website/API discovery session; parent of the pages and observed endpoints it found. |
+| `DiscoveredPage` | `id`, `projectId`, `connectionId`, `discoveryRunId`, `url`, `path`, `title`, `pageType`, `elementsJson`, `discoveredAt` | Represents a discovered route/page and its extracted UI metadata. |
+| `ApiEndpoint` | `id`, `projectId`, `connectionId`, `method`, `path`, `summary`, `authType`, `requestSchemaJson`, `responseExamplesJson`, `source` (postman/openapi/observed) | Normalized endpoint record from Postman/OpenAPI import or discovery observation. |
 | `Requirement` | `id`, `projectId`, `description`, `source`, `status`, `createdById` | Developer-authored requirement or custom testing instruction. |
-| `TestCase` | `id`, `projectId`, `requirementId`, `module`, `title`, `type`, `priority`, `preconditionsJson`, `stepsJson`, `expectedResult`, `status`, `generatedBy` | AI-generated or manual scenario; only `APPROVED` cases can execute. |
-| `TestRun` | `id`, `projectId`, `environment`, `scopeJson`, `testTypesJson`, `status`, `startedAt`, `completedAt`, `createdById` | One configured execution; stores selected cases and run state. |
-| `TestResult` | `id`, `testRunId`, `testCaseId`, `status`, `durationMs`, `errorSummary`, `evidenceJson`, `aiAnalysisJson` | One outcome per test case in a run. |
+| `TestCase` | `id`, `projectId`, `requirementId`, `module`, `title`, `description`, `type`, `priority`, `preconditionsJson`, `inputDataJson`, `stepsJson`, `assertionsJson`, `expectedResult`, `targetPageId`/`targetEndpointId`, `status`, `generatedBy` | AI-generated or manual scenario; only `APPROVED` cases can execute. Statuses include draft, approved, rejected and archived (§20 item 8). |
+| `TestRun` | `id`, `projectId`, `environmentId`, `kind` (functional/api/performance — see §20 item 28), `scopeJson`, `testTypesJson`, `configJson`, `status`, `startedAt`, `completedAt`, `createdById` | One configured execution; stores selected cases, configuration snapshot and run state. |
+| `TestResult` | `id`, `testRunId`, `testCaseId`, `status` (incl. `INCONCLUSIVE`), `durationMs`, `errorSummary`, `metricsJson`, `aiAnalysisJson` | One outcome per test case or API scenario in a run. |
+| `EvidenceArtifact` **[Owner decision 2026-12-18]** | `id`, `testResultId`/`testRunId`, `kind` (screenshot/trace/log/har/metrics), `storagePath`, `contentType`, `sizeBytes`, `sha256`, `createdAt` | Reference to stored, sanitized evidence; files live in controlled artifact storage (§20 item 5). |
 | `AuditLog` | `id`, `actorId`, `projectId`, `action`, `entityType`, `entityId`, `safeMetadataJson`, `createdAt` | Immutable-style record of successful important changes; excludes secrets. |
 
 ### 11.1 Core relationships
 
 - `User` 1-to-many `Project` (owner relationship).
+- `Project` 1-to-many `Environment`; `Project` 1-to-many `DiscoveryRun`; `DiscoveryRun` 1-to-many `DiscoveredPage` (and observed `ApiEndpoint` candidates). **[Owner decision 2026-12-18]**
+- `TestRun` many-to-one `Environment`; `TestResult` 1-to-many `EvidenceArtifact`. **[Owner decision 2026-12-18]**
+- Performance metrics storage (per-run aggregate plus per-endpoint time series) is open (§20 item 28).
 - `Project` 1-to-many `ApplicationConnection`, `DiscoveredPage`, `ApiEndpoint`, `Requirement`, `TestCase` and `TestRun`.
 - `Requirement` 1-to-many `TestCase` (optional link where a test case is generated from a requirement).
 - `TestRun` 1-to-many `TestResult`.
@@ -596,18 +691,26 @@ The API list below is a proposed design. It exceeds the assignment minimum of ei
 | Projects | `PATCH /api/projects/:id` | Update project. |
 | Projects | `DELETE /api/projects/:id` | Delete/archive project. |
 | Connections | `POST /api/projects/:id/connections` | Register website/API target. |
+| Connections | `GET /api/projects/:id/connections` | List connections and environments. **[Owner decision 2026-12-18]** |
 | Discovery | `POST /api/projects/:id/discovery-runs` | Queue website discovery. |
+| Discovery | `GET /api/projects/:id/discovery-runs` | List discovery runs and their status. **[Owner decision 2026-12-18]** |
 | Discovery | `GET /api/projects/:id/discovered-pages` | List discovered pages. |
 | API Import | `POST /api/projects/:id/api-imports` | Upload/import Postman or OpenAPI file. |
 | API Import | `GET /api/projects/:id/api-endpoints` | List extracted API operations. |
 | Requirements | `POST /api/projects/:id/requirements` | Create a requirement/custom instruction. |
 | AI Planning | `POST /api/projects/:id/test-plan/generate` | Generate recommendations and candidate cases. |
 | Test Cases | `GET /api/projects/:id/test-cases` | List/filter cases. |
-| Test Cases | `PATCH /api/test-cases/:id/approve` | Approve or reject a generated case. |
+| Test Cases | `PATCH /api/test-cases/:id` | Edit a test case. **[Owner decision 2026-12-18]** |
+| Test Cases | `POST /api/test-cases/:id/approve` | Approve a case. Replaces the earlier `PATCH .../approve`. How rejection is expressed is open (§20 item 36). **[Owner decision 2026-12-18]** |
 | Test Runs | `POST /api/projects/:id/test-runs` | Create and queue a test run. |
 | Test Runs | `GET /api/test-runs/:id` | Get run status and summary. |
+| Test Runs | `POST /api/test-runs/:id/cancel` | Cancel a queued or running run. **[Owner decision 2026-12-18]** |
 | Test Results | `GET /api/test-runs/:id/results` | Get per-case results and evidence references. |
-| Reports | `GET /api/projects/:id/reports/summary` | Return project testing metrics. |
+| Performance | `POST /api/projects/:id/performance-runs` | Validate and queue a bounded k6 performance run. **[Owner decision 2026-12-18]** |
+| Performance | `GET /api/performance-runs/:id` | Get performance run status and configuration. **[Owner decision 2026-12-18]** |
+| Performance | `GET /api/performance-runs/:id/results` | Get aggregated and per-endpoint metrics, thresholds and bottleneck findings. **[Owner decision 2026-12-18]** |
+| Reports | `GET /api/projects/:id/reports/summary` | Return project testing and performance metrics. |
+| Reports | `GET /api/projects/:id/reports/history` | Return historical run comparisons. **[Owner decision 2026-12-18]** |
 | Audit | `GET /api/admin/audit-logs` | Admin-only audit trail review. |
 
 ---
@@ -618,16 +721,22 @@ The semester brief requires at least five functional routes/screens and responsi
 
 | Screen / route | Primary content and actions |
 | --- | --- |
-| Login / Register | Controlled forms, client validation, success/error feedback. |
-| Dashboard | Project summary, latest runs, failed tests and quick actions. |
-| Projects list / create | Search/filter projects, add/edit project form and details navigation. |
-| Project overview | Target URL, environment, connection status, module discovery summary. |
-| Discovery results | Discovered pages, UI elements, crawl issues and API endpoint inventory. |
-| Requirements / AI plan | Enter natural-language requirements, review suggested modules and generated cases. |
-| Test case library | Search/filter by module/type/priority/status; view/edit/approve scenarios. |
-| Test-run configuration | Choose scope, inferred modules, test types, target environment and execution policy. |
-| Run details / report | Live status, pass/fail counts, logs, screenshots, AI failure analysis and rerun action. |
-| Admin audit page | Protected table of actor, action, target record and timestamp. |
+The twelve screens below follow the 2026-12-18 definition **[Owner decision 2026-12-18]**.
+
+| # | Screen / route | Primary content and actions |
+| --- | --- | --- |
+| 1 | Login and Registration | Controlled forms, client validation, success/error feedback. |
+| 2 | Dashboard | Project summaries, testing activity, latest runs, failed tests and overall quality indicators. |
+| 3 | Projects | Listing, search/filter, create, edit and archive/delete. |
+| 4 | Project Details | Application connection, environments, discovery information and endpoint inventory. |
+| 5 | Application Discovery | Discovered pages, forms, functionality, observed requests, crawl issues and API endpoints. |
+| 6 | Requirements and Test Planning | Custom requirements, test scope, inferred modules and AI recommendations. |
+| 7 | Test Case Management | Search/filter by module/type/priority/status; create, edit, review, approve, reject and archive. |
+| 8 | Test Execution | Run configuration, execution progress, cancellation and run management. |
+| 9 | Results and Evidence | Functional and API results, failures, screenshots, logs, traces and AI failure analysis. |
+| 10 | Performance Analysis | Virtual users, throughput, response-time distributions, error rates, bottlenecks and tested capacity. |
+| 11 | Reports and History | Project-level summaries and historical comparisons. |
+| 12 | Administration | User management, account status, system activity and the protected audit log. |
 
 ### 13.1 Required React implementation details
 
@@ -669,6 +778,8 @@ verityqa/
 │   │   │   ├── requirements/
 │   │   │   ├── test-cases/
 │   │   │   ├── test-runs/
+│   │   │   ├── results/
+│   │   │   ├── performance/
 │   │   │   ├── reports/
 │   │   │   └── admin/
 │   │   └── types/
@@ -692,6 +803,8 @@ verityqa/
 │   │   ├── test-cases/
 │   │   ├── test-runs/
 │   │   ├── execution/
+│   │   ├── performance/            # k6 run configuration, template, metrics
+│   │   ├── evidence/
 │   │   ├── reports/
 │   │   ├── audit-logs/
 │   │   ├── admin/
@@ -703,6 +816,9 @@ verityqa/
 ├── postman/
 │   └── VerityQA.postman_collection.json
 ├── docs/
+│   ├── PRODUCT_DEFINITION.md
+│   ├── PROJECT_SPEC.md
+│   ├── IMPLEMENTATION_PLAN.md
 │   ├── ERD.md
 │   ├── architecture.md
 │   └── API.md
@@ -742,8 +858,20 @@ Inside each NestJS feature folder, use a consistent pattern such as `feature.mod
 - Hash passwords with bcrypt or another approved password-hashing algorithm.
 - Keep JWT secrets, database passwords, encryption keys and provider credentials in environment variables or a secret store.
 - Encrypt stored test credentials if credential storage is implemented; otherwise accept temporary environment variables/local agent credentials.
-- Redact `Authorization` headers, cookies, passwords, API keys and tokens from logs, screenshots where feasible and audit metadata.
+- Redact `Authorization` headers, cookies, passwords, API keys and tokens from logs, screenshots where feasible, observed network requests, evidence artifacts, performance outputs and audit metadata.
 - Audit logs record the actor, action, affected record and time, not secrets.
+
+### 15.4 Performance testing safety [Owner decision 2026-12-18]
+
+High-volume traffic is not ordinary browsing. Without controls, a load-testing feature could be abused to flood websites the user does not own. Therefore:
+
+- Performance runs target only environments whose ownership has been **verified**, not just confirmed by a checkbox. The verification method (for example a DNS TXT record or a token file served by the target) is open (§20 item 26).
+- Server-enforced caps apply to virtual users, request rate, duration and concurrent performance runs per user and platform-wide. Requests that exceed them are rejected before queueing (§20 item 27).
+- Production environments are disabled by default and are never targeted silently. Enabling one requires an explicit, audited action.
+- SSRF rules (§15.1) apply to every performance target and every request in the interaction sequence. Only hosts inside the verified scope may be called.
+- k6 scripts are generated from a fixed template with validated parameters. Model-generated or user-supplied script code is never executed.
+- The k6 worker runs isolated and resource-limited, supports cancellation and hard time limits, and stores only sanitized, aggregated metrics.
+- Starting, cancelling and enabling production for performance runs are audited.
 
 ---
 
@@ -761,6 +889,7 @@ The matrix below maps the project proposal to the uploaded semester-project mini
 | Validation: frontend/backend DTO validation | React form validation and NestJS DTOs with `ValidationPipe`. | Invalid DTO Postman tests. |
 | CRUD for two core entities and multi-entity workflow | Project CRUD and TestCase CRUD; workflow: connect target -> discover -> generate cases -> approve -> run -> results. | Live workflow and database records. |
 | Activity audit trail | Successful project/connection/test-case changes create audit events; admin can review. | Authorized/unauthorized mutation tests and audit page. |
+| Product extension (not a CS-301L minimum) **[Owner decision 2026-12-18]** | Performance/load testing with k6 on a verified target. | Stored performance run with metrics and report. |
 | Postman: at least 10 tests | Ten or more tests for CRUD, invalid DTO, auth, forbidden access and end-to-end workflow. | Exported collection and run report. |
 | Git/GitHub and CI | Team contributions, Agile task board, GitHub Actions build + lint/test. | Repository, commits, board and CI run. |
 | Deployment or approved demo | Deploy if a no-cost option is available; otherwise request approval for local Docker Compose demo. | Live URL or reproducible local run instructions. |
@@ -800,6 +929,7 @@ For the demo, choose one important workflow such as project management or test-c
 | Phase 3 – Discovery | Crawlee/Playwright crawler, page inventory, forms/controls extraction, discovery report. | A test website yields a page inventory with crawl limits and errors. |
 | Phase 4 – AI planning | Ollama integration, evidence bundling, recommendation generation, requirement mapping, test-case review. | AI returns schema-valid scenarios; user can edit/approve them; manual fallback works. |
 | Phase 5 – Execution | BullMQ jobs, Playwright execution, Newman API runs, result persistence and reports. | An approved test plan runs and produces saved pass/fail evidence. |
+| Phase 5b – Performance **[Owner decision 2026-12-18]** | Target verification, capped k6 worker, template-generated scripts, metrics persistence, bottleneck/capacity report. | A bounded load test against a verified, team-controlled target stores metrics and a threshold-based report. |
 | Phase 6 – Delivery | Postman 10+ tests, unit/e2e checks, GitHub Actions, README, ERD, screenshots and demo. | CI passes; project is reproducible and each team member can explain their contribution. |
 | Later – Localhost agent | Node CLI/agent, authenticated job pickup and local Playwright execution. | A local app can be tested without exposing localhost publicly. |
 
@@ -814,6 +944,10 @@ For the demo, choose one important workflow such as project management or test-c
 | Local LLM runs slowly or uses too much memory | Start with `qwen3.5:4b` through Ollama, cap the working context (initially 8K tokens), limit concurrent inference, run AI jobs asynchronously, and retain manual/template fallback when model resources are unavailable. |
 | Imported collection includes script code | Review scripts and execute only in an isolated bounded worker; redact secrets. |
 | Free hosting limits change | Do not rely on a specific free tier; provide Docker Compose and instructor-approved local demo path. |
+| Load testing abused against sites the user doesn't own **[Owner decision 2026-12-18]** | Verify target ownership, enforce server-side caps, keep production disabled by default, use SSRF checks, audit runs (§15.4). |
+| Load generator is the bottleneck, not the target | Record the generator's limits with each run; state test-environment limits in reports; never claim universal capacity. |
+| AI-generated or user-supplied k6 script code | Generate scripts only from a fixed template with validated parameters; never execute model or user script code. |
+| Scope growth threatens the semester deadline | Sequence performance after functional execution; keep CS-301L minimums on the critical path. |
 
 ### 17.3 MVP acceptance criteria
 
@@ -825,6 +959,7 @@ For the demo, choose one important workflow such as project management or test-c
 - A local Qwen model can generate a structured test plan from discovery evidence and user requirements, or the user can create cases manually when AI is unavailable.
 - The developer can select modules and test types, see inferred dependencies and approve the final scope.
 - At least one Playwright UI test and one API test execute successfully and produce stored results.
+- A bounded k6 load test against a verified, team-controlled target produces stored metrics, threshold evaluation and a capacity/bottleneck summary. **[Owner decision 2026-12-18]**
 - The dashboard displays run status, outcome and relevant evidence.
 - A successful protected create/update/delete action produces an audit event; unauthorized actions do not create success audit entries.
 - At least 10 Postman tests, GitHub Actions build and one quality check are demonstrated.
@@ -839,6 +974,7 @@ For the demo, choose one important workflow such as project management or test-c
 - Enter a custom requirement and demonstrate the inferred Shopping Cart module recommendation.
 - Generate, edit and approve a test case.
 - Run a Playwright scenario and an API test; show saved results.
+- Run a small k6 load test against the team's own demo target; show the Performance Analysis screen. **[Owner decision 2026-12-18]**
 - Login as `ADMIN` and show audit logs; demonstrate that a `DEVELOPER` cannot access the admin endpoint.
 - Show the Postman test run and GitHub Actions CI result.
 
@@ -864,6 +1000,8 @@ The source document checked these official project documentation and repository 
 14. Ollama API and structured outputs documentation – local chat API and JSON Schema-constrained output. https://github.com/ollama/ollama/blob/main/docs/api.md
 15. DeepSeek official announcement: Introducing DeepSeek-V4.1-Flash (10 September 2026), including its reported architecture and parameter counts. https://deepseek.com/en/news/deepseek-v4-1-flash/
 16. DeepSeek-V4.1-Flash Hugging Face model repository – model files and MIT license. https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash
+17. k6 GitHub repository – open-source load-testing tool (AGPL-3.0). Added 2026-12-18; verify version and license when pinning. https://github.com/grafana/k6
+18. k6 documentation – test types, thresholds and result output. Added 2026-12-18. https://grafana.com/docs/k6/latest/
 
 **Final implementation recommendation from the source document:** Build the deterministic discovery and test execution pipeline first. Use the local LLM to prioritize and generate test scenarios from real evidence, but require human approval before execution. Keep TypeORM and the prescribed NestJS module structure. This satisfies the assignment while leaving room for the more ambitious AI features.
 
@@ -871,7 +1009,7 @@ The source document checked these official project documentation and repository 
 
 ## 19. Consolidated project definition and stable technical decisions
 
-**Product definition:** VerityQA is a developer-focused AI-assisted quality-assurance workspace. A developer connects an authorized website and/or imports API descriptions, the platform discovers accessible pages and API operations, recommends what should be tested, generates reviewable test scenarios, executes approved tests and reports evidence-backed results.
+**Product definition:** VerityQA is a developer-focused, AI-assisted software testing, API validation, performance analysis and quality-assurance platform. A developer connects an authorized website and/or imports API descriptions, the platform discovers accessible pages and API operations, recommends what should be tested, generates reviewable test scenarios, executes approved browser, API and performance tests, and reports evidence-backed results and history.
 
 **Stable architecture decisions:**
 
@@ -879,7 +1017,7 @@ The source document checked these official project documentation and repository 
 - **Data/authentication:** PostgreSQL with TypeORM entities, relations, repositories and migrations; bcrypt password hashing, JWT-protected APIs and `ADMIN`/`DEVELOPER` roles enforced by NestJS guards. **Prisma is not selected.**
 - **In-product AI:** Qwen3.5-4B served locally through Ollama. Core application inference does not require a paid hosted LLM API.
 - **Discovery:** Crawlee and Playwright inspect only the authorized target scope; Postman Collection and OpenAPI imports are parsed as metadata before endpoint requests are executed. This is not a general internet search engine.
-- **Execution/async work:** Playwright for browser tests, Newman for approved Postman collections, a controlled HTTP runner for supported generated API checks, and BullMQ/Redis for background discovery, planning and test jobs.
+- **Execution/async work:** Playwright for browser tests, Newman for approved Postman collections, a controlled HTTP runner for supported generated API checks, k6 for performance/load tests against verified targets with template-generated scripts, and BullMQ/Redis for background discovery, planning, test and performance jobs. **[Owner decision 2026-12-18]**
 - **Human control/local support:** AI-generated tests remain drafts until backend validation and developer approval. A local Node.js agent is a later enhancement because remote workers cannot directly reach a developer machine's localhost.
 - **Academic delivery:** at least five functional React screens, eight REST endpoints across three business modules, four related database entities, two permission roles, DTO validation, an audit trail, at least ten Postman tests, GitHub Actions and deployment or an approved reproducible local demo.
 
@@ -887,7 +1025,8 @@ The source document checked these official project documentation and repository 
 
 - VerityQA's MVP targets authorized web applications and HTTP APIs; it does not claim to test every software type. Crawlers cannot infer all business rules or inspect protected areas unless routes, test accounts or authenticated state are provided.
 - Discovery is read-only. Business-changing actions run only during an approved test against a safe environment. The model proposes structured test cases; deterministic, validated runners execute only allowlisted actions.
-- Qwen3.5-4B through Ollama is the application runtime model; DeepSeek V4.1 Flash in OpenCode is only the separate development-time coding model. The reliable no-cost demo path is local Docker Compose; public hosting/free tiers must be verified separately and are not assumed to remain free.
+- Qwen3.5-4B through Ollama is the application runtime model. Coding assistants (Claude Opus 5.5 currently; DeepSeek V4.1 Flash in OpenCode originally) are development-time tools only.
+- Performance results describe only the tested conditions; VerityQA never claims a universal production capacity. The reliable no-cost demo path is local Docker Compose; public hosting/free tiers must be verified separately and are not assumed to remain free.
 
 ---
 
@@ -903,25 +1042,37 @@ The source document does not fully specify the items below. They are recorded in
 | 4 | Final ID strategy: UUID is preferred but "consistent integer strategy" is allowed. | Entities, migrations and API contracts. | Database foundation |
 | 5 | Artifact storage path, retention policy, size limits and how evidence is served/authorized are unspecified. | Execution and reports modules. | Execution module |
 | 6 | Which workflow(s) must produce audit records for the demo: "project management or test-case approval" is an example, not a final choice. | Audit module and Postman tests. | Audit/Project module |
-| 7 | Project `DELETE` behavior is described as "delete/archive" with a project status; exact semantics are unspecified. | Project API and data retention. | Projects module |
-| 8 | Exact `TestCase` status values and `generatedBy` semantics are not enumerated beyond `DRAFT`/`AI_GENERATED` and `APPROVED`. | State transitions and authorization. | Test cases module |
+| 7 | Project `DELETE` behavior: the DOCX says "delete/archive" and the 2026-12-18 definition says "deletion". The current implementation archives (status `ARCHIVED`). Whether a hard delete is also required is unspecified. | Project API and data retention. | Projects module (revisit) |
+| 8 | Exact `TestCase` status values and `generatedBy` semantics. The 2026-12-18 definition requires approve, reject and archive, so at least `DRAFT`/`AI_GENERATED`, `APPROVED`, `REJECTED` and `ARCHIVED` are implied; transitions are unspecified. | State transitions and authorization. | Test cases module |
 | 9 | Standard API success/error envelope is not defined, although consistent error responses are required. | Frontend error handling and Postman assertions. | Foundation/API contract |
 | 10 | Deployment target/free tier is not selected; only local Docker Compose or an approved demo is guaranteed. | Delivery/CI documentation. | Delivery phase |
 | 11 | Ollama deployment topology is not fixed: architecture shows a local HTTP API; the repository tree lists Ollama in Docker Compose; foundation scope requires PostgreSQL and Redis in Compose and Ollama configurable locally. Exact model tag availability/license must be verified. | Environment configuration and demo reproducibility. | Foundation/AI planning |
 | 12 | Ports, environment-variable names and service hostnames are not specified. | `.env.example`, Compose and API client base URL. | Foundation scaffold |
 | 13 | Crawl limits and execution limits (max pages, depth, rate, timeout, retries, concurrency) are required but no numeric defaults are given. | Discovery and execution implementation. | Discovery/Execution modules |
 | 14 | The algorithm/rules for inferring module dependencies from custom requirements (the Shopping Cart example) are not defined. | AI planning and scope reconciliation. | AI planning module |
-| 15 | Frontend styling is listed as "CSS/Bootstrap"; the exact choice, design system and responsive breakpoints are unspecified. | Frontend implementation. | Frontend foundation |
+| 15 | Frontend styling: **partly resolved 2026-12-18** — the definition lists HTML5/CSS3 and the current client uses plain CSS; Bootstrap is not required. The design system and breakpoints remain unspecified. | Frontend implementation. | Frontend foundation |
 | 16 | AI prompt templates, JSON-schema version, evidence-bundle size limits and model-output caps are unspecified. | AI planning design and validation. | AI planning module |
 | 17 | ADMIN moderation behavior ("moderate or disable abusive projects") and user-account management actions are not detailed. | Admin module scope. | Admin module |
 | 18 | Isolation mechanism for browser/API worker jobs (separate process, container, resource limits) is required conceptually but not specified technically. | Execution architecture and deployment. | Execution module |
 | 19 | Report export formats are deferred ("HTML/CSV/PDF can be later phases"); MVP export behavior is unspecified. | Reports module. | Reports module |
-| 20 | Accessibility via axe-core appears as an optional later enhancement in §2.4 and an optional test type in §9.1, but axe-core is also listed in the quality stack table. MVP obligation is unclear. | Quality scope and dependencies. | Execution/Delivery |
+| 20 | Accessibility: **partly resolved 2026-12-18** — axe-core is in the stack and Accessibility is a selectable test category. Whether an accessibility test is required in the first demo is still unclear. | Quality scope and dependencies. | Execution/Delivery |
 | 21 | Password policy, email verification, account lockout and rate limiting are not specified. | Auth security and tests. | Authentication module |
 | 22 | Test-account credential injection into Playwright/Newman (storage state format, secret handling at runtime) is not specified in detail. | Execution security. | Execution module |
 | 23 | API pagination/filtering/sorting conventions are not specified. | List endpoints and frontend tables. | API foundation |
 | 24 | `ApplicationConnection` uniqueness per project/environment and allowed-hosts serialization are not specified. | Database constraints. | Connections module |
 | 25 | The 21-step workflow and the illustrative dialogue are examples of intended behavior; exact UI copy, HTTP statuses beyond those listed in §16.1, and selector strategy remain to be defined. | API/UI contracts and test assertions. | Before each module |
+| 26 | **(2026-12-18)** How target ownership is verified before performance runs (DNS TXT record, served token file, or another method), and whether the same verification also gates discovery and functional runs. | Abuse prevention; connections/environments design. | Connections module (schema), Performance module |
+| 27 | **(2026-12-18)** Numeric caps for performance runs: maximum virtual users, request rate, duration (including soak), concurrent runs per user and platform-wide, and default thresholds. | Safety, worker sizing, UI validation. | Performance module |
+| 28 | **(2026-12-18)** Performance data model: a separate `PerformanceRun` entity (implied by `/api/performance-runs`) or `TestRun` with `kind = PERFORMANCE`; how aggregate and per-endpoint time-series metrics are stored (JSONB on the run, a metrics table, or k6 JSON as an `EvidenceArtifact`). | Entities, migrations, reports. | Performance module (schema before Execution if `TestRun` is shared) |
+| 29 | **(2026-12-18)** `Environment` vs `ApplicationConnection`: whether an environment belongs to a connection (connection 1-to-many environments) or to the project and references connections; and whether `environment` stays a column on the connection. | Schema, API contracts, run targeting. | Connections module |
+| 30 | **(2026-12-18)** Scope of network-request capture during discovery: which requests are kept (same-origin only?), how they merge with imported endpoints, de-duplication/normalization of path parameters, and redaction rules. | Discovery and API inventory design. | Discovery module |
+| 31 | **(2026-12-18)** Real-visitor analytics: which provider(s) (for example self-hosted Plausible or Matomo) and how credentials are stored. Deferred to a later phase. | Later enhancement. | Later phase |
+| 32 | **(2026-12-18)** Infrastructure metrics source (CPU, memory, database, network, queue saturation) for the tested application; requires a user-supplied monitoring integration. Deferred. | Later enhancement. | Later phase |
+| 33 | **(2026-12-18)** How a performance "interaction sequence" is expressed: a list of approved API endpoints only, or also browser-like page sequences; the schema of the configuration DSL compiled into the k6 template. | Performance configuration and safety. | Performance module |
+| 34 | **(2026-12-18)** Exact criteria for `INCONCLUSIVE` versus `FAILED`/`BLOCKED`, and whether run-level status needs a matching value. | Execution results and reports. | Execution module |
+| 35 | **(2026-12-18)** How "capacity" is computed from stepped load results (which thresholds, step sizes and stop conditions). | Performance reports. | Performance module |
+| 36 | **(2026-12-18)** How rejection is expressed in the API (`POST /api/test-cases/:id/approve` with a decision body, a separate `/reject` route, or `PATCH` status), and whether test-case `DELETE` exists alongside archive for full CRUD. | Test cases API and Postman tests. | Test cases module |
+| 37 | **(2026-12-18)** The administrator's "testing infrastructure monitoring" and "administrative summaries": which metrics are shown (queue depth, worker status, run counts) and from where. | Admin module scope. | Administration module |
 
 ---
 
@@ -971,6 +1122,12 @@ The source document does not fully specify the items below. They are recorded in
 
 All 18 source sections are represented: executive summary and vision (§1); problem/objectives/boundaries (§2); actors/roles (§3); end-to-end workflows (§4); core modules (§5); free/open-source strategy (§7); AI discovery/test planning (§8); test configuration/execution (§9); architecture/technical design (§6, §10); data model (§11); REST API (§12); frontend (§13); repository structure (§14); security/privacy/isolation (§15); CS-301L compliance/test plan (§16); roadmap/risks/acceptance criteria (§17); references (§18); consolidated definition/stable decisions (§19).
 
-### 21.4 Intentionally not implemented
+### 21.4 Implementation status
 
-Per the current instruction, no authentication, projects, discovery, AI, execution or other business functionality has been implemented. This document is a specification artifact only.
+This document is a specification, not a status report. Current implementation status is in `docs/IMPLEMENTATION_PLAN.md` §7.
+
+### 21.5 Expanded product definition (2026-12-18)
+
+- Source preserved verbatim at `docs/PRODUCT_DEFINITION.md` (17 sections).
+- Differences adopted into this document are marked **[Owner decision 2026-12-18]**: revision summary (§0), product definition and boundaries (§1), scope and later enhancements (§2.3–§2.4), roles (§3), performance workflow (§4.4a), module requirements (§5.3–§5.16), stack (§6, §7), discovery and API pipelines (§8.1, §8.3), test types and statuses (§9.1, §9.3), architecture (§10), entities (§11), API (§12), screens (§13), folder structure (§14), performance safety (§15.4), compliance and acceptance (§16, §17), references (§18), consolidated decisions (§19) and new open decisions (§20 items 26–37).
+- Sections of the definition that restate existing requirements (authentication, project management, audit trail, local AI, CS-301L alignment) were checked and found consistent with the existing text.

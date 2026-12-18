@@ -1,0 +1,110 @@
+# VerityQA Architecture
+
+**Status:** Phase 0 foundation only. This document describes what exists now and
+the fixed boundaries for later phases. It does not add requirements beyond
+`docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
+
+## Current system
+
+```text
+Browser
+  |
+  | React + TypeScript + React Router
+  | Vite dev server :5173
+  |
+  | /api proxy (development)
+  v
+NestJS API :3000
+  | global prefix /api
+  | ConfigModule, CORS allowlist, ValidationPipe
+  |
+  +--> GET /api (API metadata)
+```
+
+PostgreSQL and Redis are defined in `docker-compose.yml` but are not connected
+to the application yet. Ollama is not started by the application. These
+integrations belong to later phases.
+
+## Fixed technology decisions
+
+| Area | Decision |
+| --- | --- |
+| Client | React, React Router, Context API, reusable components |
+| Server | NestJS modules, controllers, services, DTOs, guards |
+| Database | PostgreSQL with TypeORM; migrations are the schema source of truth |
+| Authentication | JWT access tokens and bcrypt (Phase 2) |
+| Roles | `ADMIN` and `DEVELOPER` enforced by backend guards |
+| Discovery | Crawlee + Playwright, same-origin and read-only |
+| API execution | Newman plus a controlled HTTP runner |
+| Jobs | BullMQ with Redis |
+| AI | Local Ollama serving `qwen3.5:4b` |
+| Delivery | Jest/Supertest, Postman, GitHub Actions, Docker Compose |
+
+Prisma, paid model APIs, paid browser grids and other framework substitutions
+are not permitted.
+
+## Repository boundaries
+
+- `client/**` owns routing, layouts, reusable UI, context, API access and
+  feature screens. It never becomes the authorization boundary.
+- `server/src/**` owns HTTP validation, authorization, business logic and data
+  access. Controllers stay thin; services hold business logic.
+- `server/src/database/**` and feature `entities/` own TypeORM entities,
+  migrations and seeds. Schema changes use migrations, never `synchronize=true`.
+  Current core entities: `User`, `Project` (UUID PK, timestamptz, enums, FK/indexes).
+- `server/src/jobs/**` will own BullMQ queues and isolated workers.
+- `local-agent/**` is reserved for a later localhost runner and is not
+  implemented in this phase.
+- `docs/**`, `postman/**` and root files are shared coordination surfaces.
+
+Frontend and backend remain independent npm packages with their own lockfiles.
+
+## Foundation decisions
+
+- **NestJS 11** is used for the foundation. It provides the required
+  module/controller/service architecture with Jest and Supertest. The generated
+  NestJS 12 scaffold was not kept because it introduced hosted telemetry and a
+  different default test/runtime toolchain that is unnecessary for this
+  project.
+- `@nestjs/config` uses the CommonJS-compatible 4.x line so Jest and Supertest
+  can load `AppModule` without the ESM-only package behavior of 12.x, while
+  remaining compatible with NestJS 11.
+- All API routes use the versionless `/api` prefix. The current root route
+  returns only service metadata and is not a business feature.
+- Configuration loads from the environment through `ConfigModule`. The server
+  reads `server/.env` and then the root `.env`; Vite reads the root `.env` with
+  `envDir` set to the repository root.
+- `ValidationPipe` uses whitelist and non-whitelisted rejection settings so
+  future DTOs fail closed. No DTOs or business modules exist yet.
+- CORS allows only origins in `CLIENT_ORIGIN`, defaulting to the Vite
+  development origin.
+- The client uses a development proxy for `/api`. A deployment can set
+  `VITE_API_BASE_URL` to an absolute API URL.
+- PostgreSQL is configured via `DATABASE_*` env vars (legacy `DB_*`/`POSTGRES_*` aliases supported). TypeORM uses `forRootAsync` + ConfigService, `synchronize=false`, migration CLI/DataSource, and DB readiness check (`GET /api/health/db`). App startup is tolerant of DB unavailability; DB-dependent features report not ready.
+- Redis is local Docker Compose service for later BullMQ phases. Ollama is configured by env vars and not required for application startup.
+
+## Planned end-to-end flow
+
+The product target is:
+
+```text
+connect -> discover -> plan -> approve -> execute -> report
+```
+
+Later phases add project ownership, connections and SSRF checks, imports,
+read-only discovery, local AI drafts with developer approval, isolated
+execution, evidence-backed results and immutable run history. None of these
+workflows are present in the foundation.
+
+## Security invariants
+
+- JWT identity and role guards, not UI hiding, enforce authorization.
+- Passwords use bcrypt; hashes and tokens never appear in responses or logs.
+- Secrets, authorization headers, cookies and API keys are redacted from logs,
+  artifacts, AI prompts and audit metadata.
+- SSRF controls validate schemes, hosts, DNS results and redirects before any
+  outbound request.
+- Discovery is read-only. Model and imported-script output is untrusted and
+  cannot execute arbitrary JavaScript, shell commands or filesystem paths.
+- Execution uses an allowlisted action DSL and isolated workers.
+- Audit records are written only for successful authorized changes.

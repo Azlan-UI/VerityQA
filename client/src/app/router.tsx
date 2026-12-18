@@ -1,0 +1,29 @@
+import { createBrowserRouter } from 'react-router-dom'
+import { AppLayout } from '../components/layout/AppLayout'
+import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { ProjectsPage } from '../features/projects/ProjectsPage'
+import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
+import { NotFoundPage } from './NotFoundPage'
+import { LoginPage } from '../features/auth/LoginPage'
+import { RegisterPage } from '../features/auth/RegisterPage'
+import { ProtectedRoute } from '../features/auth/ProtectedRoute'
+
+export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage /> },
+  { path: '/register', element: <RegisterPage /> },
+  {
+    path: '/',
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <AppLayout />,
+        children: [
+          { index: true, element: <DashboardPage /> },
+          { path: 'projects', element: <ProjectsPage /> },
+          { path: 'projects/:id', element: <ProjectDetailsPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+    ],
+  },
+])

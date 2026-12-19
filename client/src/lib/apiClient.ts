@@ -1,6 +1,10 @@
 import type {
   AiStatus,
   PlanningRun,
+  StartedTestRun,
+  StartTestRunPayload,
+  TestResult,
+  TestRun,
   TemplateResult,
   TestCase,
   TestCaseDetails,
@@ -83,11 +87,16 @@ function getMessage(data: unknown, fallback: string): string {
   return fallback
 }
 
-async function request<T>(
-  path: string,
-  init: RequestInit = {},
-  auth = true,
-): Promise<T> {
+function parse(text: string): unknown {
+  if (!text) return undefined
+  try {
+    return JSON.parse(text)
+  } catch {
+    return text
+  }
+}
+
+async function send(path: string, init: RequestInit = {}, auth = true): Promise<Response> {
   const headers = new Headers(init.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const hasBody = init.body !== undefined
@@ -101,17 +110,8 @@ async function request<T>(
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
-  const text = await response.text()
-  let data: unknown = undefined
-  if (text) {
-    try {
-      data = JSON.parse(text)
-    } catch {
-      data = text
-    }
-  }
-
   if (!response.ok) {
+    const data = parse(await response.text())
     if (response.status === 401 && auth) {
       clearStoredToken()
       window.dispatchEvent(new Event('auth:unauthorized'))
@@ -123,7 +123,12 @@ async function request<T>(
     )
   }
 
-  return data as T
+  return response
+}
+
+async function request<T>(path: string, init?: RequestInit, auth?: boolean): Promise<T> {
+  const response = await send(path, init, auth)
+  return parse(await response.text()) as T
 }
 
 export async function getApiInfo(signal?: AbortSignal): Promise<ApiInfo> {
@@ -437,5 +442,31 @@ export const planningApi = {
     return request<TemplateResult>(`/projects/${projectId}/requirements/${requirementId}/template-test-cases`, {
       method: 'POST',
     })
+  },
+}
+
+export const testRunsApi = {
+  list(projectId: string, { status, page, limit }: { status: string; page: number; limit: number }) {
+    const query = new URLSearchParams({ page: String(page), limit: String(limit) })
+    if (status) query.set('status', status)
+    return request<Paginated<TestRun>>(`/projects/${projectId}/test-runs?${query}`)
+  },
+  start(projectId: string, payload: StartTestRunPayload) {
+    return request<StartedTestRun>(`/projects/${projectId}/test-runs`, { method: 'POST', body: JSON.stringify(payload) })
+  },
+  get(id: string) {
+    return request<TestRun>(`/test-runs/${id}`)
+  },
+  results(id: string) {
+    return request<TestResult[]>(`/test-runs/${id}/results`)
+  },
+  cancel(id: string) {
+    return request<TestRun>(`/test-runs/${id}/cancel`, { method: 'POST' })
+  },
+  explain(resultId: string) {
+    return request<TestResult>(`/test-results/${resultId}/analysis`, { method: 'POST' })
+  },
+  async loadEvidence(id: string) {
+    return (await send(`/evidence/${id}`)).blob()
   },
 }

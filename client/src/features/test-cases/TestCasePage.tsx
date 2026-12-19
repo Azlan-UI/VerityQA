@@ -108,6 +108,9 @@ export function TestCasePage() {
               {status !== 'APPROVED' && (
                 <button className="button" disabled={busy || missing.length > 0} onClick={() => void approve()}>Approve</button>
               )}
+              {status === 'APPROVED' && (
+                <Link className="button" to={`/projects/${projectId}/test-runs?testCaseId=${testCaseId}`}>Run this test</Link>
+              )}
               {status !== 'REJECTED' && (
                 <button className="button button--secondary" disabled={busy} onClick={() => setDialog('reject')}>Reject</button>
               )}

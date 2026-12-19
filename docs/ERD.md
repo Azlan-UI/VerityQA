@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–7)
+# VerityQA — Core ERD (Phases 1–8)
 
-**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery and requirements: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery, requirements and test cases: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`, `PlanningRun`, `TestCase`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -216,6 +216,49 @@ What a developer wants tested, in their own words, with its approved scope.
 
 **Relationships:** `Project` 1 — * `Requirement`.
 
+### PlanningRun (`planning_runs`)
+
+One request to the local AI model for draft test cases.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `project_id` | `uuid` | No | - | FK to `projects.id`, `ON DELETE CASCADE`. |
+| `requirement_id` | `uuid` | No | - | FK to `requirements.id`, `ON DELETE CASCADE`. |
+| `status` | `planning_run_status_enum` | No | `QUEUED` | `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED` or `CANCELLED`. |
+| `config_json` | `jsonb` | No | - | Model tag, prompt version and limits. Never the prompt. |
+| `summary_json` | `jsonb` | Yes | `NULL` | Drafts created and refused, skipped modules, the model's questions. |
+| `error_summary` | `varchar(500)` | Yes | `NULL` | Safe to show. |
+| `started_at`, `completed_at` | `timestamptz` | Yes | `NULL` | |
+| `created_by_id` | `uuid` | Yes | - | FK to `users.id`, `ON DELETE SET NULL`. |
+
+`UQ_planning_runs_active_requirement` allows one queued or running run per requirement.
+
+### TestCase (`test_cases`)
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `project_id` | `uuid` | No | - | FK to `projects.id`, `ON DELETE CASCADE`. |
+| `requirement_id`, `planning_run_id` | `uuid` | Yes | - | Where it came from. `ON DELETE SET NULL`. |
+| `target_page_id`, `target_endpoint_id` | `uuid` | Yes | - | Evidence in `discovered_pages` or `api_endpoints`. `ON DELETE SET NULL`. |
+| `module` | `varchar(60)` | No | - | |
+| `title` | `varchar(200)` | No | - | |
+| `description`, `expected_result` | `text` | Yes | - | |
+| `type` | `test_type_enum` | No | - | |
+| `priority` | `test_case_priority_enum` | No | `MEDIUM` | `HIGH`, `MEDIUM` or `LOW`. |
+| `preconditions_json`, `input_data_json`, `steps_json`, `assertions_json` | `jsonb` | No | `[]` | Steps and assertions use a fixed list of actions (see `docs/API.md`). |
+| `assumptions_json` | `jsonb` | No | `[]` | What the evidence does not confirm. |
+| `status` | `test_case_status_enum` | No | `DRAFT` | `DRAFT`, `APPROVED`, `REJECTED` or `ARCHIVED`. |
+| `generated_by` | `test_case_author_enum` | No | `DEVELOPER` | `AI`, `TEMPLATE` or `DEVELOPER`. |
+| `rejection_reason` | `varchar(500)` | Yes | `NULL` | |
+| `reviewed_at`, `reviewed_by_id` | | Yes | `NULL` | Last approval or rejection; cleared by an edit. |
+| `created_by_id` | `uuid` | Yes | - | FK to `users.id`, `ON DELETE SET NULL`. |
+
+`CHK_test_cases_approved` requires a review time, a step and an assertion on approved test cases.
+
+**Relationships:** `Requirement` 1 — * `PlanningRun` 1 — * `TestCase`; `Requirement` 1 — * `TestCase`; `DiscoveredPage` and `ApiEndpoint` 1 — * `TestCase`.
+
 ## Migrations
 
 - `1764067572000-InitialDatabaseFoundation.ts` - baseline DB foundation (`pgcrypto` extension).
@@ -226,6 +269,7 @@ What a developer wants tested, in their own words, with its approved scope.
 - `1764067577000-CreateApiEndpoints.ts` - creates `api_endpoints`, its enums and indexes.
 - `1764067578000-CreateDiscovery.ts` - creates `discovery_runs` and `discovered_pages`, and links observed endpoints to their run.
 - `1764067579000-CreateRequirements.ts` - creates `requirements` and its enums.
+- `1764067580000-CreateTestCases.ts` - creates `planning_runs` and `test_cases` and their enums.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

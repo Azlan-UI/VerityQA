@@ -15,3 +15,6 @@ export * from './discovery-run.entity';
 export * from './discovered-page.entity';
 export * from './requirement.enums';
 export * from './requirement.entity';
+export * from './test-case.enums';
+export * from './planning-run.entity';
+export * from './test-case.entity';

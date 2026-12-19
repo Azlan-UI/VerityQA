@@ -8,3 +8,5 @@ export * from './connection.enums';
 export * from './environment.enums';
 export * from './application-connection.entity';
 export * from './environment.entity';
+export * from './api-endpoint.enums';
+export * from './api-endpoint.entity';

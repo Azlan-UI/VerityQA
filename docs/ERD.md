@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–4)
+# VerityQA — Core ERD (Phases 1–5)
 
-**Status:** Entities implemented for auth, projects, audit logging, and connections: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, and API imports: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -132,6 +132,28 @@ One deployment of a connection, with its own base URL.
 
 **Relationships:** `Project` 1 — * `ApplicationConnection` 1 — * `Environment`.
 
+### ApiEndpoint (`api_endpoints`)
+
+One API operation, imported from a Postman collection or OpenAPI document (or observed during discovery, in a later phase).
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | `id` survives re-imports, so it can be cited as evidence. |
+| `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `application_connections (id, project_id)`, `ON DELETE CASCADE`. |
+| `method` | `http_method_enum` | No | - | `GET`, `POST`, `PUT`, `PATCH` or `DELETE`. |
+| `path` | `varchar(1024)` | No | - | Relative to an environment's base URL, with `{name}` parameters. |
+| `summary` | `varchar(500)` | Yes | `NULL` | |
+| `auth_type` | `varchar(120)` | Yes | `NULL` | Scheme only, such as `bearer`; never a credential. |
+| `parameters_json` | `jsonb` | No | `[]` | Path, query, header and cookie parameters. |
+| `request_schema_json` | `jsonb` | Yes | `NULL` | Content type, schema and example, with secrets redacted. |
+| `response_examples_json` | `jsonb` | No | `[]` | Declared responses, with secrets redacted. |
+| `has_scripts` | `boolean` | No | `false` | The Postman request has scripts to review before execution. |
+| `source` | `api_endpoint_source_enum` | No | - | `POSTMAN`, `OPENAPI` or `OBSERVED`. |
+
+Unique per connection by method and path, ignoring path-parameter names (`UQ_api_endpoints_connection_method_path`).
+
+**Relationships:** `ApplicationConnection` 1 — * `ApiEndpoint`.
+
 ## Migrations
 
 - `1764067572000-InitialDatabaseFoundation.ts` - baseline DB foundation (`pgcrypto` extension).
@@ -139,6 +161,7 @@ One deployment of a connection, with its own base URL.
 - `1764067574000-CreateAuditLogs.ts` - creates `audit_action_enum`, `audit_logs`, indexes, and FKs.
 - `1764067575000-DropRedundantUserEmailIndex.ts` - drops the index that duplicated `UQ_users_email`.
 - `1764067576000-CreateConnectionsAndEnvironments.ts` - creates `application_connections`, `environments` and their enums, constraints and indexes.
+- `1764067577000-CreateApiEndpoints.ts` - creates `api_endpoints`, its enums and indexes.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

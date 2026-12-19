@@ -1,4 +1,4 @@
-﻿import { Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DataSource, type DataSourceOptions } from 'typeorm';
 import { config as loadEnv } from 'dotenv';
@@ -8,6 +8,7 @@ import {
   resolveDatabaseConfig,
   type DatabaseConnectionConfig,
 } from '../config/database.config';
+import { QueryLogger } from './query-logger';
 
 export { resolveDatabaseConfig, type DatabaseConnectionConfig };
 
@@ -26,6 +27,7 @@ export function buildDataSourceOptions(
     ssl: config.ssl ? { rejectUnauthorized: false } : false,
     synchronize: false,
     logging: config.logging,
+    logger: new QueryLogger(config.logging),
     entities: [join(root, isTs ? 'src/**/*.entity.ts' : 'dist/**/*.entity.js')],
     migrations: [
       join(

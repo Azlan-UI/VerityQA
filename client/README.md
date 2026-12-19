@@ -20,17 +20,22 @@ proxied to the NestJS server at `http://localhost:3000`.
 
 ## Configuration
 
-The client reads Vite variables from the repository root `.env` file
-(`envDir` is set to `..`). Copy the root `.env.example` to `.env` and adjust:
+No configuration is needed for local development. To use an API on another
+address, create `client/.env` (ignored by Git) with:
 
 - `VITE_API_BASE_URL` - full API base URL, for example
-  `http://localhost:3000/api`. Leave it empty to use the development proxy.
+  `http://localhost:3000/api`. Without it, the client calls `/api` on its own
+  address.
 
-Only variables prefixed with `VITE_` are exposed to browser code. Never place
-secrets in `VITE_` variables.
+The server's root `.env` is not read here: its `NODE_ENV=development` would turn
+production builds into development builds, and its secrets have no place in a
+browser. Only variables that start with `VITE_` reach the browser. Never put
+secrets in them.
 
-## Scope
+## Structure
 
-This package currently contains the application shell, routing and a foundation
-status screen only. Authentication, projects and testing features are
-implemented in later phases.
+- `src/app` - routes. Each page is downloaded when it is first opened.
+- `src/features` - one folder per part of the product, with its pages and dialogs.
+- `src/components` - the layout, charts and parts that several features share.
+- `src/context`, `src/hooks`, `src/lib` - the signed-in user, data loading and the
+  API client.

@@ -6,6 +6,8 @@ const IMAGE = /\.(jpe?g|png)$/i;
 const EVENTS = /\.(trace|network|stacks)$/i;
 /** The trace viewer finds frames and steps by these, so they must survive. */
 const REFERENCES = /^(sha1|callId|parentId|pageId|contextId|guid|type)$/;
+/** Names of pictures have an @, so they look like email addresses. */
+const PICTURE = /^(screencast|resources)\/(page@)?[\w-]+\.(jpe?g|png)$/;
 
 /**
  * Removes secrets from a Playwright trace. Files it does not know, such as
@@ -29,6 +31,7 @@ export function cleanTrace(zip: Buffer, redactor: Redactor): Buffer {
 function clean(value: unknown, redactor: Redactor, name = ''): unknown {
   if (typeof value === 'string') {
     if (REFERENCES.test(name)) return value;
+    if (name === 'file' && PICTURE.test(value)) return value;
     if (isSecretName(name)) return '[redacted]';
     return /^https?:/.test(value)
       ? redactor.url(value)

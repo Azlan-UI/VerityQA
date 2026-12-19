@@ -118,19 +118,24 @@ describe('cleanTrace', () => {
         cookie: 'sid=1',
       },
     };
+    const picture = 'screencast/page@3e2114c5-1797.jpeg';
+    const frame = { type: 'screencast-frame', file: picture };
+    const lines = [event, frame].map((item) => JSON.stringify(item));
     const zip = Buffer.from(
       zipSync({
-        'trace.trace': strToU8(`${JSON.stringify(event)}\n`),
-        'resources/page.jpeg': strToU8('picture'),
+        'trace.trace': strToU8(lines.join('\n')),
+        [picture]: strToU8('picture'),
         'resources/body.json': strToU8(ACCOUNT.password),
       }),
     );
     const files = unzipSync(cleanTrace(zip, new Redactor([ACCOUNT.password])));
-    expect(Object.keys(files).sort()).toEqual([
-      'resources/page.jpeg',
-      'trace.trace',
-    ]);
-    expect(JSON.parse(Buffer.from(files['trace.trace']).toString())).toEqual({
+    expect(Object.keys(files).sort()).toEqual([picture, 'trace.trace']);
+    const [cleaned, cleanedFrame] = Buffer.from(files['trace.trace'])
+      .toString()
+      .split('\n')
+      .map((line) => JSON.parse(line) as unknown);
+    expect(cleanedFrame).toEqual(frame);
+    expect(cleaned).toEqual({
       type: 'before',
       callId: 'call@1',
       params: {

@@ -7,7 +7,7 @@
     "node": ">=20.19.0"
   },
   "scripts": {
-    "install:all": "npm --prefix client install && npm --prefix server install",
+    "install:all": "npm --prefix client ci && npm --prefix server ci",
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run start:dev",
     "dev:worker": "npm --prefix server run start:worker:dev",

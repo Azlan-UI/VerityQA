@@ -202,6 +202,74 @@ export interface DiscoveredPageDetails extends DiscoveredPage {
   } | null
 }
 
+export type ApplicationModule =
+  | 'Authentication'
+  | 'User Management'
+  | 'Profile Management'
+  | 'Product Catalog'
+  | 'Search'
+  | 'Shopping Cart'
+  | 'Checkout'
+  | 'Payments'
+  | 'Orders'
+  | 'Admin'
+  | 'Support'
+
+export type TestType =
+  | 'FUNCTIONAL'
+  | 'API'
+  | 'NEGATIVE'
+  | 'EDGE_CASE'
+  | 'INTEGRATION'
+  | 'REGRESSION'
+  | 'BROWSER_UI'
+  | 'ACCESSIBILITY'
+  | 'LOAD'
+  | 'STRESS'
+  | 'SPIKE'
+  | 'SOAK'
+  | 'CAPACITY'
+
+export type RequirementStatus = 'DRAFT' | 'APPROVED' | 'ARCHIVED'
+
+export interface ModuleEvidence {
+  module: ApplicationModule
+  basis: 'DISCOVERED' | 'ASSUMPTION'
+  pageCount: number
+  endpointCount: number
+  pages: { id: string; path: string; title: string | null }[]
+  endpoints: { id: string; method: HttpMethod; path: string }[]
+}
+
+export interface ScopedModule extends ModuleEvidence {
+  decision: 'SELECTED' | 'SUGGESTED' | 'DECLINED'
+  reason: string
+}
+
+export interface Requirement {
+  id: string
+  projectId: string
+  description: string
+  modules: ApplicationModule[]
+  declinedModules: ApplicationModule[]
+  suggestedModules: ApplicationModule[]
+  testTypes: TestType[]
+  status: RequirementStatus
+  approvedAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+export interface RequirementDetails extends Requirement {
+  analysis: { modules: ScopedModule[]; questions: string[] }
+}
+
+export interface RequirementPayload {
+  description: string
+  modules: ApplicationModule[]
+  testTypes: TestType[]
+}
+
 export interface Paginated<T> {
   items: T[]
   total: number

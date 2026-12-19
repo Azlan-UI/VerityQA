@@ -166,7 +166,7 @@ Phase 1  Database foundation (TypeORM config, first migration, seed strategy)
 
 **Verification evidence:** unit tests for validator, integration/SSRF tests, API transcripts, stored-field inspection.
 
-**Open decisions required:** §20 items 3, 24, 26 (verification method, for the schema), 29.
+**Decisions:** §20 items 3, 24, 26 and 29 were resolved by the owner on 2026-12-19.
 
 ---
 
@@ -456,12 +456,13 @@ A module is done only when all of the following are true:
 | 1 Database foundation | Implemented: `User`, `Project`, `AuditLog`; 4 migrations; admin seed; one config resolver; test mode uses only `DATABASE_TEST_NAME`. |
 | 2 Auth | Implemented and verified by e2e tests. `JWT_SECRET` (32+ chars) is required outside tests. |
 | 3 Projects and audit | Implemented and verified by e2e tests; frontend screens integrated. |
-| 4–13 | Not started. `local-agent/` is a placeholder. No BullMQ, Crawlee, Playwright, Newman, k6 or Ollama code exists. |
+| 4 Connections | Implemented: `ApplicationConnection` and `Environment`, SSRF gate, encrypted test accounts, API and UI; verified by unit and e2e tests. Ownership verification is schema only until Phase 10. |
+| 5–13 | Not started. `local-agent/` is a placeholder. No BullMQ, Crawlee, Playwright, Newman, k6 or Ollama code exists. |
 
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
-**CS-301L gaps still open:** 4th related entity and second CRUD entity (Phase 4 closes the first; Project + Test Case CRUD per the definition), 10+ Postman tests, passing CI, admin audit-review screen.
+**CS-301L gaps still open:** 10+ Postman tests and the admin audit-review screen. The 4th related entity and the second CRUD (connections and environments) are in place.
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** Phase 4 (connections and environments), after the owner resolves spec §20 items 3, 24, 26 and 29.
+**Next executable gate:** Phase 5 (API imports), after the owner resolves spec §20 item 25.

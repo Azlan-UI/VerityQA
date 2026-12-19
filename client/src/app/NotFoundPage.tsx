@@ -7,10 +7,10 @@ export function NotFoundPage() {
       <PageHeader
         eyebrow="Navigation"
         title="Page not found"
-        description="This route does not exist in the current foundation build."
+        description="There is nothing at this address."
       />
       <div className="card placeholder">
-        <p>Use the primary navigation to return to an available screen.</p>
+        <p>The link may be old, or the address may have a typing error.</p>
         <Link className="button" to="/">
           Return to dashboard
         </Link>

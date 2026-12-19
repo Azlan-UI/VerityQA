@@ -1,66 +1,53 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
-import { AdminLayout } from '../features/admin/AdminLayout'
-import { AdminOverviewPage } from '../features/admin/AdminOverviewPage'
-import { AdminProjectsPage } from '../features/admin/AdminProjectsPage'
-import { AdminUsersPage } from '../features/admin/AdminUsersPage'
-import { AuditLogPage } from '../features/admin/AuditLogPage'
-import { DashboardPage } from '../features/dashboard/DashboardPage'
-import { PerformanceRunPage } from '../features/performance/PerformanceRunPage'
-import { PerformanceRunsPage } from '../features/performance/PerformanceRunsPage'
-import { ProjectsPage } from '../features/projects/ProjectsPage'
-import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
-import { ConnectionsPage } from '../features/connections/ConnectionsPage'
-import { ApiEndpointsPage } from '../features/api-imports/ApiEndpointsPage'
-import { DiscoveryPage } from '../features/discovery/DiscoveryPage'
-import { ReportPage } from '../features/reports/ReportPage'
-import { RequirementPage } from '../features/requirements/RequirementPage'
-import { RequirementsPage } from '../features/requirements/RequirementsPage'
-import { TestCasePage } from '../features/test-cases/TestCasePage'
-import { TestCasesPage } from '../features/test-cases/TestCasesPage'
-import { TestRunPage } from '../features/test-runs/TestRunPage'
-import { TestRunsPage } from '../features/test-runs/TestRunsPage'
+import { LoadErrorPage } from './LoadErrorPage'
 import { NotFoundPage } from './NotFoundPage'
 import { LoginPage } from '../features/auth/LoginPage'
-import { RegisterPage } from '../features/auth/RegisterPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 
+/** Each page is downloaded when it is first opened. */
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage /> },
-  { path: '/register', element: <RegisterPage /> },
   {
-    path: '/',
-    element: <ProtectedRoute />,
+    errorElement: <LoadErrorPage />,
+    hydrateFallbackElement: <p className="page-loading" role="status">Loading...</p>,
     children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', lazy: async () => ({ Component: (await import('../features/auth/RegisterPage')).RegisterPage }) },
       {
-        element: <AppLayout />,
+        path: '/',
+        element: <ProtectedRoute />,
         children: [
-          { index: true, element: <DashboardPage /> },
-          { path: 'projects', element: <ProjectsPage /> },
-          { path: 'projects/:id', element: <ProjectDetailsPage /> },
-          { path: 'projects/:id/connections', element: <ConnectionsPage /> },
-          { path: 'projects/:id/api-endpoints', element: <ApiEndpointsPage /> },
-          { path: 'projects/:id/discovery', element: <DiscoveryPage /> },
-          { path: 'projects/:id/requirements', element: <RequirementsPage /> },
-          { path: 'projects/:id/requirements/:requirementId', element: <RequirementPage /> },
-          { path: 'projects/:id/test-cases', element: <TestCasesPage /> },
-          { path: 'projects/:id/test-cases/:testCaseId', element: <TestCasePage /> },
-          { path: 'projects/:id/test-runs', element: <TestRunsPage /> },
-          { path: 'projects/:id/test-runs/:runId', element: <TestRunPage /> },
-          { path: 'projects/:id/performance-runs', element: <PerformanceRunsPage /> },
-          { path: 'projects/:id/performance-runs/:runId', element: <PerformanceRunPage /> },
-          { path: 'projects/:id/report', element: <ReportPage /> },
           {
-            path: 'admin',
-            element: <AdminLayout />,
+            element: <AppLayout />,
             children: [
-              { index: true, element: <AdminOverviewPage /> },
-              { path: 'users', element: <AdminUsersPage /> },
-              { path: 'projects', element: <AdminProjectsPage /> },
-              { path: 'audit-log', element: <AuditLogPage /> },
+              { index: true, lazy: async () => ({ Component: (await import('../features/dashboard/DashboardPage')).DashboardPage }) },
+              { path: 'projects', lazy: async () => ({ Component: (await import('../features/projects/ProjectsPage')).ProjectsPage }) },
+              { path: 'projects/:id', lazy: async () => ({ Component: (await import('../features/projects/ProjectDetailsPage')).ProjectDetailsPage }) },
+              { path: 'projects/:id/connections', lazy: async () => ({ Component: (await import('../features/connections/ConnectionsPage')).ConnectionsPage }) },
+              { path: 'projects/:id/api-endpoints', lazy: async () => ({ Component: (await import('../features/api-imports/ApiEndpointsPage')).ApiEndpointsPage }) },
+              { path: 'projects/:id/discovery', lazy: async () => ({ Component: (await import('../features/discovery/DiscoveryPage')).DiscoveryPage }) },
+              { path: 'projects/:id/requirements', lazy: async () => ({ Component: (await import('../features/requirements/RequirementsPage')).RequirementsPage }) },
+              { path: 'projects/:id/requirements/:requirementId', lazy: async () => ({ Component: (await import('../features/requirements/RequirementPage')).RequirementPage }) },
+              { path: 'projects/:id/test-cases', lazy: async () => ({ Component: (await import('../features/test-cases/TestCasesPage')).TestCasesPage }) },
+              { path: 'projects/:id/test-cases/:testCaseId', lazy: async () => ({ Component: (await import('../features/test-cases/TestCasePage')).TestCasePage }) },
+              { path: 'projects/:id/test-runs', lazy: async () => ({ Component: (await import('../features/test-runs/TestRunsPage')).TestRunsPage }) },
+              { path: 'projects/:id/test-runs/:runId', lazy: async () => ({ Component: (await import('../features/test-runs/TestRunPage')).TestRunPage }) },
+              { path: 'projects/:id/performance-runs', lazy: async () => ({ Component: (await import('../features/performance/PerformanceRunsPage')).PerformanceRunsPage }) },
+              { path: 'projects/:id/performance-runs/:runId', lazy: async () => ({ Component: (await import('../features/performance/PerformanceRunPage')).PerformanceRunPage }) },
+              { path: 'projects/:id/report', lazy: async () => ({ Component: (await import('../features/reports/ReportPage')).ReportPage }) },
+              {
+                path: 'admin',
+                lazy: async () => ({ Component: (await import('../features/admin/AdminLayout')).AdminLayout }),
+                children: [
+                  { index: true, lazy: async () => ({ Component: (await import('../features/admin/AdminOverviewPage')).AdminOverviewPage }) },
+                  { path: 'users', lazy: async () => ({ Component: (await import('../features/admin/AdminUsersPage')).AdminUsersPage }) },
+                  { path: 'projects', lazy: async () => ({ Component: (await import('../features/admin/AdminProjectsPage')).AdminProjectsPage }) },
+                  { path: 'audit-log', lazy: async () => ({ Component: (await import('../features/admin/AuditLogPage')).AuditLogPage }) },
+                ],
+              },
+              { path: '*', element: <NotFoundPage /> },
             ],
           },
-          { path: '*', element: <NotFoundPage /> },
         ],
       },
     ],

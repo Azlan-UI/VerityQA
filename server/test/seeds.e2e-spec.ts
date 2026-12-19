@@ -28,17 +28,16 @@ describe('Seeds (e2e)', () => {
     if (!hasDb) return;
     ds = createDataSourceForCli();
     await ds.initialize();
+    await resetTestDatabase(ds);
   });
 
   afterEach(async () => {
     process.env = { ...before };
-    if (ds)
-      await ds.getRepository(User).createQueryBuilder().delete().execute();
+    await resetTestDatabase(ds);
   });
 
   afterAll(async () => {
     if (!ds) return;
-    await resetTestDatabase(ds);
     await ds.destroy();
   });
 

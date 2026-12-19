@@ -1,24 +1,33 @@
 # Postman
 
-`VerityQA.postman_collection.json` is the shared API collection.
+`VerityQA.postman_collection.json` tests the API from registration to the audit log.
+Requests that start with a number are the cases of `docs/PROJECT_SPEC.md` §16.1.
 
-## Current coverage
-
-- `GET {{baseUrl}}/api` - checks the API metadata response.
-- Administration: the audit log is refused for a new developer (403) and open to
-  an administrator (200). Set `adminEmail` and `adminPassword` in your own copy;
-  never commit them.
-
-The collection will grow to the required delivery suite (valid CRUD, invalid
-DTO, missing/expired token, forbidden role and an end-to-end workflow) as those
-modules are implemented. Do not add requests for unimplemented endpoints.
+| Folder | Covers |
+| --- | --- |
+| Foundation | API metadata and database readiness |
+| Authentication | Cases 1–4: register, duplicate email, sign in, missing and invalid token |
+| Projects | Cases 6–8, 11, 12: create, invalid data, another user's project, update |
+| Connection and discovery | Case 9: connect, refuse a private address, discover pages |
+| Test case to result | Case 10: write, review, run, read the result and the report |
+| Administration | Cases 5, 13: roles, and an audit log without refused attempts |
+| Clean up | Archives the project |
 
 ## Run
 
-Import the collection into Postman and set `baseUrl` to
-`http://localhost:3000` while the server is running. The collection can also be
-run with Newman once it is installed:
+Start the demo and create its accounts first (see the root `README.md`). Then, from
+the repository root and with your `DEMO_PASSWORD`:
 
 ```powershell
-newman run VerityQA.postman_collection.json
+npm run test:postman -- --env-var adminEmail=admin@demo.verityqa.test --env-var adminPassword=YOUR_DEMO_PASSWORD
 ```
+
+This downloads Newman the first time. CI runs the same command on every pull request.
+
+In the Postman app, import the collection, set `adminEmail` and `adminPassword` in
+an environment of your own, and run the whole collection in order: later requests
+use IDs from earlier ones. Never commit a password.
+
+Every run creates two accounts and an archived project with new names, so it can be
+repeated. `targetHost` and `targetPath` choose what is tested; by default the demo
+shop.

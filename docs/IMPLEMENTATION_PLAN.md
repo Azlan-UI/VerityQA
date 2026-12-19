@@ -448,7 +448,7 @@ A module is done only when all of the following are true:
 
 ## 7. Current status
 
-**As of 2026-12-19:**
+**As of 2026-12-20:**
 
 | Phase | Status |
 | --- | --- |
@@ -464,13 +464,13 @@ A module is done only when all of the following are true:
 | 9 Execution | Implemented: `TestRun`, `TestResult` and `EvidenceArtifact`, run API, worker with browser, API and accessibility checks, redacted evidence, cancellation, retry, AI explanations and UI; verified by unit and e2e tests against a demo shop in a real browser, and by hand with `qwen3.5:4b`. Newman is not built (spec §20 item 38). |
 | 10 Performance | Implemented: ownership verification, `PerformanceRun`, run API, k6 worker with one fixed script, live results, capacity result, cancellation, AI explanations and UI; verified by unit tests, by e2e tests that run real k6 against a local API, and by hand with `qwen3.5:4b`. |
 | 11 Reports | Implemented: summary, history, comparisons, dashboard, CSV files, pages that print to PDF and UI; verified by unit and e2e tests, and by hand in a browser with several runs and an empty project. |
-| 12 Administration | Backend implemented: accounts, project moderation, service and queue status, counts and the audit log; verified by unit and e2e tests. The screens follow. |
-| 13 | Not started. `local-agent/` is a placeholder. |
+| 12 Administration | Implemented: accounts, project moderation, service and queue status, counts and the audit log, with screens; verified by unit and e2e tests, Postman cases 5 and 13, and a browser check. |
+| 13 Delivery | Implemented: local demo with its own target, demo accounts and project, Postman suite with all 13 cases, both run in CI; screenshots, setup guide and acceptance checklist in `docs/DEMO.md`. The viva sequence was rehearsed in a browser, `qwen3.5:4b` included. Open: the instructor's approval of a local demo (spec §20 item 10) and Newman for imported collections (item 38). `local-agent/` is a placeholder. |
 
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
-**CS-301L gaps still open:** 10+ Postman tests and the admin audit-review screen. The 4th related entity and the second CRUD (connections and environments) are in place.
+**CS-301L gaps still open:** none in the software. See the checklist in `docs/DEMO.md`.
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** the Phase 12 screens, then Phase 13.
+**Next executable gate:** the later phase (local agent and optional enhancements), after explicit scope approval.

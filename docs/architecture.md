@@ -1,7 +1,6 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–12 implemented, from the foundation to reports and
-administration. This document describes what exists now and
+**Status:** Phases 0–13 implemented. This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -170,8 +169,9 @@ Frontend and backend remain independent npm packages with their own lockfiles.
 - All API routes use the versionless `/api` prefix. The current root route
   returns only service metadata and is not a business feature.
 - Configuration loads from the environment through `ConfigModule`. The server
-  reads `server/.env` and then the root `.env`; Vite reads the root `.env` with
-  `envDir` set to the repository root.
+  reads `server/.env` and then the root `.env`. Vite does not read the root `.env`:
+  its `NODE_ENV=development` would make production builds contain React's
+  development version.
 - `ValidationPipe` uses whitelist and non-whitelisted rejection settings so
   DTOs fail closed.
 - CORS allows only origins in `CLIENT_ORIGIN`, defaulting to the Vite
@@ -188,7 +188,17 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   read-only. The number of rows is small enough (50 tests per run) that nothing
   needs to be prepared in advance.
 
-## Planned end-to-end flow
+- **The demo target is an exception outside the product.** `server/demo` replaces
+  name lookup and connections for `demo-shop.test` only, through dependency
+  injection. The API and worker have no switch that allows local targets.
+- **SQL logs never contain values.** `DATABASE_LOGGING` prints statements with
+  placeholders, because their values include password hashes.
+- **Known dependency warnings.** `npm audit` reports issues in packages below
+  Crawlee 3, BullMQ 5, TypeORM 0.3 and `postman-collection` 5 that only a new major
+  version or a downgrade removes. The one rated high, `@faker-js/faker`, runs only
+  when Postman's dynamic variables are evaluated, which the import never does.
+
+## End-to-end flow
 
 The product target is:
 
@@ -196,7 +206,7 @@ The product target is:
 connect -> discover -> plan -> approve -> execute -> report
 ```
 
-Everything up to `execute` is built, performance tests included. Reports follow.
+All of it is built, performance tests included.
 
 ## Security invariants
 

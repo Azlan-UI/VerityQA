@@ -49,6 +49,7 @@ pids/
 artifacts/
 !server/src/artifacts/
 uploads/
+server/demo/ownership/
 tmp/
 temp/
 

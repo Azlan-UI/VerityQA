@@ -367,3 +367,9 @@ One k6 run against one verified environment. A rerun is a new row. Kept apart fr
 - Creates an `ADMIN`/`ACTIVE` user only if email does not exist.
 - Password is hashed with `bcrypt` before storage. No reusable admin password is hardcoded in the repository.
 - This is a controlled bootstrap mechanism, not a public registration endpoint.
+
+## Demo Accounts Seed
+
+- Script: `server/src/database/seeds/seed-demo.ts` (`npm run seed:demo`).
+- Creates `developer@demo.verityqa.test` (`DEVELOPER`) and `admin@demo.verityqa.test` (`ADMIN`), both with the password in `DEMO_PASSWORD`. Existing accounts are not changed.
+- Refuses to run without a valid `DEMO_PASSWORD`, or with `NODE_ENV=production`.

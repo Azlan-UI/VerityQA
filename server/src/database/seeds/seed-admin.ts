@@ -1,13 +1,11 @@
-﻿import { Logger } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
 import { config as loadEnv } from 'dotenv';
 import { existsSync } from 'fs';
 import { join } from 'path';
 import { DataSource } from 'typeorm';
 import { createDataSourceForCli } from '../data-source';
-import { User } from '../entities/user.entity';
 import { UserRole } from '../entities/user-role.enum';
-import { UserStatus } from '../entities/user-status.enum';
-import * as bcrypt from 'bcrypt';
+import { seedAccount } from './seed-account';
 
 const logger = new Logger('AdminSeed');
 
@@ -16,11 +14,6 @@ function loadEnvFiles(): void {
   for (const file of [join(cwd, '.env'), join(cwd, '..', '.env')]) {
     if (existsSync(file)) loadEnv({ path: file, override: false });
   }
-}
-
-async function hashPassword(password: string): Promise<string> {
-  const rounds = Number(process.env.ADMIN_SEED_BCRYPT_ROUNDS ?? 12);
-  return bcrypt.hash(password, Number.isFinite(rounds) ? rounds : 12);
 }
 
 export async function seedAdmin(dataSource?: DataSource): Promise<void> {
@@ -40,21 +33,17 @@ export async function seedAdmin(dataSource?: DataSource): Promise<void> {
   const ownConnection = !dataSource;
   if (!ds.isInitialized) await ds.initialize();
   try {
-    const repo = ds.getRepository(User);
-    const existing = await repo.findOne({ where: { email } });
-    if (existing) {
-      logger.log(`Admin seed skipped: user already exists (${email}).`);
-      return;
-    }
-    const admin = repo.create({
+    const created = await seedAccount(ds, {
       name,
       email,
-      passwordHash: await hashPassword(password),
+      password,
       role: UserRole.ADMIN,
-      status: UserStatus.ACTIVE,
     });
-    await repo.save(admin);
-    logger.log(`Admin seed created (${email}).`);
+    logger.log(
+      created
+        ? `Admin seed created (${email}).`
+        : `Admin seed skipped: user already exists (${email}).`,
+    );
   } finally {
     if (ownConnection && ds.isInitialized) await ds.destroy();
   }

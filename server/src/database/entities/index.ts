@@ -18,3 +18,7 @@ export * from './requirement.entity';
 export * from './test-case.enums';
 export * from './planning-run.entity';
 export * from './test-case.entity';
+export * from './test-run.enums';
+export * from './test-run.entity';
+export * from './test-result.entity';
+export * from './evidence-artifact.entity';

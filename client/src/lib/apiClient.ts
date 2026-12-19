@@ -1,4 +1,6 @@
 import type {
+  ApiEndpointDetails,
+  ApiImportResult,
   ApiInfo,
   ApiMessage,
   AuthResponse,
@@ -8,6 +10,8 @@ import type {
   Environment,
   EnvironmentStatus,
   EnvironmentType,
+  HttpMethod,
+  PaginatedApiEndpoints,
   PaginatedConnections,
   PaginatedProjects,
   Project,
@@ -70,7 +74,8 @@ async function request<T>(
   const headers = new Headers(init.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const hasBody = init.body !== undefined
-  if (hasBody && !headers.has('Content-Type')) {
+  // The browser sets the multipart boundary for form data itself.
+  if (hasBody && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
   if (auth) {
@@ -264,5 +269,27 @@ export const connectionsApi = {
       `${environmentPath(projectId, connectionId, environmentId)}/credentials`,
       { method: 'DELETE' },
     )
+  },
+}
+
+export const apiImportsApi = {
+  importFile(projectId: string, connectionId: string, file: File) {
+    const body = new FormData()
+    body.append('connectionId', connectionId)
+    body.append('file', file)
+    return request<ApiImportResult>(`/projects/${projectId}/api-imports`, { method: 'POST', body })
+  },
+  list(
+    projectId: string,
+    params: { search: string; method: HttpMethod | ''; connectionId: string; page: number; limit: number },
+  ) {
+    const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) })
+    if (params.search) query.set('search', params.search)
+    if (params.method) query.set('method', params.method)
+    if (params.connectionId) query.set('connectionId', params.connectionId)
+    return request<PaginatedApiEndpoints>(`/projects/${projectId}/api-endpoints?${query}`)
+  },
+  get(projectId: string, endpointId: string) {
+    return request<ApiEndpointDetails>(`/projects/${projectId}/api-endpoints/${endpointId}`)
   },
 }

@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–6)
+# VerityQA — Core ERD (Phases 1–7)
 
-**Status:** Entities implemented for auth, projects, audit logging, connections, API imports and discovery: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery and requirements: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -195,6 +195,27 @@ One page seen by one run. `created_at` is the spec's `discoveredAt`.
 
 **Relationships:** `ApplicationConnection` 1 — * `DiscoveryRun` 1 — * `DiscoveredPage`; `DiscoveryRun` 1 — * observed `ApiEndpoint`.
 
+### Requirement (`requirements`)
+
+What a developer wants tested, in their own words, with its approved scope.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `project_id` | `uuid` | No | - | FK to `projects.id`, `ON DELETE CASCADE`. |
+| `description` | `text` | No | - | The developer's text. |
+| `modules` | `text[]` | No | `{}` | Modules in scope; only the developer adds to it. |
+| `declined_modules` | `text[]` | No | `{}` | Suggested modules the developer left out. |
+| `test_types` | `test_type_enum[]` | No | - | At least one. |
+| `source` | `requirement_source_enum` | No | `DEVELOPER` | |
+| `status` | `requirement_status_enum` | No | `DRAFT` | `DRAFT`, `APPROVED` or `ARCHIVED`. |
+| `created_by_id`, `approved_by_id` | `uuid` | Yes | - | FKs to `users.id`, `ON DELETE SET NULL`. |
+| `approved_at` | `timestamptz` | Yes | `NULL` | When the current scope was approved. |
+
+`CHK_requirements_approved_scope` requires an approval time and at least one module on approved requirements.
+
+**Relationships:** `Project` 1 — * `Requirement`.
+
 ## Migrations
 
 - `1764067572000-InitialDatabaseFoundation.ts` - baseline DB foundation (`pgcrypto` extension).
@@ -204,6 +225,7 @@ One page seen by one run. `created_at` is the spec's `discoveredAt`.
 - `1764067576000-CreateConnectionsAndEnvironments.ts` - creates `application_connections`, `environments` and their enums, constraints and indexes.
 - `1764067577000-CreateApiEndpoints.ts` - creates `api_endpoints`, its enums and indexes.
 - `1764067578000-CreateDiscovery.ts` - creates `discovery_runs` and `discovered_pages`, and links observed endpoints to their run.
+- `1764067579000-CreateRequirements.ts` - creates `requirements` and its enums.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

@@ -13,3 +13,5 @@ export * from './api-endpoint.entity';
 export * from './discovery.enums';
 export * from './discovery-run.entity';
 export * from './discovered-page.entity';
+export * from './requirement.enums';
+export * from './requirement.entity';

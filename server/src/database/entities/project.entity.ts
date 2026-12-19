@@ -20,6 +20,10 @@ export class Project extends BaseEntity {
   })
   status: ProjectStatus = ProjectStatus.ACTIVE;
 
+  /** Then only an administrator can restore it. */
+  @Column({ type: 'boolean', name: 'archived_by_admin', default: false })
+  archivedByAdmin: boolean = false;
+
   @Index('IDX_projects_owner_id')
   @Column({ type: 'uuid', name: 'owner_id' })
   ownerId!: string;

@@ -40,6 +40,7 @@ Represents a developer-owned testing workspace/project. Project services/control
 | `name` | `varchar(160)` | No | - | Project name; indexed for common lookup. |
 | `description` | `text` | Yes | `NULL` | Optional project description. |
 | `status` | `project_status_enum` | No | `ACTIVE` | `ACTIVE` or `ARCHIVED`. |
+| `archived_by_admin` | `boolean` | No | `false` | Only an administrator can restore the project. |
 | `owner_id` | `uuid` | No | - | FK to `users.id`. Indexed. |
 | `created_at` | `timestamptz` | No | `now()` | UTC timestamp. |
 | `updated_at` | `timestamptz` | No | `now()` | UTC timestamp. |
@@ -50,6 +51,7 @@ Represents a developer-owned testing workspace/project. Project services/control
 - `IDX_projects_owner_id` index on `owner_id`.
 - `IDX_projects_name` index on `name`.
 - `IDX_projects_status` index on `status`.
+- `CHK_projects_archived_by_admin` only an `ARCHIVED` project can have `archived_by_admin`.
 
 ## Relationships
 
@@ -353,6 +355,7 @@ One k6 run against one verified environment. A rerun is a new row. Kept apart fr
 - `1764067580000-CreateTestCases.ts` - creates `planning_runs` and `test_cases` and their enums.
 - `1764067581000-CreateTestRuns.ts` - creates `test_runs`, `test_results` and `evidence_artifacts` and their enums.
 - `1764067582000-CreatePerformanceRuns.ts` - creates `performance_runs` and its enums, lets evidence belong to a performance run, and gives every environment a verification token.
+- `1764067583000-AddProjectArchivedByAdmin.ts` - adds `projects.archived_by_admin`.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

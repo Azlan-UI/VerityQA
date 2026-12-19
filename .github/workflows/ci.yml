@@ -93,6 +93,17 @@ jobs:
         if: steps.present.outputs.yes == 'true'
         run: npx playwright install --with-deps --only-shell chromium
 
+      - name: Install k6
+        if: steps.present.outputs.yes == 'true'
+        env:
+          K6_VERSION: v2.4.0
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/k6.tar.gz" "https://github.com/grafana/k6/releases/download/$K6_VERSION/k6-$K6_VERSION-linux-amd64.tar.gz"
+          echo "$K6_SHA256  $RUNNER_TEMP/k6.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/k6.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/k6-$K6_VERSION-linux-amd64" >> "$GITHUB_PATH"
+
       - name: E2E tests
         if: steps.present.outputs.yes == 'true'
         run: npm run test:e2e -- --runInBand

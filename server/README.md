@@ -37,5 +37,9 @@ The root `.env.example` documents the database, Redis and authentication setting
 `OLLAMA_BASE_URL` and `OLLAMA_MODEL` choose the local AI server and model. The
 tests use a stand-in server, so they never need Ollama. Never commit a populated `.env`.
 
+`K6_PATH` is the k6 program that the worker uses for performance tests, by default
+the one on the `PATH`. Without k6, the e2e tests that need it are skipped, except in
+CI.
+
 `ARTIFACTS_DIR` is the private folder for test evidence, `server/artifacts` by
 default. The API and the worker must use the same one.

@@ -15,6 +15,7 @@ import {
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { findSensitiveKey } from '../common/sensitive-keys';
+import { OwnershipCheck } from '../common/target-safety/ownership-check';
 import { TargetGuardService } from '../common/target-safety/target-guard.service';
 import {
   normalizeAllowedHosts,
@@ -64,6 +65,7 @@ export class ConnectionsService {
     private readonly audit: AuditService,
     private readonly targetGuard: TargetGuardService,
     private readonly cipher: CredentialsCipher,
+    private readonly ownership: OwnershipCheck,
   ) {}
 
   async findAll(
@@ -334,6 +336,45 @@ export class ConnectionsService {
     });
   }
 
+  /** Looks for the environment's token on the target itself. */
+  async verifyOwnership(
+    projectId: string,
+    connectionId: string,
+    environmentId: string,
+    user: AuthUser,
+  ): Promise<{ environment: EnvironmentView; problem: string | null }> {
+    const current = await this.findOne(projectId, connectionId, user);
+    const checked = current.environments.find(({ id }) => id === environmentId);
+    if (!checked) throw new NotFoundException('Environment not found');
+    const problem = await this.ownership.findProblem(
+      checked.baseUrl,
+      current.allowedHosts,
+      checked.verificationToken,
+    );
+    return this.write(async (manager) => {
+      await this.lockActive(manager, projectId, connectionId);
+      const environment = await this.loadEnvironment(
+        manager,
+        connectionId,
+        environmentId,
+      );
+      if (environment.baseUrl !== checked.baseUrl) {
+        throw new ConflictException('The base URL changed; try again');
+      }
+      environment.verificationStatus = problem
+        ? VerificationStatus.FAILED
+        : VerificationStatus.VERIFIED;
+      environment.verifiedAt = problem ? null : new Date();
+      const saved = await manager.getRepository(Environment).save(environment);
+      if (!problem) {
+        await this.auditEnvironment(manager, AuditAction.UPDATE, saved, user, {
+          ownership: 'verified',
+        });
+      }
+      return { environment: toEnvironmentView(saved), problem };
+    });
+  }
+
   private withEnvironments(
     repo: Repository<ApplicationConnection>,
   ): SelectQueryBuilder<ApplicationConnection> {
@@ -385,6 +426,38 @@ export class ConnectionsService {
       throw new ConflictException('Restore this connection before changing it');
     }
     return connection;
+  }
+
+  /** Finds the environment for a run, if a run may use it. */
+  async findRunnable(
+    manager: EntityManager,
+    {
+      connectionId,
+      environmentId,
+      confirmProduction,
+    }: {
+      connectionId: string;
+      environmentId: string;
+      confirmProduction?: boolean;
+    },
+  ): Promise<Environment> {
+    const environment = await this.loadEnvironment(
+      manager,
+      connectionId,
+      environmentId,
+    );
+    if (environment.status !== EnvironmentStatus.ENABLED) {
+      throw new ConflictException('Enable this environment before testing it');
+    }
+    if (
+      environment.type === EnvironmentType.PRODUCTION &&
+      confirmProduction !== true
+    ) {
+      throw new BadRequestException(
+        'Set confirmProduction to true to run tests against production',
+      );
+    }
+    return environment;
   }
 
   private async loadEnvironment(

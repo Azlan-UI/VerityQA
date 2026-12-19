@@ -3,7 +3,7 @@ import { Environment } from '../database/entities/environment.entity';
 
 export type EnvironmentView = Omit<
   Environment,
-  'connection' | 'credentialsEncrypted' | 'verificationToken'
+  'connection' | 'credentialsEncrypted'
 > & { hasCredentials: boolean };
 
 export type ConnectionView = Omit<
@@ -31,6 +31,7 @@ export function toEnvironmentView(environment: Environment): EnvironmentView {
     status: environment.status,
     verificationStatus: environment.verificationStatus,
     verifiedAt: environment.verifiedAt,
+    verificationToken: environment.verificationToken,
     hasCredentials: Boolean(environment.credentialsEncrypted),
     createdAt: environment.createdAt,
     updatedAt: environment.updatedAt,

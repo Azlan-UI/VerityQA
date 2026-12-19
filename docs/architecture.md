@@ -1,7 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–7 implemented (foundation, database, auth, projects, audit,
-connections, API imports, discovery and requirements). This document describes what exists now and
+**Status:** Phases 0–10 implemented, from the foundation to test runs and
+performance runs. This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -31,6 +31,8 @@ NestJS API :3000
   |                      (queues runs and reads results; never crawls)
   +--> RequirementsModule  /api/projects/:id/requirements, /modules
   |                      (fixed scope rules compared with discovered evidence)
+  +--> TestCasesModule, AiPlanningModule, TestRunsModule, PerformanceModule
+  |                      (store choices, queue jobs and read results)
   +--> AuditModule     transactional audit records
   +--> AdminModule     /api/admin/* (ADMIN only)
   +--> HealthModule    /api/health/db
@@ -44,8 +46,12 @@ PostgreSQL :5432  (schema owned by migrations; synchronize=false)
 Worker process (src/jobs/worker.ts, no HTTP server)
   +--> DiscoveryWorkerModule: one crawl at a time
   |      Crawlee + headless Chromium --> GuardedProxy --> target site
-  +--> AiPlanningWorkerModule: one planning run at a time
-         TestPlanner --> Ollama :11434 (local, optional)
+  +--> TestRunsWorkerModule: one test run at a time
+  |      Playwright or plain requests --> GuardedProxy --> target
+  +--> PerformanceWorkerModule: one load test at a time
+  |      k6 (separate process) --> GuardedProxy --> verified target
+  +--> AiPlanningWorkerModule, AiAnalysisWorkerModule
+         Ollama :11434 (local, optional)
 ```
 
 Ollama is not started by the application, and nothing depends on it at startup.
@@ -80,7 +86,21 @@ templates and the model. Templates need neither Ollama, Redis nor the worker.
    `ArtifactCleaner` deletes evidence after 30 days.
 5. If the worker stops, the next one continues after the last finished test.
 
-`FailureAnalyst` asks the model about a failure only when a developer wants it.
+### Performance runs
+
+1. `OwnershipCheck` reads the environment's token from the target. Only then can
+   a `PerformanceRun` be stored and queued. The caps are in `performance-limits.ts`.
+2. The worker checks the target and the token again, then `K6Runner` starts k6 as a
+   separate process with limited CPU and memory and none of the worker's settings.
+3. `load-script.ts` is the only script k6 ever runs. Nothing is inserted into it: it
+   reads the run's settings as data, and the test account from its environment.
+4. k6 reaches the network only through `GuardedProxy` and follows no redirects.
+5. `LoadRecorder` turns k6's output into results while it runs. It ends a capacity
+   test after the first missed step, and any test when the application collapses.
+6. A load test is never retried or continued by itself.
+
+`AiAnalysisModule` asks the model about a test result or a performance run only when
+a developer wants it. The answer is an opinion and never changes a result.
 
 ### Discovery
 
@@ -105,7 +125,7 @@ templates and the model. Templates need neither Ollama, Redis nor the worker.
 | Roles | `ADMIN` and `DEVELOPER` enforced by backend guards |
 | Discovery | Crawlee + Playwright, same-origin and read-only |
 | API execution | A controlled HTTP runner; Newman for Postman collections is not built yet (spec §20 item 38) |
-| Performance testing | k6 in an isolated worker; template-generated scripts; verified targets only |
+| Performance testing | k6 as a separate process of the worker; one fixed script; verified targets only |
 | Jobs | BullMQ with Redis |
 | AI | Local Ollama serving `qwen3.5:4b` |
 | Delivery | Jest/Supertest, Postman, GitHub Actions, Docker Compose |
@@ -164,7 +184,7 @@ The product target is:
 connect -> discover -> plan -> approve -> execute -> report
 ```
 
-Everything up to `execute` is built. Performance tests and reports follow.
+Everything up to `execute` is built, performance tests included. Reports follow.
 
 ## Security invariants
 

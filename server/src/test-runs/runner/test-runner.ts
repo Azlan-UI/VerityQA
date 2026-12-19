@@ -15,16 +15,12 @@ import {
   EvidenceKind,
   TestResultStatus,
 } from '../../database/entities/test-run.enums';
+import type { RunTarget } from '../../connections/run-target.service';
 import { RUN_LIMITS } from '../run-limits';
 import { ApiDriver } from './api-driver';
 import { BrowserDriver } from './browser-driver';
 import { describeCheck, describeStep } from './describe';
-import type {
-  DriverContext,
-  EvidenceFile,
-  RunTarget,
-  TestDriver,
-} from './driver';
+import type { DriverContext, EvidenceFile, TestDriver } from './driver';
 import { Redactor } from './redactor';
 import { TestInputs, usesAccount } from './test-inputs';
 import { TestProblem } from './test-problem';

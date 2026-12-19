@@ -17,6 +17,7 @@ import {
   QueryFailedError,
   Repository,
 } from 'typeorm';
+import { AnalysisRequests } from '../ai-analysis/analysis-requests.service';
 import { ArtifactStore } from '../artifacts/artifact-store';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
@@ -24,11 +25,7 @@ import { ConnectionsService } from '../connections/connections.service';
 import { ApplicationConnection } from '../database/entities/application-connection.entity';
 import { AuditAction } from '../database/entities/audit-action.enum';
 import { ConnectionKind } from '../database/entities/connection.enums';
-import { Environment } from '../database/entities/environment.entity';
-import {
-  EnvironmentStatus,
-  EnvironmentType,
-} from '../database/entities/environment.enums';
+import { EnvironmentType } from '../database/entities/environment.enums';
 import { EvidenceArtifact } from '../database/entities/evidence-artifact.entity';
 import { RequirementStatus } from '../database/entities/requirement.enums';
 import { TestCase } from '../database/entities/test-case.entity';
@@ -47,13 +44,7 @@ import {
 } from '../database/entities/test-run.enums';
 import type { Paginated } from '../discovery/discovery.service';
 import { addJob } from '../jobs/add-job';
-import {
-  ANALYSIS_QUEUE,
-  type AnalysisJob,
-  TEST_RUN_QUEUE,
-  type TestRunJob,
-} from '../jobs/queues';
-import { OllamaClient } from '../ollama/ollama.client';
+import { TEST_RUN_QUEUE, type TestRunJob } from '../jobs/queues';
 import { ProjectsService } from '../projects/projects.service';
 import { ListTestRunsQueryDto, StartTestRunDto } from './dto/test-run.dto';
 import { ACTIVE_STATUSES, closeRun } from './run-closing';
@@ -77,8 +68,6 @@ export interface StartedTestRun extends TestRunView {
 }
 
 const QUEUE_PROBLEM = 'The job queue is not available. Try again later.';
-/** After this long, a waiting analysis was lost and can be asked for again. */
-const ANALYSIS_WAIT_MS = 10 * 60_000;
 
 @Injectable()
 export class TestRunsService {
@@ -91,14 +80,12 @@ export class TestRunsService {
     private readonly results: Repository<TestResult>,
     @InjectQueue(TEST_RUN_QUEUE)
     private readonly queue: Queue<TestRunJob>,
-    @InjectQueue(ANALYSIS_QUEUE)
-    private readonly analysisQueue: Queue<AnalysisJob>,
     private readonly dataSource: DataSource,
     private readonly projects: ProjectsService,
     private readonly connections: ConnectionsService,
     private readonly audit: AuditService,
     private readonly store: ArtifactStore,
-    private readonly ollama: OllamaClient,
+    private readonly analysis: AnalysisRequests,
   ) {}
 
   /** Queues the run and returns at once; the worker process does the rest. */
@@ -149,7 +136,12 @@ export class TestRunsService {
 
   async findOne(id: string, user: AuthUser): Promise<TestRunView> {
     const run = await this.runs.findOneBy({ id });
-    return this.owned(run, run?.projectId, user, 'Test run not found');
+    return this.projects.assertOwned(
+      run,
+      run?.projectId,
+      user,
+      'Test run not found',
+    );
   }
 
   /** In the order of the run. Tests that have not ended have no status. */
@@ -196,13 +188,20 @@ export class TestRunsService {
       .getRepository(EvidenceArtifact)
       .createQueryBuilder('artifact')
       .addSelect('artifact.storagePath')
-      .innerJoinAndSelect('artifact.testResult', 'result')
-      .innerJoinAndSelect('result.testRun', 'run')
+      .leftJoinAndSelect('artifact.testResult', 'result')
+      .leftJoinAndSelect('result.testRun', 'run')
+      .leftJoinAndSelect('artifact.performanceRun', 'performanceRun')
       .where('artifact.id = :id', { id })
       .getOne();
     const missing = 'This evidence does not exist or was deleted';
-    const { projectId } = artifact?.testResult?.testRun ?? {};
-    const found = await this.owned(artifact, projectId, user, missing);
+    const { projectId } =
+      artifact?.testResult?.testRun ?? artifact?.performanceRun ?? {};
+    const found = await this.projects.assertOwned(
+      artifact,
+      projectId,
+      user,
+      missing,
+    );
     const content = await this.store.read(found.storagePath);
     if (!content) throw new NotFoundException(missing);
     return { artifact: found, content };
@@ -214,61 +213,27 @@ export class TestRunsService {
       where: { id },
       relations: { testRun: true },
     });
-    const { projectId } = await this.owned(
+    const { projectId } = await this.projects.assertOwned(
       current?.testRun,
       current?.testRun.projectId,
       user,
       'Test result not found',
     );
-    const saved = await this.dataSource.transaction(async (manager) => {
-      const result = await manager.findOneOrFail(TestResult, {
-        where: { id },
-        lock: { mode: 'pessimistic_write' },
-      });
-      if (
-        result.status !== TestResultStatus.FAILED &&
-        result.status !== TestResultStatus.INCONCLUSIVE
-      ) {
-        throw new ConflictException(
-          'Only a failed or inconclusive test can be explained',
-        );
-      }
-      const waiting = result.aiAnalysisJson;
-      if (
-        waiting?.status === 'QUEUED' &&
-        Date.now() - Date.parse(waiting.requestedAt) < ANALYSIS_WAIT_MS
-      ) {
-        throw new ConflictException('The AI model is already working on this');
-      }
-      result.aiAnalysisJson = {
-        status: 'QUEUED',
-        requestedAt: new Date().toISOString(),
-        model: this.ollama.model,
-      };
-      await manager.save(result);
-      await this.audit.record(manager, {
-        actorId: user.id,
-        projectId,
-        action: AuditAction.UPDATE,
-        entityType: 'TestResult',
-        entityId: id,
-        safeMetadata: { analysis: 'requested', model: this.ollama.model },
-      });
-      return result;
-    });
-    try {
-      await addJob(this.analysisQueue, 'analyse', id, { resultId: id });
-    } catch (error) {
-      this.logger.error(`Could not queue analysis ${id}: ${String(error)}`);
-      await this.results.update(id, {
-        aiAnalysisJson: {
-          ...saved.aiAnalysisJson!,
-          status: 'FAILED',
-          error: QUEUE_PROBLEM,
-        },
-      });
-      throw new ServiceUnavailableException(QUEUE_PROBLEM);
-    }
+    const saved = await this.analysis.request(
+      'TestResult',
+      id,
+      { projectId, actorId: user.id },
+      (result) => {
+        if (
+          result.status !== TestResultStatus.FAILED &&
+          result.status !== TestResultStatus.INCONCLUSIVE
+        ) {
+          throw new ConflictException(
+            'Only a failed or inconclusive test can be explained',
+          );
+        }
+      },
+    );
     const evidence = await this.dataSource
       .getRepository(EvidenceArtifact)
       .find({ where: { testResultId: id }, order: { kind: 'ASC' } });
@@ -288,7 +253,7 @@ export class TestRunsService {
           projectId,
           connectionId,
         );
-        const environment = await this.findEnvironment(manager, dto);
+        const environment = await this.connections.findRunnable(manager, dto);
         const { tests, leftOut } = await this.selectTests(
           manager,
           connection,
@@ -359,29 +324,6 @@ export class TestRunsService {
     }
   }
 
-  private async findEnvironment(
-    manager: EntityManager,
-    { connectionId, environmentId, confirmProduction }: StartTestRunDto,
-  ): Promise<Environment> {
-    const environment = await manager.findOneBy(Environment, {
-      id: environmentId,
-      connectionId,
-    });
-    if (!environment) throw new NotFoundException('Environment not found');
-    if (environment.status !== EnvironmentStatus.ENABLED) {
-      throw new ConflictException('Enable this environment before testing it');
-    }
-    if (
-      environment.type === EnvironmentType.PRODUCTION &&
-      confirmProduction !== true
-    ) {
-      throw new BadRequestException(
-        'Set confirmProduction to true to run tests against production',
-      );
-    }
-    return environment;
-  }
-
   /** Only approved tests that are still in scope and fit the target. */
   private async selectTests(
     manager: EntityManager,
@@ -439,25 +381,6 @@ export class TestRunsService {
       where: { id },
       lock: { mode: 'pessimistic_write' },
     });
-  }
-
-  /** Gives the same answer for a missing record and for someone else's. */
-  private async owned<T>(
-    record: T | null | undefined,
-    projectId: string | undefined,
-    user: AuthUser,
-    message: string,
-  ): Promise<T> {
-    if (!record || !projectId) throw new NotFoundException(message);
-    try {
-      await this.projects.findOne(projectId, user);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw new NotFoundException(message);
-      }
-      throw error;
-    }
-    return record;
   }
 }
 

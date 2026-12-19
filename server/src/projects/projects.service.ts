@@ -100,6 +100,25 @@ export class ProjectsService {
     return project;
   }
 
+  /** Gives the same answer for a missing record and for someone else's. */
+  async assertOwned<T>(
+    record: T | null | undefined,
+    projectId: string | undefined,
+    user: AuthUser,
+    message: string,
+  ): Promise<T> {
+    if (!record || !projectId) throw new NotFoundException(message);
+    try {
+      await this.findOne(projectId, user);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new NotFoundException(message);
+      }
+      throw error;
+    }
+    return record;
+  }
+
   async update(
     id: string,
     dto: UpdateProjectDto,

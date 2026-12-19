@@ -4,16 +4,12 @@ import type {
 } from '../../database/entities/test-case.entity';
 import type { CheckOutcome } from '../../database/entities/test-result.entity';
 import type { EvidenceKind } from '../../database/entities/test-run.enums';
+import type { RunTarget } from '../../connections/run-target.service';
 import type { Redactor } from './redactor';
 
 export interface EvidenceFile {
   kind: EvidenceKind;
   content: Buffer;
-}
-
-export interface RunTarget {
-  baseUrl: string;
-  allowedHosts: string[];
 }
 
 export interface DriverContext {

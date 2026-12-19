@@ -11,13 +11,16 @@ import {
 } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { DataSource } from 'typeorm';
+import { PerformanceRun } from '../database/entities/performance-run.entity';
 import {
   type FailureAnalysis,
   TestResult,
 } from '../database/entities/test-result.entity';
 import { ANALYSIS_QUEUE, type AnalysisJob } from '../jobs/queues';
 import { OllamaError } from '../ollama/ollama.client';
-import { FailureAnalyst } from './failure-analyst';
+import { describeLoad } from '../performance/describe-load';
+import { describeResult } from '../test-runs/describe-result';
+import { Analyst } from './analyst';
 
 const TIMEOUT_MS = 5 * 60_000;
 
@@ -34,7 +37,7 @@ export class AnalysisProcessor
     @InjectQueue(ANALYSIS_QUEUE)
     private readonly queue: Queue<AnalysisJob>,
     private readonly dataSource: DataSource,
-    private readonly analyst: FailureAnalyst,
+    private readonly analyst: Analyst,
   ) {
     super();
   }
@@ -48,22 +51,20 @@ export class AnalysisProcessor
   }
 
   async process({ data }: Job<AnalysisJob>): Promise<void> {
-    const result = await this.dataSource
-      .getRepository(TestResult)
-      .findOneBy({ id: data.resultId });
-    if (result?.aiAnalysisJson?.status !== 'QUEUED') return;
+    const record = await this.describe(data);
+    if (record === null) return;
     const timeout = AbortSignal.timeout(TIMEOUT_MS);
     try {
       const opinion = await this.analyst.explain(
-        result,
+        record,
         AbortSignal.any([this.shutdown.signal, timeout]),
       );
-      await this.save(data.resultId, { status: 'COMPLETED', ...opinion });
+      await this.save(data, { status: 'COMPLETED', ...opinion });
     } catch (error) {
       if (timeout.aborted) {
-        await this.fail(data.resultId, 'The AI model took too long.');
+        await this.fail(data, 'The AI model took too long.');
       } else if (error instanceof OllamaError) {
-        await this.fail(data.resultId, error.message);
+        await this.fail(data, error.message);
       } else {
         throw error;
       }
@@ -76,28 +77,43 @@ export class AnalysisProcessor
     error: Error,
   ): Promise<void> {
     if (!job) return;
-    const { resultId } = job.data;
-    this.logger.error(`Analysis ${resultId}: ${error.message}`, error.stack);
+    this.logger.error(`Analysis ${job.data.id}: ${error.message}`, error.stack);
     await this.fail(
-      resultId,
+      job.data,
       'The AI model stopped unexpectedly. Try again.',
     ).catch((failure: unknown) => {
       this.logger.error(`Could not record the failure: ${String(failure)}`);
     });
   }
 
-  private fail(id: string, error: string): Promise<void> {
-    return this.save(id, { status: 'FAILED', error });
+  /** Returns null if nothing is waiting for an answer. */
+  private async describe({ subject, id }: AnalysisJob): Promise<string | null> {
+    if (subject === 'PerformanceRun') {
+      const run = await this.dataSource.manager.findOneBy(PerformanceRun, {
+        id,
+      });
+      return run?.aiAnalysisJson?.status === 'QUEUED'
+        ? describeLoad(run)
+        : null;
+    }
+    const result = await this.dataSource.manager.findOneBy(TestResult, { id });
+    return result?.aiAnalysisJson?.status === 'QUEUED'
+      ? describeResult(result)
+      : null;
+  }
+
+  private fail(job: AnalysisJob, error: string): Promise<void> {
+    return this.save(job, { status: 'FAILED', error });
   }
 
   /** Touches the analysis only, never the result it is about. */
   private async save(
-    id: string,
+    { subject, id }: AnalysisJob,
     changes: Partial<FailureAnalysis>,
   ): Promise<void> {
     await this.dataSource
       .createQueryBuilder()
-      .update(TestResult)
+      .update(subject === 'PerformanceRun' ? PerformanceRun : TestResult)
       .set({
         aiAnalysisJson: () => `"ai_analysis_json" || :changes::jsonb`,
       })

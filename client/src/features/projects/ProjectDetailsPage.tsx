@@ -2,11 +2,13 @@
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 
 export function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>()
+  const { user } = useAuth()
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -66,10 +68,13 @@ export function ProjectDetailsPage() {
       setNotice(res.message)
       const refreshed = await projectsApi.get(id)
       setProject(refreshed)
+      setForm((current) => ({ ...current, status: refreshed.status }))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to archive project.')
     }
   }
+
+  const locked = !!project?.archivedByAdmin && user?.role !== 'ADMIN'
 
   if (loading) return <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading project...</span></div>
 
@@ -96,6 +101,7 @@ export function ProjectDetailsPage() {
       />
       {notice && <div className="alert alert--success" role="status">{notice}</div>}
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
+      {locked && <div className="alert" role="status">This project was archived by an administrator. Only an administrator can restore it.</div>}
       {!project ? (
         <div className="card"><p className="muted">Project not found.</p></div>
       ) : (
@@ -124,7 +130,7 @@ export function ProjectDetailsPage() {
                 <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} /></label>
                 <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} /></label>
                 <label className="field"><span>Status</span>
-                  <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
+                  <select className="input" value={form.status} disabled={locked} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
                     <option value="ACTIVE">ACTIVE</option>
                     <option value="ARCHIVED">ARCHIVED</option>
                   </select>

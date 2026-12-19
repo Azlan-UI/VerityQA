@@ -24,6 +24,8 @@ export interface Project {
   name: string
   description: string | null
   status: ProjectStatus
+  /** Then only an administrator can restore it. */
+  archivedByAdmin: boolean
   ownerId: string
   createdAt: string
   updatedAt: string
@@ -655,4 +657,39 @@ export interface ApiMessage {
   message: string | string[]
   error?: string
   statusCode?: number
+}
+
+export type Account = Pick<User, 'id' | 'name' | 'email' | 'role' | 'status' | 'createdAt'> & { projectCount: number }
+
+export type AdminProject = Project & { owner: Pick<User, 'id' | 'name' | 'email' | 'status'> }
+
+export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE'
+
+export interface AuditLog {
+  id: string
+  createdAt: string
+  action: AuditAction
+  entityType: string
+  entityId: string
+  safeMetadata: Record<string, unknown> | null
+  actor?: Pick<User, 'id' | 'name' | 'email'> | null
+  project?: Pick<Project, 'id' | 'name'> | null
+}
+
+export type RunKind = 'DISCOVERY' | 'PLANNING' | 'TEST' | 'PERFORMANCE'
+
+export interface AdminSummary {
+  users: { active: number; disabled: number }
+  projects: { active: number; archived: number }
+  runs: { kind: RunKind; total: number; lastWeek: number; active: number; problemsLastDay: number }[]
+}
+
+export interface SystemStatus {
+  checkedAt: string
+  database: { ready: boolean }
+  redis: { ready: boolean }
+  /** Null when it cannot be known because Redis does not answer. */
+  worker: { ready: boolean | null }
+  ai: AiStatus
+  queues: { name: string; waiting: number; active: number; hasWorker: boolean }[]
 }

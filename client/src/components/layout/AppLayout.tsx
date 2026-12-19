@@ -10,6 +10,7 @@ export function AppLayout() {
   const navItems = [
     { to: '/', label: 'Dashboard', end: true },
     { to: '/projects', label: 'Projects', end: false },
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Administration', end: false }] : []),
   ]
 
   async function onLogout() {

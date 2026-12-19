@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 
@@ -14,6 +15,7 @@ interface ProjectFormState {
 const emptyForm: ProjectFormState = { name: '', description: '', status: 'ACTIVE' }
 
 export function ProjectsPage() {
+  const { user } = useAuth()
   const [items, setItems] = useState<Project[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -170,6 +172,7 @@ export function ProjectsPage() {
                       <td>
                         <Link className="table-link" to={`/projects/${p.id}`}>{p.name}</Link>
                         {p.description && <div className="table-subtext">{p.description}</div>}
+                        {p.archivedByAdmin && <div className="table-subtext">Archived by an administrator</div>}
                       </td>
                       <td><StatusBadge tone={p.status === 'ACTIVE' ? 'success' : 'neutral'}>{p.status}</StatusBadge></td>
                       <td>{new Date(p.updatedAt).toLocaleString()}</td>
@@ -203,7 +206,7 @@ export function ProjectsPage() {
               <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} /></label>
               <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} /></label>
               <label className="field"><span>Status</span>
-                <select className="input" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
+                <select className="input" value={form.status} disabled={!!editing?.archivedByAdmin && user?.role !== 'ADMIN'} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="ARCHIVED">ARCHIVED</option>
                 </select>

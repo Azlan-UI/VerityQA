@@ -591,3 +591,4 @@ code {
   .chart, .result-card summary, tr { break-inside:avoid; }
   .card__title { break-after:avoid; }
 }
+.tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }

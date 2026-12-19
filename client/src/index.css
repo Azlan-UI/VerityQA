@@ -513,7 +513,9 @@ code {
 .stack { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
 .card-footer { margin-top:16px; }
 .checkbox { display:flex; align-items:flex-start; gap:10px; font-size:14px; color:#cbd5e1; }
-.modal { margin:auto; color:var(--text); }
+.modal { margin:auto; color:var(--text); background:var(--surface); }
+.modal h3 { margin:0 0 6px; font-size:15px; }
+.modal section .muted { margin:0; }
 .modal::backdrop { background:rgba(2,6,23,0.6); }
 .endpoint-path { font-family:ui-monospace,Consolas,monospace; overflow-wrap:anywhere; }
 .plain-list { display:grid; gap:10px; margin:8px 0 0; padding:0; list-style:none; font-size:14px; }

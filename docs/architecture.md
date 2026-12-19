@@ -1,7 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–4 implemented (foundation, database, auth, projects, audit
-and connections). This document describes what exists now and
+**Status:** Phases 0–5 implemented (foundation, database, auth, projects, audit,
+connections and API imports). This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -25,6 +25,8 @@ NestJS API :3000
   +--> ProjectsModule  /api/projects (owner-scoped CRUD, archive)
   +--> ConnectionsModule  /api/projects/:id/connections (targets, environments)
   |      +--> TargetSafetyModule  SSRF gate: URL, allowlist and DNS checks
+  +--> ApiImportsModule  /api/projects/:id/api-imports, /api-endpoints
+  |                      (Postman and OpenAPI parsers; metadata only)
   +--> AuditModule     transactional audit records
   +--> AdminModule     /api/admin/* (ADMIN only)
   +--> HealthModule    /api/health/db

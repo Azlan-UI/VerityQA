@@ -85,6 +85,7 @@ export function ProjectDetailsPage() {
             {project && <button className="button button--secondary" onClick={() => setEditing(true)}>Edit</button>}
             {project && <Link className="button" to={`/projects/${project.id}/connections`}>Connections</Link>}
             {project && <Link className="button" to={`/projects/${project.id}/api-endpoints`}>API endpoints</Link>}
+            {project && <Link className="button" to={`/projects/${project.id}/discovery`}>Discovery</Link>}
           </div>
         }
       />

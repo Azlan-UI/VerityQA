@@ -1,4 +1,10 @@
 import type {
+  DiscoveredPage,
+  DiscoveredPageDetails,
+  DiscoveredPageStatus,
+  DiscoveryRun,
+  Paginated,
+  StartDiscoveryPayload,
   ApiEndpointDetails,
   ApiImportResult,
   ApiInfo,
@@ -291,5 +297,32 @@ export const apiImportsApi = {
   },
   get(projectId: string, endpointId: string) {
     return request<ApiEndpointDetails>(`/projects/${projectId}/api-endpoints/${endpointId}`)
+  },
+}
+
+export const discoveryApi = {
+  start(projectId: string, payload: StartDiscoveryPayload) {
+    return request<DiscoveryRun>(`/projects/${projectId}/discovery-runs`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  cancel(projectId: string, runId: string) {
+    return request<DiscoveryRun>(`/projects/${projectId}/discovery-runs/${runId}/cancel`, { method: 'POST' })
+  },
+  listRuns(projectId: string) {
+    return request<Paginated<DiscoveryRun>>(`/projects/${projectId}/discovery-runs?limit=50`)
+  },
+  listPages(
+    projectId: string,
+    params: { runId: string; search: string; status: DiscoveredPageStatus | ''; page: number; limit: number },
+  ) {
+    const query = new URLSearchParams({ runId: params.runId, page: String(params.page), limit: String(params.limit) })
+    if (params.search) query.set('search', params.search)
+    if (params.status) query.set('status', params.status)
+    return request<Paginated<DiscoveredPage>>(`/projects/${projectId}/discovered-pages?${query}`)
+  },
+  getPage(projectId: string, pageId: string) {
+    return request<DiscoveredPageDetails>(`/projects/${projectId}/discovered-pages/${pageId}`)
   },
 }

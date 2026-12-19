@@ -1,7 +1,7 @@
 # VerityQA
 
 VerityQA is a developer-focused, AI-assisted software testing and
-quality-assurance platform. Implemented so far (Phases 0–3):
+quality-assurance platform. Implemented so far (Phases 0–4):
 
 - **Foundation:** React + TypeScript client, NestJS API, PostgreSQL through
   TypeORM migrations, Docker Compose, CI.
@@ -9,10 +9,13 @@ quality-assurance platform. Implemented so far (Phases 0–3):
   `DEVELOPER` roles enforced by global guards.
 - **Projects:** owner-scoped create, list/search, view, edit and archive, in the
   API and the UI.
+- **Connections:** websites and APIs a developer is authorized to test, with
+  development, staging, testing and production environments, SSRF checks and
+  encrypted test accounts.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-Connections, API imports, discovery, AI planning, test execution, performance
+API imports, discovery, AI planning, test execution, performance
 testing and reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -128,6 +131,12 @@ See `docs/API.md` for request and response details.
   under `/api/projects`. Developers see only their own projects; admins see all.
 - Admin: `GET /api/admin/ping`, `GET /api/admin/audit-logs`.
 - Health: `GET /api`, `GET /api/health/db`.
+- Connections: CRUD under `/api/projects/:id/connections`, with nested
+  `/environments`.
+
+Set `CREDENTIALS_ENCRYPTION_KEY` in `.env` to store test accounts;
+`.env.example` shows how to generate it. VerityQA refuses `localhost` and private
+addresses as targets.
 
 Set `JWT_SECRET` (32+ characters) and `JWT_EXPIRES_IN` in `.env`. Do not commit
 secrets.

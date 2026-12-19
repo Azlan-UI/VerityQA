@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–3: authentication, users, projects, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
+**Status:** Phases 1–4: authentication, users, projects, connections, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
 
 ## Base URL
 
@@ -129,9 +129,37 @@ Body: any of `name`, `description` (nullable), `status`.
 ### `DELETE /api/projects/:id`
 Archive semantics (no hard delete): sets status `ARCHIVED`, audits `DELETE` with `{archived:true}`. `200` `{ "message": "Project archived" }`.
 
+## Connections and environments (protected, JWT required)
+
+All paths start with `/api/projects/:projectId/connections`. Access follows project ownership: another user's project returns `404`; ADMIN can access all. Every successful change is audited.
+
+A connection is returned with its `environments`. An environment has `hasCredentials` but never the credentials themselves.
+
+### `GET /` and `POST /`
+List query: `page?=1`, `limit?=20` (max 100). Response: `200` `{ items, total, page, limit }`.
+
+Create body: `{ "name": string(2-120), "kind": "WEBSITE"|"API"|"BOTH", "allowedHosts": string[1-20], "authorizationConfirmed": true }`. Hosts are exact hostnames: no scheme, port, path or wildcard. `201` Connection; `409` if the project already has that name.
+
+### `GET /:connectionId`, `PATCH /:connectionId`, `DELETE /:connectionId`
+Patch any of `name`, `kind`, `allowedHosts`, `status` (`ACTIVE`|`ARCHIVED`). Removing a host that an environment uses returns `409`. Delete archives the connection; its environments cannot change until it is restored with `status: "ACTIVE"`.
+
+### `POST /:connectionId/environments`
+Body: `{ "name": string(2-80), "type": "DEVELOPMENT"|"STAGING"|"TESTING"|"PRODUCTION", "baseUrl": string, "configJson?": object }`. `PRODUCTION` environments start `DISABLED`; others start `ENABLED`.
+
+`400` if the URL is malformed, is not http(s), contains credentials, a query or a fragment, is not in the allowed hosts, does not resolve, or points to a local, private or reserved address. `configJson` is for non-secret settings (max 10 KB); keys that look like secrets are rejected. `409` if the connection already has that base URL.
+
+### `PATCH /:connectionId/environments/:environmentId`
+Any of the fields above plus `status` (`ENABLED`|`DISABLED`). Enabling a production environment, or changing the base URL of an enabled one, also needs `confirmProduction: true`. Changing the base URL resets ownership verification.
+
+### `DELETE /:connectionId/environments/:environmentId`
+Deletes the environment.
+
+### `PUT` and `DELETE /:connectionId/environments/:environmentId/credentials`
+Store `{ "username", "password" }` for a test account, encrypted with AES-256-GCM, or remove it. Returns the Environment. `503` if the server has no `CREDENTIALS_ENCRYPTION_KEY`.
+
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 
-Connections, API imports, discovery, requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+API imports, discovery, requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

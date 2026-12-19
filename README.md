@@ -36,8 +36,8 @@ testing and reports are not implemented yet. They follow the phases in
   and axe-core.
 - Performance and load testing: k6, self-hosted, against verified targets only
   (performance phase).
-- Local AI: Ollama with `qwen3.5:4b` (later phases; never a startup
-  dependency).
+- Local AI: Ollama with `qwen3.5:4b`, to draft test cases (optional; never a
+  startup dependency).
 - Quality: Jest, Supertest, Postman, GitHub Actions.
 
 The runtime must not depend on paid AI or paid testing services. See
@@ -48,7 +48,9 @@ The runtime must not depend on paid AI or paid testing services. See
 - Node.js 20.19 or newer (Node 24 recommended)
 - npm 10 or newer
 - Docker with Compose v2 for local PostgreSQL and Redis
-- Ollama only when a later AI phase requires it
+- Ollama, only to draft test cases with AI. Without it, use templates or write
+  test cases yourself. Install it, then run `ollama pull qwen3.5:4b` (about 3 GB;
+  set `OLLAMA_MODELS` first to store models on another drive)
 
 ## Quick start
 
@@ -136,8 +138,8 @@ Current foundation variables:
 
 Compose reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
 `POSTGRES_PORT` and `REDIS_PORT`. The API and worker read `REDIS_HOST`,
-`REDIS_PORT` and the optional `REDIS_PASSWORD`. Ollama variables are
-reserved for later phases. Do not store real secrets in tracked files.
+`REDIS_PORT` and the optional `REDIS_PASSWORD`. They also read
+`OLLAMA_BASE_URL` and `OLLAMA_MODEL`. Do not store real secrets in tracked files.
 
 ## API overview
 

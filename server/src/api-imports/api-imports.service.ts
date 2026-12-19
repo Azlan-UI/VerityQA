@@ -48,12 +48,6 @@ export interface ApiImportResult {
   skipped: SkippedOperation[];
 }
 
-/** An operation that exists, as evidence for what the application contains. */
-export type EndpointEvidence = Pick<
-  ApiEndpoint,
-  'id' | 'method' | 'path' | 'summary'
->;
-
 @Injectable()
 export class ApiImportsService {
   constructor(
@@ -64,15 +58,6 @@ export class ApiImportsService {
     private readonly connections: ConnectionsService,
     private readonly audit: AuditService,
   ) {}
-
-  /** Callers must have checked access to the project. */
-  findEvidence(projectId: string): Promise<EndpointEvidence[]> {
-    return this.endpoints.find({
-      select: { id: true, method: true, path: true, summary: true },
-      where: { projectId },
-      order: { path: 'ASC', method: 'ASC' },
-    });
-  }
 
   /** Stores what the file describes. Never contacts the endpoints in it. */
   async importFile(

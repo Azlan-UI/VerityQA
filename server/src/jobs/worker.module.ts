@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { DatabaseModule } from '../database/database.module';
 import { DiscoveryWorkerModule } from '../discovery/discovery-worker.module';
+import { AiPlanningWorkerModule } from '../ai-planning/ai-planning-worker.module';
 import { JobsModule } from './jobs.module';
 
 /** Background jobs. Has no HTTP server and no API secrets of its own. */
@@ -14,6 +15,7 @@ import { JobsModule } from './jobs.module';
     DatabaseModule,
     JobsModule.forRoot(),
     DiscoveryWorkerModule,
+    AiPlanningWorkerModule,
   ],
 })
 export class WorkerModule {}

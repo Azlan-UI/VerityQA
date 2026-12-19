@@ -11,6 +11,15 @@ export const toHttpMethod = (method: string): HttpMethod | undefined =>
 export const endpointKey = (endpoint: { method: string; path: string }) =>
   `${endpoint.method} ${endpoint.path.replace(/\{[^{}]*\}/g, '{}')}`;
 
+/** Whether a real path such as /users/7 belongs to /users/{id}. */
+export function pathMatches(template: string, path: string): boolean {
+  const pattern = template
+    .split(/\{[^{}]*\}/)
+    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('[^/]+');
+  return new RegExp(`^${pattern}$`).test(path);
+}
+
 /** Returns null when the path cannot be stored. */
 export function normalizePath(path: string): string | null {
   const text = `/${path}`

@@ -73,6 +73,16 @@ describe('findPlanProblems', () => {
         assertions: [{ type: AssertionType.STATUS_IS, value: '2000' }],
       },
     ],
+    [
+      'one status only',
+      {
+        steps: [request],
+        assertions: [
+          { type: AssertionType.STATUS_IS, value: '400' },
+          { type: AssertionType.STATUS_IS, value: '404' },
+        ],
+      },
+    ],
     ['{{who}} has no input value', { steps: [{ ...open, path: '/{{who}}' }] }],
     [
       'same name',

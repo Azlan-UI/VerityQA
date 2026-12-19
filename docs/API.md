@@ -322,7 +322,7 @@ Body: `{ "title": string(3-200), "module": Module, "type": TestType, "requiremen
 | `BODY_EQUALS` | API | `target`, `value` |
 | `RESPONDS_WITHIN_MS` | API | `value` |
 
-A test uses browser steps or requests, not both, and a browser test starts with `OPEN`. Paths begin with a single `/`, so a test cannot leave the tested site. `{{name}}` inserts an input value; `{{account.username}}` and `{{account.password}}` insert the environment's test account when the test runs.
+A test uses browser steps or requests, not both, and a browser test starts with `OPEN`. API assertions apply to the last response, with at most one `STATUS_IS`. Paths begin with a single `/`, so a test cannot leave the tested site. `{{name}}` inserts an input value; `{{account.username}}` and `{{account.password}}` insert the environment's test account when the test runs.
 
 ### `GET /api/projects/:projectId/test-cases`
 Query: `status?`, `type?`, `module?`, `generatedBy?` (`AI`, `TEMPLATE`, `DEVELOPER`), `requirementId?`, `search?` (title or description), `page?=1`, `limit?=20` (max 100). Archived cases are listed only with `status=ARCHIVED`.

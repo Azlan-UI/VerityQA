@@ -14,6 +14,7 @@ import { PLANNING_LIMITS } from './planning-limits';
 import {
   buildPrompt,
   buildSchema,
+  isPlannable,
   type PlanningTask,
   SYSTEM_PROMPT,
 } from './planning-prompt';
@@ -64,13 +65,13 @@ export class TestPlanner {
         PLANNING_LIMITS.maxItemsPerModule,
       );
       const bundle = buildBundle(details);
-      if (bundle.text) {
+      if (isPlannable({ types, bundle })) {
         tasks.push({ description, module, types, bundle });
       } else {
-        summary.skipped.push({
-          module,
-          reason: 'Nothing was discovered for it',
-        });
+        const reason = bundle.text
+          ? 'What was discovered does not fit the chosen test types'
+          : 'Nothing was discovered for it';
+        summary.skipped.push({ module, reason });
       }
     }
 

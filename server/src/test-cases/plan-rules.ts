@@ -154,6 +154,13 @@ export function findPlanProblems(plan: TestPlan): string[] {
     }
   });
 
+  const statuses = assertions.filter(
+    ({ type }) => type === AssertionType.STATUS_IS,
+  );
+  if (statuses.length > 1) {
+    problems.push('Check one status only; a group such as 4xx covers several');
+  }
+
   const known = new Set([...names, ...ACCOUNT_INPUTS]);
   const used = JSON.stringify({ steps, assertions }).matchAll(
     /\{\{\s*([^{}]*?)\s*\}\}/g,

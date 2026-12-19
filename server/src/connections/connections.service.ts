@@ -374,7 +374,8 @@ export class ConnectionsService {
     return connection;
   }
 
-  private async lockActive(
+  /** Locks the connection for a change, refusing archived ones. */
+  async lockActive(
     manager: EntityManager,
     projectId: string,
     connectionId: string,

@@ -12,10 +12,12 @@ quality-assurance platform. Implemented so far (Phases 0–4):
 - **Connections:** websites and APIs a developer is authorized to test, with
   development, staging, testing and production environments, SSRF checks and
   encrypted test accounts.
+- **API imports:** Postman collections and OpenAPI 3 files (JSON or YAML) become
+  a searchable endpoint list. Importing never calls the API.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-API imports, discovery, AI planning, test execution, performance
+Discovery, AI planning, test execution, performance
 testing and reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -133,6 +135,8 @@ See `docs/API.md` for request and response details.
 - Health: `GET /api`, `GET /api/health/db`.
 - Connections: CRUD under `/api/projects/:id/connections`, with nested
   `/environments`.
+- API imports: `POST /api/projects/:id/api-imports` (file upload),
+  `GET /api/projects/:id/api-endpoints`.
 
 Set `CREDENTIALS_ENCRYPTION_KEY` in `.env` to store test accounts;
 `.env.example` shows how to generate it. VerityQA refuses `localhost` and private

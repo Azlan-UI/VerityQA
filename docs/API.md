@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–4: authentication, users, projects, connections, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
+**Status:** Phases 1–5: authentication, users, projects, connections, API imports, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
 
 ## Base URL
 
@@ -157,9 +157,41 @@ Deletes the environment.
 ### `PUT` and `DELETE /:connectionId/environments/:environmentId/credentials`
 Store `{ "username", "password" }` for a test account, encrypted with AES-256-GCM, or remove it. Returns the Environment. `503` if the server has no `CREDENTIALS_ENCRYPTION_KEY`.
 
+## API imports and endpoints (protected, JWT required)
+
+Access follows project ownership, as for connections.
+
+### `POST /api/projects/:projectId/api-imports`
+`multipart/form-data` with `connectionId` and `file` (max 5 MB, 1000 endpoints). Accepts Postman Collection v2.x JSON and OpenAPI 3.x JSON or YAML; the type is detected from the content. The file itself is not stored.
+
+Importing only reads the file. It never calls an endpoint, fetches an external `$ref` or runs a Postman script.
+
+`201`:
+```json
+{
+  "connectionId": "uuid", "source": "POSTMAN|OPENAPI", "title": "Shop API",
+  "created": 12, "updated": 3, "skippedCount": 1,
+  "skipped": [{ "name": "Charge card", "reason": "pay.example.net is not in this connection's allowed hosts" }]
+}
+```
+`skipped` lists at most 50 operations. `400` if the file is damaged, unsupported or has nothing to import; `404` unknown connection; `409` archived connection; `413` file too large. A rejected file changes nothing.
+
+Rules:
+- **Repeat imports** match endpoints by connection, method and path, ignoring path-parameter names. A match is updated and keeps its ID. The same kind of file replaces the details; the other kind adds to them, so a collection doesn't erase OpenAPI schemas. Endpoints missing from the new file are kept.
+- **Paths** include the OpenAPI server path or the Postman URL path, minus the base path of a matching environment. `https://api.example.com/v1/users` becomes `/users` when an environment's base URL is `https://api.example.com/v1`.
+- **Hosts:** Postman requests to a host outside the connection's allowed hosts are skipped. Local hosts and variables such as `{{baseUrl}}` are accepted, because only the path is used.
+- **Methods:** GET, POST, PUT, PATCH and DELETE. Others are skipped.
+- **Secrets** in examples are replaced with `[redacted]`, based on field names and recognizable token formats. Request bodies that aren't JSON or form fields are not stored.
+
+### `GET /api/projects/:projectId/api-endpoints`
+Query: `connectionId?`, `method?`, `search?` (path or summary), `page?=1`, `limit?=20` (max 100). Returns `{ items, total, page, limit }` ordered by path. Items have `id, projectId, connectionId, method, path, summary, authType, hasScripts, source, createdAt, updatedAt`.
+
+### `GET /api/projects/:projectId/api-endpoints/:endpointId`
+One endpoint, with `parametersJson`, `requestSchemaJson` and `responseExamplesJson` as well.
+
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 
-API imports, discovery, requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+Discovery, requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

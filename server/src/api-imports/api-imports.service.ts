@@ -17,10 +17,10 @@ import { parseApiFile } from './parsers/api-file.parser';
 import {
   endpointKey,
   ImportFileError,
-  mergeEndpoints,
   type ImportTarget,
   type ParsedImport,
   type SkippedOperation,
+  updateEndpoint,
 } from './parsers/parsed-import';
 
 const MAX_SKIPPED_SHOWN = 50;
@@ -94,14 +94,7 @@ export class ApiImportsService {
           return repo.create({ ...endpoint, projectId, connectionId });
         }
         updated += 1;
-        // A newer version of the same kind of file replaces the details. A
-        // different kind adds to them, so a collection keeps OpenAPI schemas.
-        return Object.assign(
-          current,
-          current.source === endpoint.source
-            ? endpoint
-            : mergeEndpoints(endpoint, current),
-        );
+        return Object.assign(current, updateEndpoint(current, endpoint));
       });
       await repo.save(rows, { chunk: 200 });
 

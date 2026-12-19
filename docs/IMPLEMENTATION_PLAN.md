@@ -463,8 +463,9 @@ A module is done only when all of the following are true:
 | 8 AI planning | Implemented: `PlanningRun` and `TestCase`, test-case API with review gate, templates, Ollama client, planning worker and UI; verified by unit and e2e tests with a stand-in for Ollama, and by hand with `qwen3.5:4b` (10 drafts for two modules in about a minute on an RTX 4050 laptop GPU, plus about 80 seconds the first time the model loads). |
 | 9 Execution | Implemented: `TestRun`, `TestResult` and `EvidenceArtifact`, run API, worker with browser, API and accessibility checks, redacted evidence, cancellation, retry, AI explanations and UI; verified by unit and e2e tests against a demo shop in a real browser, and by hand with `qwen3.5:4b`. Newman is not built (spec §20 item 38). |
 | 10 Performance | Implemented: ownership verification, `PerformanceRun`, run API, k6 worker with one fixed script, live results, capacity result, cancellation, AI explanations and UI; verified by unit tests, by e2e tests that run real k6 against a local API, and by hand with `qwen3.5:4b`. |
-| 11 Reports | Backend implemented: summary, history, comparisons, dashboard data and CSV files; verified by unit and e2e tests. The screens follow. |
-| 12–13 | Not started. `local-agent/` is a placeholder. |
+| 11 Reports | Implemented: summary, history, comparisons, dashboard, CSV files, pages that print to PDF and UI; verified by unit and e2e tests, and by hand in a browser with several runs and an empty project. |
+| 12 Administration | Backend implemented: accounts, project moderation, service and queue status, counts and the audit log; verified by unit and e2e tests. The screens follow. |
+| 13 | Not started. `local-agent/` is a placeholder. |
 
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
@@ -472,4 +473,4 @@ A module is done only when all of the following are true:
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** the Phase 11 screens, then Phase 12 (administration), after spec §20 items 17 and 37 are resolved.
+**Next executable gate:** the Phase 12 screens, then Phase 13.

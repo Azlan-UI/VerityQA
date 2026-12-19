@@ -1,4 +1,5 @@
 import type { Queue } from 'bullmq';
+import { withTimeout } from '../common/with-timeout';
 
 const QUEUE_TIMEOUT_MS = 5000;
 
@@ -12,19 +13,9 @@ export async function addJob<T extends object>(
   id: string,
   data: T,
 ): Promise<void> {
-  let timer: NodeJS.Timeout | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error('Redis did not respond')),
-      QUEUE_TIMEOUT_MS,
-    );
-  });
-  const added = queue.add(name, data, { jobId: id });
-  // If the timeout wins, a later failure must not crash the process.
-  added.catch(() => undefined);
-  try {
-    await Promise.race([added, timeout]);
-  } finally {
-    clearTimeout(timer);
-  }
+  await withTimeout(
+    queue.add(name, data, { jobId: id }),
+    QUEUE_TIMEOUT_MS,
+    'Redis did not respond',
+  );
 }

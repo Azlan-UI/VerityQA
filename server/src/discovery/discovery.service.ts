@@ -9,7 +9,13 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
-import { DataSource, QueryFailedError, Repository } from 'typeorm';
+import {
+  DataSource,
+  EntityManager,
+  In,
+  QueryFailedError,
+  Repository,
+} from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { ConnectionsService } from '../connections/connections.service';
@@ -22,6 +28,7 @@ import { Environment } from '../database/entities/environment.entity';
 import { EnvironmentStatus } from '../database/entities/environment.enums';
 import { addJob } from '../jobs/add-job';
 import { DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/queues';
+import { ProjectWork } from '../projects/project-work';
 import { ProjectsService } from '../projects/projects.service';
 import { DISCOVERY_LIMITS } from './crawl/crawl-limits';
 import {
@@ -59,7 +66,20 @@ export class DiscoveryService {
     private readonly projects: ProjectsService,
     private readonly connections: ConnectionsService,
     private readonly audit: AuditService,
-  ) {}
+    work: ProjectWork,
+  ) {
+    work.register(async (manager, projectIds, actorId) => {
+      const runs = await manager.find(DiscoveryRun, {
+        where: {
+          projectId: In(projectIds),
+          status: In([DiscoveryRunStatus.QUEUED, DiscoveryRunStatus.RUNNING]),
+        },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const run of runs) await this.stop(manager, run, actorId);
+    });
+  }
 
   /** Queues the crawl and returns at once; the worker process does the rest. */
   async start(
@@ -106,18 +126,7 @@ export class DiscoveryService {
       ) {
         throw new ConflictException('This discovery run has already ended');
       }
-      const previousStatus = run.status;
-      run.status = DiscoveryRunStatus.CANCELLED;
-      run.completedAt = new Date();
-      await manager.save(run);
-      await this.audit.record(manager, {
-        actorId: user.id,
-        projectId,
-        action: AuditAction.UPDATE,
-        entityType: 'DiscoveryRun',
-        entityId: run.id,
-        safeMetadata: { status: run.status, previousStatus },
-      });
+      await this.stop(manager, run, user.id);
       return run;
     });
   }
@@ -188,6 +197,25 @@ export class DiscoveryService {
     return page;
   }
 
+  private async stop(
+    manager: EntityManager,
+    run: DiscoveryRun,
+    actorId: string,
+  ): Promise<void> {
+    const previousStatus = run.status;
+    run.status = DiscoveryRunStatus.CANCELLED;
+    run.completedAt = new Date();
+    await manager.save(run);
+    await this.audit.record(manager, {
+      actorId,
+      projectId: run.projectId,
+      action: AuditAction.UPDATE,
+      entityType: 'DiscoveryRun',
+      entityId: run.id,
+      safeMetadata: { status: run.status, previousStatus },
+    });
+  }
+
   private async createRun(
     projectId: string,
     dto: StartDiscoveryDto,
@@ -196,6 +224,7 @@ export class DiscoveryService {
     const { connectionId, environmentId } = dto;
     try {
       return await this.dataSource.transaction(async (manager) => {
+        await this.projects.lockActive(manager, projectId);
         const connection = await this.connections.lockActive(
           manager,
           projectId,

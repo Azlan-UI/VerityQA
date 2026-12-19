@@ -45,9 +45,10 @@ import {
 import type { Paginated } from '../discovery/discovery.service';
 import { addJob } from '../jobs/add-job';
 import { TEST_RUN_QUEUE, type TestRunJob } from '../jobs/queues';
+import { ProjectWork } from '../projects/project-work';
 import { ProjectsService } from '../projects/projects.service';
 import { ListTestRunsQueryDto, StartTestRunDto } from './dto/test-run.dto';
-import { ACTIVE_STATUSES, closeRun } from './run-closing';
+import { ACTIVE, ACTIVE_STATUSES, closeRun } from './run-closing';
 import { RUN_LIMITS } from './run-limits';
 
 export type TestRunView = Omit<
@@ -86,7 +87,17 @@ export class TestRunsService {
     private readonly audit: AuditService,
     private readonly store: ArtifactStore,
     private readonly analysis: AnalysisRequests,
-  ) {}
+    work: ProjectWork,
+  ) {
+    work.register(async (manager, projectIds, actorId) => {
+      const runs = await manager.find(TestRun, {
+        where: { projectId: In(projectIds), status: ACTIVE },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const run of runs) await this.stop(manager, run, actorId);
+    });
+  }
 
   /** Queues the run and returns at once; the worker process does the rest. */
   async start(
@@ -163,19 +174,7 @@ export class TestRunsService {
       if (!ACTIVE_STATUSES.includes(run.status)) {
         throw new ConflictException('This test run has already ended');
       }
-      const previousStatus = run.status;
-      await closeRun(manager, run, {
-        status: TestRunStatus.CANCELLED,
-        skipReason: 'The run was cancelled',
-      });
-      await this.audit.record(manager, {
-        actorId: user.id,
-        projectId: run.projectId,
-        action: AuditAction.UPDATE,
-        entityType: 'TestRun',
-        entityId: run.id,
-        safeMetadata: { status: run.status, previousStatus },
-      });
+      await this.stop(manager, run, user.id);
       return run;
     });
   }
@@ -240,6 +239,22 @@ export class TestRunsService {
     return { ...saved, evidence };
   }
 
+  private async stop(manager: EntityManager, run: TestRun, actorId: string) {
+    const previousStatus = run.status;
+    await closeRun(manager, run, {
+      status: TestRunStatus.CANCELLED,
+      skipReason: 'The run was cancelled',
+    });
+    await this.audit.record(manager, {
+      actorId,
+      projectId: run.projectId,
+      action: AuditAction.UPDATE,
+      entityType: 'TestRun',
+      entityId: run.id,
+      safeMetadata: { status: run.status, previousStatus },
+    });
+  }
+
   private async createRun(
     projectId: string,
     dto: StartTestRunDto,
@@ -248,6 +263,7 @@ export class TestRunsService {
     const { connectionId, environmentId } = dto;
     try {
       return await this.dataSource.transaction(async (manager) => {
+        await this.projects.lockActive(manager, projectId);
         const connection = await this.connections.lockActive(
           manager,
           projectId,

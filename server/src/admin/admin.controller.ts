@@ -1,22 +1,68 @@
-﻿import { Controller, Get, Query } from '@nestjs/common';
-import { Roles } from '../auth/decorators/roles.decorator';
-import { UserRole } from '../database/entities/user-role.enum';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Query,
+} from '@nestjs/common';
 import { AuditService, PaginatedAuditLogs } from '../audit/audit.service';
 import { ListAuditLogsQueryDto } from '../audit/dto/list-audit-logs-query.dto';
+import type { AuthUser } from '../auth/auth.types';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from '../database/entities/user-role.enum';
+import { ListProjectsQueryDto } from '../projects/dto/list-projects-query.dto';
+import { AdminAccountsService } from './admin-accounts.service';
+import { AdminSystemService } from './admin-system.service';
+import { ListUsersQueryDto, UpdateUserStatusDto } from './dto/admin.dto';
 
 // JwtAuthGuard and RolesGuard are global (APP_GUARD); @Roles restricts access.
 @Controller('admin')
+@Roles(UserRole.ADMIN)
 export class AdminController {
-  constructor(private readonly auditService: AuditService) {}
+  constructor(
+    private readonly accounts: AdminAccountsService,
+    private readonly system: AdminSystemService,
+    private readonly auditService: AuditService,
+  ) {}
 
   @Get('ping')
-  @Roles(UserRole.ADMIN)
   ping(): { ok: true; scope: 'admin' } {
     return { ok: true, scope: 'admin' };
   }
 
+  @Get('summary')
+  summarize() {
+    return this.system.summarize();
+  }
+
+  @Get('system')
+  checkSystem() {
+    return this.system.check();
+  }
+
+  @Get('users')
+  findUsers(@Query() query: ListUsersQueryDto) {
+    return this.accounts.findUsers(query);
+  }
+
+  @Patch('users/:id/status')
+  setUserStatus(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() { status }: UpdateUserStatusDto,
+    @CurrentUser() admin: AuthUser,
+  ) {
+    return this.accounts.setUserStatus(id, status, admin);
+  }
+
+  @Get('projects')
+  findProjects(@Query() query: ListProjectsQueryDto) {
+    return this.accounts.findProjects(query);
+  }
+
   @Get('audit-logs')
-  @Roles(UserRole.ADMIN)
   listAuditLogs(
     @Query() query: ListAuditLogsQueryDto,
   ): Promise<PaginatedAuditLogs> {

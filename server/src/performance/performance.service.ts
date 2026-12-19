@@ -40,6 +40,7 @@ import {
 import type { Paginated } from '../discovery/discovery.service';
 import { addJob } from '../jobs/add-job';
 import { PERFORMANCE_QUEUE, type PerformanceJob } from '../jobs/queues';
+import { ProjectWork } from '../projects/project-work';
 import { ProjectsService } from '../projects/projects.service';
 import {
   ListPerformanceRunsQueryDto,
@@ -80,7 +81,23 @@ export class PerformanceService {
     private readonly guard: TargetGuardService,
     private readonly audit: AuditService,
     private readonly analysis: AnalysisRequests,
-  ) {}
+    work: ProjectWork,
+  ) {
+    work.register(async (manager, projectIds, actorId) => {
+      const runs = await manager.find(PerformanceRun, {
+        where: {
+          projectId: In(projectIds),
+          status: In([
+            PerformanceRunStatus.QUEUED,
+            PerformanceRunStatus.RUNNING,
+          ]),
+        },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const run of runs) await this.stop(manager, run, actorId);
+    });
+  }
 
   /** Queues the run and returns at once; the worker process does the rest. */
   async start(
@@ -162,24 +179,13 @@ export class PerformanceService {
         where: { id },
         lock: { mode: 'pessimistic_write' },
       });
-      const previousStatus = run.status;
       if (
-        previousStatus !== PerformanceRunStatus.QUEUED &&
-        previousStatus !== PerformanceRunStatus.RUNNING
+        run.status !== PerformanceRunStatus.QUEUED &&
+        run.status !== PerformanceRunStatus.RUNNING
       ) {
         throw new ConflictException('This performance run has already ended');
       }
-      run.status = PerformanceRunStatus.CANCELLED;
-      run.completedAt = new Date();
-      await manager.save(run);
-      await this.audit.record(manager, {
-        actorId: user.id,
-        projectId: run.projectId,
-        action: AuditAction.UPDATE,
-        entityType: 'PerformanceRun',
-        entityId: run.id,
-        safeMetadata: { status: run.status, previousStatus },
-      });
+      await this.stop(manager, run, user.id);
       return toView(run);
     });
   }
@@ -233,6 +239,25 @@ export class PerformanceService {
     return { status, resultsJson, aiAnalysisJson, evidence };
   }
 
+  private async stop(
+    manager: EntityManager,
+    run: PerformanceRun,
+    actorId: string,
+  ): Promise<void> {
+    const previousStatus = run.status;
+    run.status = PerformanceRunStatus.CANCELLED;
+    run.completedAt = new Date();
+    await manager.save(run);
+    await this.audit.record(manager, {
+      actorId,
+      projectId: run.projectId,
+      action: AuditAction.UPDATE,
+      entityType: 'PerformanceRun',
+      entityId: run.id,
+      safeMetadata: { status: run.status, previousStatus },
+    });
+  }
+
   private async createRun(
     projectId: string,
     dto: StartPerformanceRunDto,
@@ -241,6 +266,7 @@ export class PerformanceService {
     const { connectionId, environmentId } = dto;
     try {
       return await this.dataSource.transaction(async (manager) => {
+        await this.projects.lockActive(manager, projectId);
         await this.connections.lockActive(manager, projectId, connectionId);
         const environment = await this.connections.findRunnable(manager, dto);
         if (environment.verificationStatus !== VerificationStatus.VERIFIED) {

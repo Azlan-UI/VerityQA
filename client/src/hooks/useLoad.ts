@@ -1,10 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ApiError } from '../lib/apiClient'
 
 type Loaded<T> = { load: () => Promise<T>; data: T | null; error: string | null }
 
-/** Loads once for each `load`, which must come from useCallback. Late answers are dropped. */
-export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: string | null } {
+/**
+ * Loads once for each `load`, which must come from useCallback. Late answers are dropped.
+ * `reload` asks again and keeps the old data until the answer is there.
+ */
+export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: string | null; reload: () => void } {
+  const [version, setVersion] = useState(0)
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null)
 
   useEffect(() => {
@@ -21,7 +25,9 @@ export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: str
     return () => {
       current = false
     }
-  }, [load])
+  }, [load, version])
 
-  return loaded?.load === load ? loaded : { data: null, error: null }
+  const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const { data, error } = loaded?.load === load ? loaded : { data: null, error: null }
+  return { data, error, reload }
 }

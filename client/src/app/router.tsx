@@ -1,5 +1,10 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
+import { AdminLayout } from '../features/admin/AdminLayout'
+import { AdminOverviewPage } from '../features/admin/AdminOverviewPage'
+import { AdminProjectsPage } from '../features/admin/AdminProjectsPage'
+import { AdminUsersPage } from '../features/admin/AdminUsersPage'
+import { AuditLogPage } from '../features/admin/AuditLogPage'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { PerformanceRunPage } from '../features/performance/PerformanceRunPage'
 import { PerformanceRunsPage } from '../features/performance/PerformanceRunsPage'
@@ -45,6 +50,16 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/performance-runs', element: <PerformanceRunsPage /> },
           { path: 'projects/:id/performance-runs/:runId', element: <PerformanceRunPage /> },
           { path: 'projects/:id/report', element: <ReportPage /> },
+          {
+            path: 'admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <AdminOverviewPage /> },
+              { path: 'users', element: <AdminUsersPage /> },
+              { path: 'projects', element: <AdminProjectsPage /> },
+              { path: 'audit-log', element: <AuditLogPage /> },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

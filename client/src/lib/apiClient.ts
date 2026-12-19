@@ -1,5 +1,11 @@
 import type {
+  Account,
+  AdminProject,
+  AdminSummary,
   AiStatus,
+  AuditLog,
+  SystemStatus,
+  UserStatus,
   PlanningRun,
   StartedTestRun,
   StartTestRunPayload,
@@ -526,5 +532,43 @@ export const reportsApi = {
   },
   loadTestsCsv(projectId: string, environmentId: string) {
     return loadFile(`/projects/${projectId}/reports/tests.csv${inEnvironment(environmentId)}`)
+  },
+}
+
+/** Leaves empty values out. */
+function toQuery(params: Record<string, string | number>) {
+  const query = new URLSearchParams()
+  for (const [name, value] of Object.entries(params)) {
+    if (value) query.set(name, String(value))
+  }
+  return query
+}
+
+export const adminApi = {
+  summary() {
+    return request<AdminSummary>('/admin/summary')
+  },
+  system() {
+    return request<SystemStatus>('/admin/system')
+  },
+  users(params: { search: string; role: string; status: string; page: number; limit: number }) {
+    return request<Paginated<Account>>(`/admin/users?${toQuery(params)}`)
+  },
+  setUserStatus(id: string, status: UserStatus) {
+    return request<Account>(`/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
+  },
+  projects(params: { search: string; status: string; page: number; limit: number }) {
+    return request<Paginated<AdminProject>>(`/admin/projects?${toQuery(params)}`)
+  },
+  auditLogs(params: {
+    actorId: string
+    action: string
+    entityType: string
+    from: string
+    to: string
+    page: number
+    limit: number
+  }) {
+    return request<Paginated<AuditLog>>(`/admin/audit-logs?${toQuery(params)}`)
   },
 }

@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–7: authentication, users, projects, connections, API imports, discovery, requirements, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
+**Status:** Phases 1–11: all endpoints below are implemented. Later modules are listed under "Not implemented".
 
 ## Base URL
 
@@ -511,6 +511,54 @@ Stops k6 within about a second. `409` if the run has ended.
 ### `POST /api/performance-runs/:id/analysis`
 Asks the local AI model about a `PASSED` or `FAILED` run. Works like the analysis of a test result.
 
+## Reports
+
+Reports count stored results and change nothing. Other users' projects and runs give `404`; `environmentId` is optional and defaults to the environment that was tested last.
+
+### `GET /api/projects/:projectId/reports/summary?environmentId=`
+The current state of the project in one environment.
+
+- `environments`: those with runs, the last tested first. `environment`: the chosen one, or `null` before the first run.
+- `tests`: `{ approved, passed, failed, blocked, inconclusive, notRun }`. Each approved test counts once, by its newest result that was not skipped. Results from before the latest approval do not count, because the test may have been changed. `approved` is the sum of the others.
+- `modules`: the same counts per module.
+- `problems`: the tests whose newest result is not a pass, with `errorSummary` and `testRunId`.
+- `endpoints`: for every endpoint with results: `method`, `path`, `passed`, `failed`, `unclear` (blocked or inconclusive) and `performance` from its newest measurement in the last 20 performance runs. An API test counts for its target endpoint, or else for the endpoint of its last request. `totalEndpoints` is the size of the inventory.
+- `performance`: the newest performance run that passed or failed, or `null`.
+
+`404` if the environment has no runs in this project.
+
+### `GET /api/projects/:projectId/reports/history?environmentId=&limit=20`
+The newest ended runs of each kind (`limit` at most 50): `testRuns` with their counts, `performanceRuns` that passed or failed with `totals` and `bestStep`, and `frequentFailures`: up to 10 tests that failed in those runs, with the number of runs that gave a verdict.
+
+### `GET /api/projects/:projectId/reports/test-run-comparison?from=&to=`
+`{ from, to, tests }`. Each test has `title`, `module`, `from`, `to`, both durations, `edited` (the test itself was changed between the runs) and `change`:
+
+| Change | Meaning |
+| --- | --- |
+| `BROKEN` | Passed before, fails now. |
+| `FIXED` | Failed before, passes now. |
+| `UNCLEAR` | The result differs, but one of the two was blocked, skipped or inconclusive. |
+| `ADDED`, `REMOVED` | Only in the second or first run. |
+| `SAME` | The same result. |
+
+`400` if a run has not ended.
+
+### `GET /api/projects/:projectId/reports/performance-comparison?from=&to=`
+`{ from, to, sameLoad, endpoints }` with `p95Ms` and `errorPercent` per endpoint for both runs. Times are only comparable when `sameLoad` is `true`. `400` unless both runs passed or failed.
+
+### CSV files
+
+| Route | Rows |
+| --- | --- |
+| `GET /api/projects/:projectId/reports/tests.csv?environmentId=` | Every approved test with its newest result. |
+| `GET /api/test-runs/:id/results.csv` | The results of one run. |
+| `GET /api/performance-runs/:id/results.csv` | Totals, steps and endpoints of one run. |
+
+Text that a spreadsheet would run as a formula gets a `'` in front. PDF files come from the browser's print dialog on the report pages.
+
+### `GET /api/reports/overview`
+For the dashboard: the user's 6 most recently tested active projects with their test counts over all environments, and the 8 newest runs.
+
 ## Health
 
 ### `GET /api/health/db` (public)
@@ -518,4 +566,4 @@ DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "s
 
 ## Not implemented
 
-Reports and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+The admin audit review UI is not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

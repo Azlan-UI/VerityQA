@@ -716,6 +716,9 @@ The API list below is a proposed design. It exceeds the assignment minimum of ei
 | Performance | `GET /api/performance-runs/:id/results` | Get aggregated and per-endpoint metrics, thresholds and bottleneck findings. **[Owner decision 2026-12-18]** |
 | Reports | `GET /api/projects/:id/reports/summary` | Return project testing and performance metrics. |
 | Reports | `GET /api/projects/:id/reports/history` | Return historical run comparisons. **[Owner decision 2026-12-18]** |
+| Reports | `GET /api/projects/:id/reports/tests.csv` | Download the newest result of every approved test. **[Owner decision 2026-12-19]** |
+| Reports | `GET /api/test-runs/:id/results.csv` | Download the results of one test run. **[Owner decision 2026-12-19]** |
+| Reports | `GET /api/performance-runs/:id/results.csv` | Download the results of one performance run. **[Owner decision 2026-12-19]** |
 | Audit | `GET /api/admin/audit-logs` | Admin-only audit trail review. |
 
 ---
@@ -1059,7 +1062,7 @@ The source document does not fully specify the items below. They are recorded in
 | 16 | AI prompt templates, JSON-schema version, evidence-bundle size limits and model-output caps are unspecified. **Resolved 2026-12-19:** one request per approved module with an 8K context, at most 10 cases per run and 10 minutes in total. Evidence is limited to 9,000 characters of names and types, without example values, secrets or email addresses. Each run records the model and prompt version. | AI planning design and validation. | AI planning module |
 | 17 | ADMIN moderation behavior ("moderate or disable abusive projects") and user-account management actions are not detailed. | Admin module scope. | Admin module |
 | 18 | Isolation mechanism for browser/API worker jobs (separate process, container, resource limits) is required conceptually but not specified technically. **Resolved for discovery 2026-12-19:** the crawler runs in a worker process separate from the API, one crawl at a time. Execution may need more. **Resolved for execution 2026-12-19:** the same worker process, with a fresh browser profile and network proxy per test. | Execution architecture and deployment. | Execution module |
-| 19 | Report export formats are deferred ("HTML/CSV/PDF can be later phases"); MVP export behavior is unspecified. | Reports module. | Reports module |
+| 19 | Report export formats are deferred ("HTML/CSV/PDF can be later phases"); MVP export behavior is unspecified. **Resolved 2026-12-19:** CSV downloads, and pages that the browser prints or saves as PDF. No PDF software is added. | Reports module. | Reports module |
 | 20 | Accessibility: **partly resolved 2026-12-18** — axe-core is in the stack and Accessibility is a selectable test category. Whether an accessibility test is required in the first demo is still unclear. | Quality scope and dependencies. | Execution/Delivery |
 | 21 | Password policy, email verification, account lockout and rate limiting are not specified. | Auth security and tests. | Authentication module |
 | 22 | Test-account credential injection into Playwright/Newman (storage state format, secret handling at runtime) is not specified in detail. **Resolved 2026-12-19:** decrypted in worker memory during the run and inserted where a test uses `{{account.…}}`. It is removed from logs, traces and results. | Execution security. | Execution module |

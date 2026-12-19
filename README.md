@@ -28,10 +28,12 @@ quality-assurance platform. Implemented so far (Phases 0–6):
 - **Performance tests:** k6 simulates up to 50 users on chosen API endpoints and
   shows which load still met the pass mark and what slowed down first. Only
   targets whose ownership was proven can be tested.
+- **Reports:** the current state of every approved test, API endpoint health,
+  run history, comparison of two runs, CSV files and pages that print to PDF.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-Reports are not implemented yet. They follow the phases in
+The administration screens are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Stack

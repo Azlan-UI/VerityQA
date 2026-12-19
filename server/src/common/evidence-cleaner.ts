@@ -1,4 +1,4 @@
-import { SENSITIVE_KEY_PATTERN } from '../../common/sensitive-keys';
+import { SENSITIVE_KEY_PATTERN } from './sensitive-keys';
 
 const MAX_DEPTH = 16;
 const MAX_TEXT = 2000;
@@ -39,6 +39,23 @@ export function cleanText(value: unknown, max: number): string | undefined {
     .replace(/\p{Surrogate}/gu, '\uFFFD')
     .trim();
   return text || undefined;
+}
+
+/** Like cleanText, but hides text that looks like a secret. */
+export const cleanEvidence = (value: unknown, max: number) => {
+  const text = cleanText(value, max);
+  return text && SECRET_VALUE.test(text) ? REDACTED : text;
+};
+
+/** Hides the values of secret-looking query parameters. */
+export function redactUrl(url: URL): string {
+  const copy = new URL(url);
+  for (const [name, value] of [...copy.searchParams]) {
+    if (isSecretName(name) || SECRET_VALUE.test(value)) {
+      copy.searchParams.set(name, 'redacted');
+    }
+  }
+  return copy.href;
 }
 
 /**

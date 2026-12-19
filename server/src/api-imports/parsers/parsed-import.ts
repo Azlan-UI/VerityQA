@@ -4,13 +4,10 @@ import type {
   ApiParameter,
   ApiResponseExample,
 } from '../../database/entities/api-endpoint.entity';
-import {
-  ApiEndpointSource,
-  HttpMethod,
-} from '../../database/entities/api-endpoint.enums';
-import { cleanText } from './evidence-cleaner';
+import { ApiEndpointSource } from '../../database/entities/api-endpoint.enums';
+import { endpointKey } from '../../common/endpoint-path';
+import { cleanText } from '../../common/evidence-cleaner';
 
-const MAX_PATH = 1024;
 const MAX_RESPONSES = 20;
 
 /** The developer can fix this problem with the file; shown to them as is. */
@@ -45,45 +42,6 @@ export interface ParsedImport {
 export interface ImportTarget {
   allowedHosts: string[];
   baseUrls: string[];
-}
-
-export const toHttpMethod = (method: string): HttpMethod | undefined =>
-  Object.values(HttpMethod).find(
-    (value) => String(value) === method.toUpperCase(),
-  );
-
-/** Matches the unique index: /users/{id} and /users/{userId} are the same. */
-export const endpointKey = (endpoint: { method: string; path: string }) =>
-  `${endpoint.method} ${endpoint.path.replace(/\{[^{}]*\}/g, '{}')}`;
-
-/** Returns null when the path cannot be stored. */
-export function normalizePath(path: string): string | null {
-  const text = `/${path}`
-    .replace(/[?#].*$/s, '')
-    .replace(/\/{2,}/g, '/')
-    .replaceAll('\0', '')
-    .replace(/\p{Surrogate}/gu, '\uFFFD');
-  return text.length > MAX_PATH ? null : text;
-}
-
-/**
- * Makes a full path relative to the environment it belongs to, because an
- * environment's base URL can already include a prefix such as /v1.
- * Without a host, any environment's prefix can match.
- */
-export function relativeToBase(
-  path: string,
-  host: string | null,
-  baseUrls: string[],
-): string {
-  for (const base of baseUrls) {
-    const url = new URL(base);
-    const prefix = url.pathname.replace(/\/+$/, '');
-    if (!prefix || (host !== null && url.host !== host)) continue;
-    if (path === prefix) return '/';
-    if (path.startsWith(`${prefix}/`)) return path.slice(prefix.length);
-  }
-  return path;
 }
 
 export const summarize = (...values: unknown[]): string | null => {
@@ -150,7 +108,8 @@ const overlay = <T extends object>(older: T | undefined, newer: T): T =>
  *
  * The same kind of file replaces them. Otherwise the two are combined, the new
  * file winning, and the endpoint stays marked as OpenAPI. That keeps its
- * schemas safe however many times a collection is imported.
+ * schemas safe however many times a collection is imported. An endpoint that
+ * was only observed takes the source of the first file that describes it.
  */
 export function updateEndpoint(
   current: ParsedEndpoint,
@@ -206,7 +165,10 @@ export function updateEndpoint(
     requestSchemaJson: keepOlder ? older : mergeBodies(newer, older),
     responseExamplesJson: responses.slice(0, MAX_RESPONSES),
     hasScripts,
-    source: ApiEndpointSource.OPENAPI,
+    source:
+      current.source === ApiEndpointSource.OBSERVED
+        ? incoming.source
+        : ApiEndpointSource.OPENAPI,
   };
 }
 

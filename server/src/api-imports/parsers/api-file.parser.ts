@@ -1,5 +1,5 @@
 import { parse as parseYaml } from 'yaml';
-import { isObject, type Json } from './evidence-cleaner';
+import { isObject, type Json } from '../../common/evidence-cleaner';
 import { parseOpenApi } from './openapi.parser';
 import {
   ImportFileError,

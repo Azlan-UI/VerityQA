@@ -12,6 +12,8 @@ import { AuditModule } from './audit/audit.module';
 import { ProjectsModule } from './projects/projects.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { ApiImportsModule } from './api-imports/api-imports.module';
+import { DiscoveryModule } from './discovery/discovery.module';
+import { JobsModule } from './jobs/jobs.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -22,6 +24,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
       envFilePath: ['.env', '../.env'],
     }),
     DatabaseModule,
+    JobsModule.forRoot(),
     HealthModule,
     AuditModule,
     AuthModule,
@@ -30,6 +33,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     ProjectsModule,
     ConnectionsModule,
     ApiImportsModule,
+    DiscoveryModule,
   ],
   controllers: [AppController],
   providers: [

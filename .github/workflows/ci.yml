@@ -26,6 +26,15 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       NODE_ENV: test
       DATABASE_HOST: localhost
@@ -79,6 +88,10 @@ jobs:
       - name: Run migrations
         if: steps.present.outputs.yes == 'true'
         run: npm run migration:run
+
+      - name: Install the crawler's browser
+        if: steps.present.outputs.yes == 'true'
+        run: npx playwright install --with-deps --only-shell chromium
 
       - name: E2E tests
         if: steps.present.outputs.yes == 'true'

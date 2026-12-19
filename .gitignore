@@ -47,6 +47,7 @@ yarn-error.log*
 pids/
 *.pid
 artifacts/
+!server/src/artifacts/
 uploads/
 tmp/
 temp/

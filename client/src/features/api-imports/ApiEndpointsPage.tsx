@@ -74,7 +74,7 @@ export function ApiEndpointsPage() {
       <PageHeader
         eyebrow={projectName || 'Project'}
         title="API endpoints"
-        description="API operations imported from Postman collections and OpenAPI files."
+        description="API operations imported from files or observed during website discovery."
         actions={
           <div className="row-actions">
             <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>

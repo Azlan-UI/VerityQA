@@ -511,6 +511,7 @@ code {
 .detail-list dd { margin:0; font-size:14px; word-break:break-word; }
 @media (max-width:860px) { .header-actions { width:100%; justify-content:space-between; } .user-menu__meta { display:none; } .table-actions-col { width:auto; } }
 .stack { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+.stack > p, .stack > .card-heading { margin:0; }
 .card-footer { margin-top:16px; }
 .checkbox { display:flex; align-items:flex-start; gap:10px; font-size:14px; color:#cbd5e1; }
 .modal { margin:auto; color:var(--text); background:var(--surface); }

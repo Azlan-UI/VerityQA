@@ -139,6 +139,76 @@ export interface ApiImportResult {
   skipped: { name: string; reason: string }[]
 }
 
+export type DiscoveryRunStatus = 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+export type DiscoveredPageStatus = 'ACCESSIBLE' | 'PROTECTED' | 'REDIRECTED' | 'INACCESSIBLE'
+
+export interface DiscoveryRun {
+  id: string
+  projectId: string
+  connectionId: string
+  baseUrl: string
+  status: DiscoveryRunStatus
+  limitsJson: { maxPages: number; maxDepth: number }
+  summaryJson: {
+    endpointsAdded: number
+    endpointsSeen: number
+    stoppedBy: 'PAGES' | 'TIME' | 'DATA' | null
+    blockedHosts: string[]
+    skippedLinks: string[]
+  } | null
+  errorSummary: string | null
+  startedAt: string | null
+  completedAt: string | null
+  createdAt: string
+}
+
+export interface StartDiscoveryPayload {
+  connectionId: string
+  environmentId: string
+  startPaths: string[]
+  maxPages: number
+  maxDepth: number
+}
+
+export interface DiscoveredPage {
+  id: string
+  projectId: string
+  url: string
+  path: string
+  title: string | null
+  status: DiscoveredPageStatus
+  httpStatus: number | null
+  detail: string | null
+  depth: number
+  pageType: string | null
+  moduleCandidate: string | null
+}
+
+export interface PageField {
+  label: string | null
+  name: string | null
+  type: string
+  required: boolean
+}
+
+export interface DiscoveredPageDetails extends DiscoveredPage {
+  elementsJson: {
+    headings: { level: number; text: string }[]
+    links: { text: string; url: string; external: boolean }[]
+    buttons: string[]
+    forms: { name: string | null; method: string; action: string | null; fields: PageField[]; buttons: string[] }[]
+    fields: PageField[]
+    landmarks: { role: string; name: string | null }[]
+  } | null
+}
+
+export interface Paginated<T> {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+}
+
 export interface ApiMessage {
   message: string | string[]
   error?: string

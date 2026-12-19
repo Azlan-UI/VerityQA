@@ -11,6 +11,7 @@ import { AdminModule } from './admin/admin.module';
 import { AuditModule } from './audit/audit.module';
 import { ProjectsModule } from './projects/projects.module';
 import { ConnectionsModule } from './connections/connections.module';
+import { ApiImportsModule } from './api-imports/api-imports.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
 
@@ -28,6 +29,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     AdminModule,
     ProjectsModule,
     ConnectionsModule,
+    ApiImportsModule,
   ],
   controllers: [AppController],
   providers: [

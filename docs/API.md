@@ -177,7 +177,7 @@ Importing only reads the file. It never calls an endpoint, fetches an external `
 `skipped` lists at most 50 operations. `400` if the file is damaged, unsupported or has nothing to import; `404` unknown connection; `409` archived connection; `413` file too large. A rejected file changes nothing.
 
 Rules:
-- **Repeat imports** match endpoints by connection, method and path, ignoring path-parameter names. A match is updated and keeps its ID. The same kind of file replaces the details; the other kind adds to them, so a collection doesn't erase OpenAPI schemas. Endpoints missing from the new file are kept.
+- **Repeat imports** match endpoints by connection, method and path, ignoring path-parameter names. A match is updated and keeps its ID. The same kind of file replaces the details. When the kinds differ, the details are combined, the newest file wins, and the endpoint's `source` is `OPENAPI`, so importing a collection never erases OpenAPI schemas. Re-importing the OpenAPI file drops examples that came from Postman. Endpoints missing from the new file are kept.
 - **Paths** include the OpenAPI server path or the Postman URL path, minus the base path of a matching environment. `https://api.example.com/v1/users` becomes `/users` when an environment's base URL is `https://api.example.com/v1`.
 - **Hosts:** Postman requests to a host outside the connection's allowed hosts are skipped. Local hosts and variables such as `{{baseUrl}}` are accepted, because only the path is used.
 - **Methods:** GET, POST, PUT, PATCH and DELETE. Others are skipped.

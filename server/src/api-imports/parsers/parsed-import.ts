@@ -94,11 +94,11 @@ export const summarize = (...values: unknown[]): string | null => {
   return null;
 };
 
-/** Combines two descriptions of one endpoint; the first one wins. */
-export function mergeEndpoints<T extends ParsedEndpoint>(
-  first: T,
+/** Combines two requests for one endpoint in a file; the first one wins. */
+function mergeEndpoints(
+  first: ParsedEndpoint,
   second: ParsedEndpoint,
-): T {
+): ParsedEndpoint {
   const parameters = new Map<string, ApiParameter>();
   for (const item of [...second.parametersJson, ...first.parametersJson]) {
     parameters.set(`${item.in}:${item.name.toLowerCase()}`, item);
@@ -129,8 +129,85 @@ function mergeBodies(
   second: ApiBody | null,
 ): ApiBody | null {
   if (!first || !second) return first ?? second;
-  if (first.contentType !== second.contentType) return first;
-  return { ...second, ...first };
+  if (mediaType(first) !== mediaType(second)) return first;
+  return overlay(second, first);
+}
+
+const mediaType = (body: { contentType?: string | null }) =>
+  body.contentType?.split(';')[0].trim().toLowerCase();
+
+/** Copies the values that newer defines over older. */
+const overlay = <T extends object>(older: T | undefined, newer: T): T =>
+  ({
+    ...older,
+    ...Object.fromEntries(
+      Object.entries(newer).filter(([, value]) => value != null),
+    ),
+  }) as T;
+
+/**
+ * The details to store when a file describes an endpoint that already exists.
+ *
+ * The same kind of file replaces them. Otherwise the two are combined, the new
+ * file winning, and the endpoint stays marked as OpenAPI. That keeps its
+ * schemas safe however many times a collection is imported.
+ */
+export function updateEndpoint(
+  current: ParsedEndpoint,
+  incoming: ParsedEndpoint,
+): ParsedEndpoint {
+  // An OpenAPI file says nothing about scripts, so it cannot clear the flag.
+  const hasScripts =
+    incoming.source === ApiEndpointSource.OPENAPI
+      ? current.hasScripts
+      : incoming.hasScripts;
+  if (current.source === incoming.source) return { ...incoming, hasScripts };
+
+  const parameterKey = (item: ApiParameter) =>
+    `${item.in}:${item.name.toLowerCase()}`;
+  const parameters = new Map(
+    current.parametersJson.map((item) => [parameterKey(item), item]),
+  );
+  for (const item of incoming.parametersJson) {
+    const key = parameterKey(item);
+    parameters.set(key, overlay(parameters.get(key), item));
+  }
+
+  const statuses = new Set(
+    incoming.responseExamplesJson.map(({ status }) => status),
+  );
+  const responses = [
+    ...incoming.responseExamplesJson.map((item) =>
+      overlay(
+        current.responseExamplesJson.find(
+          ({ status }) => status === item.status,
+        ),
+        item,
+      ),
+    ),
+    ...current.responseExamplesJson.filter(
+      ({ status }) => !statuses.has(status),
+    ),
+  ];
+
+  const [older, newer] = [
+    current.requestSchemaJson,
+    incoming.requestSchemaJson,
+  ];
+  // Different content types cannot be combined; keep the one with a schema.
+  const keepOlder =
+    older && newer && mediaType(older) !== mediaType(newer) && older.schema;
+
+  return {
+    ...incoming,
+    summary: incoming.summary ?? current.summary,
+    authType: incoming.authType ?? current.authType,
+    parametersJson: [...parameters.values()],
+    requestSchemaJson: keepOlder ? older : mergeBodies(newer, older),
+    responseExamplesJson: responses.slice(0, MAX_RESPONSES),
+    hasScripts,
+    source: ApiEndpointSource.OPENAPI,
+  };
 }
 
 /** Collects endpoints, combining repeats of the same method and path. */

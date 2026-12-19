@@ -1,6 +1,8 @@
 import { createBrowserRouter } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
+import { PerformanceRunPage } from '../features/performance/PerformanceRunPage'
+import { PerformanceRunsPage } from '../features/performance/PerformanceRunsPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
 import { ConnectionsPage } from '../features/connections/ConnectionsPage'
@@ -39,6 +41,8 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/test-cases/:testCaseId', element: <TestCasePage /> },
           { path: 'projects/:id/test-runs', element: <TestRunsPage /> },
           { path: 'projects/:id/test-runs/:runId', element: <TestRunPage /> },
+          { path: 'projects/:id/performance-runs', element: <PerformanceRunsPage /> },
+          { path: 'projects/:id/performance-runs/:runId', element: <PerformanceRunPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

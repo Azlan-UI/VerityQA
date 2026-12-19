@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ApiError, testRunsApi } from '../../lib/apiClient'
+import { saveFile } from '../../lib/saveFile'
 import type { Evidence } from '../../types/api'
 
 const LABELS = { SCREENSHOT: 'Screenshot', LOG: 'Log', TRACE: 'Trace' } as const
@@ -32,11 +33,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
       } else if (kind === 'SCREENSHOT') {
         setOpened({ kind, url: URL.createObjectURL(file) })
       } else {
-        const link = document.createElement('a')
-        link.href = URL.createObjectURL(file)
-        link.download = 'trace.zip'
-        link.click()
-        setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+        saveFile(file, 'trace.zip')
       }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load the file.')

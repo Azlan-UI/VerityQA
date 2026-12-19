@@ -255,7 +255,7 @@ Create, list, search, filter, view, update and delete projects. Store project ow
 
 ### 5.3 Application connections and environments
 
-Register a connected application (website and/or API) and its environments: development, staging and testing, each with its own base URL and configuration. Production is disabled by default. Store authorized domains (allowed host scope), linked API definitions and non-secret environment-specific configuration. Credentials for test accounts must be encrypted or supplied through a secure local environment; do not save plaintext passwords. **[Owner decision 2026-12-18]** adds `Environment` as its own entity (§11); its exact relationship to `ApplicationConnection` is open (§20 item 29).
+Register a connected application (website and/or API) and its environments: development, staging and testing, each with its own base URL and configuration. Production is disabled by default. Store authorized domains (allowed host scope), linked API definitions and non-secret environment-specific configuration. Credentials for test accounts must be encrypted or supplied through a secure local environment; do not save plaintext passwords. **[Owner decision 2026-12-18]** adds `Environment` as its own entity (§11). **[Owner decision 2026-12-19]** A connection has many environments, and test-account credentials are encrypted with AES-256-GCM (§20 items 3 and 29).
 
 ### 5.4 Website discovery engine
 
@@ -639,8 +639,8 @@ The schema below is a logical starting point. The final ERD and TypeORM entities
 | --- | --- | --- |
 | `User` | `id`, `name`, `email` (unique), `passwordHash`, `role`, `status`, `createdAt`, `updatedAt` | Owns projects; creates audit events; role is `ADMIN` or `DEVELOPER`. |
 | `Project` | `id`, `name`, `description`, `ownerId`, `status`, `createdAt`, `updatedAt` | Belongs to `User`; parent for connections, pages, API operations, requirements, cases and runs. |
-| `ApplicationConnection` | `id`, `projectId`, `kind`, `baseUrl`, `allowedHosts`, `status` | A connected website or API application. |
-| `Environment` **[Owner decision 2026-12-18]** | `id`, `projectId`, `connectionId` (see §20 item 29), `name`/`type` (development/staging/testing; production disabled by default), `baseUrl`, `configJson` (non-secret), `verificationStatus`, `status` | Environment-specific target and configuration. Runs and performance tests target an environment. |
+| `ApplicationConnection` | `id`, `projectId`, `name`, `kind`, `allowedHosts`, `status`, `authorizationConfirmedAt` | A connected website or API application. Base URLs live on its environments. **[Owner decision 2026-12-19]** |
+| `Environment` **[Owner decision 2026-12-18]** | `id`, `projectId`, `connectionId`, `name`/`type` (development/staging/testing; production disabled by default), `baseUrl`, `configJson` (non-secret), `verificationStatus`, `verifiedAt`, `credentialsEncrypted`, `status` | Environment-specific target and configuration. Runs and performance tests target an environment. |
 | `DiscoveryRun` **[Owner decision 2026-12-18]** | `id`, `projectId`, `environmentId`/`connectionId`, `status`, `limitsJson`, `startedAt`, `completedAt`, `errorSummary`, `createdById` | One website/API discovery session; parent of the pages and observed endpoints it found. |
 | `DiscoveredPage` | `id`, `projectId`, `connectionId`, `discoveryRunId`, `url`, `path`, `title`, `pageType`, `elementsJson`, `discoveredAt` | Represents a discovered route/page and its extracted UI metadata. |
 | `ApiEndpoint` | `id`, `projectId`, `connectionId`, `method`, `path`, `summary`, `authType`, `requestSchemaJson`, `responseExamplesJson`, `source` (postman/openapi/observed) | Normalized endpoint record from Postman/OpenAPI import or discovery observation. |
@@ -654,7 +654,7 @@ The schema below is a logical starting point. The final ERD and TypeORM entities
 ### 11.1 Core relationships
 
 - `User` 1-to-many `Project` (owner relationship).
-- `Project` 1-to-many `Environment`; `Project` 1-to-many `DiscoveryRun`; `DiscoveryRun` 1-to-many `DiscoveredPage` (and observed `ApiEndpoint` candidates). **[Owner decision 2026-12-18]**
+- `ApplicationConnection` 1-to-many `Environment`; `Project` 1-to-many `DiscoveryRun`; `DiscoveryRun` 1-to-many `DiscoveredPage` (and observed `ApiEndpoint` candidates). **[Owner decision 2026-12-18]**
 - `TestRun` many-to-one `Environment`; `TestResult` 1-to-many `EvidenceArtifact`. **[Owner decision 2026-12-18]**
 - Performance metrics storage (per-run aggregate plus per-endpoint time series) is open (§20 item 28).
 - `Project` 1-to-many `ApplicationConnection`, `DiscoveredPage`, `ApiEndpoint`, `Requirement`, `TestCase` and `TestRun`.
@@ -692,6 +692,9 @@ The API list below is a proposed design. It exceeds the assignment minimum of ei
 | Projects | `DELETE /api/projects/:id` | Delete/archive project. |
 | Connections | `POST /api/projects/:id/connections` | Register website/API target. |
 | Connections | `GET /api/projects/:id/connections` | List connections and environments. **[Owner decision 2026-12-18]** |
+| Connections | `GET`, `PATCH`, `DELETE /api/projects/:id/connections/:connectionId` | View, edit or archive a connection. |
+| Connections | `POST .../connections/:connectionId/environments`; `PATCH`, `DELETE .../environments/:environmentId` | Manage environments. |
+| Connections | `PUT`, `DELETE .../environments/:environmentId/credentials` | Store or remove the encrypted test account. |
 | Discovery | `POST /api/projects/:id/discovery-runs` | Queue website discovery. |
 | Discovery | `GET /api/projects/:id/discovery-runs` | List discovery runs and their status. **[Owner decision 2026-12-18]** |
 | Discovery | `GET /api/projects/:id/discovered-pages` | List discovered pages. |
@@ -865,7 +868,7 @@ Inside each NestJS feature folder, use a consistent pattern such as `feature.mod
 
 High-volume traffic is not ordinary browsing. Without controls, a load-testing feature could be abused to flood websites the user does not own. Therefore:
 
-- Performance runs target only environments whose ownership has been **verified**, not just confirmed by a checkbox. The verification method (for example a DNS TXT record or a token file served by the target) is open (§20 item 26).
+- Performance runs target only environments whose ownership has been **verified**, not just confirmed by a checkbox. The owner proves control by serving a token file on the target (§20 item 26). **[Owner decision 2026-12-19]**
 - Server-enforced caps apply to virtual users, request rate, duration and concurrent performance runs per user and platform-wide. Requests that exceed them are rejected before queueing (§20 item 27).
 - Production environments are disabled by default and are never targeted silently. Enabling one requires an explicit, audited action.
 - SSRF rules (§15.1) apply to every performance target and every request in the interaction sequence. Only hosts inside the verified scope may be called.
@@ -1038,7 +1041,7 @@ The source document does not fully specify the items below. They are recorded in
 | --- | --- | --- | --- |
 | 1 | Node.js version, npm vs pnpm/yarn, React build tool (Vite/CRA) and exact NestJS/React/TypeORM versions are not specified. | Tooling, lockfiles and CI configuration. | Foundation scaffold |
 | 2 | JWT logout/revocation strategy is unspecified ("invalidate/revoke session where supported"); refresh tokens are not mentioned. | Auth API behavior and test expectations. | Authentication module |
-| 3 | Encryption method/key management for stored test-account credentials is unspecified; alternative is environment/local-agent secrets. | Security design and `.env.example` fields. | Connections module |
+| 3 | Encryption method/key management for stored test-account credentials is unspecified; alternative is environment/local-agent secrets. **Resolved 2026-12-19:** encrypt in PostgreSQL with AES-256-GCM, using `CREDENTIALS_ENCRYPTION_KEY` from the environment. The API never returns stored credentials. | Security design and `.env.example` fields. | Connections module |
 | 4 | Final ID strategy: UUID is preferred but "consistent integer strategy" is allowed. | Entities, migrations and API contracts. | Database foundation |
 | 5 | Artifact storage path, retention policy, size limits and how evidence is served/authorized are unspecified. | Execution and reports modules. | Execution module |
 | 6 | Which workflow(s) must produce audit records for the demo: "project management or test-case approval" is an example, not a final choice. | Audit module and Postman tests. | Audit/Project module |
@@ -1059,12 +1062,12 @@ The source document does not fully specify the items below. They are recorded in
 | 21 | Password policy, email verification, account lockout and rate limiting are not specified. | Auth security and tests. | Authentication module |
 | 22 | Test-account credential injection into Playwright/Newman (storage state format, secret handling at runtime) is not specified in detail. | Execution security. | Execution module |
 | 23 | API pagination/filtering/sorting conventions are not specified. | List endpoints and frontend tables. | API foundation |
-| 24 | `ApplicationConnection` uniqueness per project/environment and allowed-hosts serialization are not specified. | Database constraints. | Connections module |
+| 24 | `ApplicationConnection` uniqueness per project/environment and allowed-hosts serialization are not specified. **Resolved 2026-12-19:** connection names are unique per project (ignoring case); base URLs are unique per connection; allowed hosts are exact hostnames in a `text[]` column. | Database constraints. | Connections module |
 | 25 | The 21-step workflow and the illustrative dialogue are examples of intended behavior; exact UI copy, HTTP statuses beyond those listed in §16.1, and selector strategy remain to be defined. | API/UI contracts and test assertions. | Before each module |
-| 26 | **(2026-12-18)** How target ownership is verified before performance runs (DNS TXT record, served token file, or another method), and whether the same verification also gates discovery and functional runs. | Abuse prevention; connections/environments design. | Connections module (schema), Performance module |
+| 26 | **(2026-12-18)** How target ownership is verified before performance runs (DNS TXT record, served token file, or another method), and whether the same verification also gates discovery and functional runs. **Resolved 2026-12-19:** the owner serves a token file on the target. Verification is required before performance runs only; discovery and functional runs rely on the SSRF rules and allowed hosts. The check itself is built in Phase 10. | Abuse prevention; connections/environments design. | Connections module (schema), Performance module |
 | 27 | **(2026-12-18)** Numeric caps for performance runs: maximum virtual users, request rate, duration (including soak), concurrent runs per user and platform-wide, and default thresholds. | Safety, worker sizing, UI validation. | Performance module |
 | 28 | **(2026-12-18)** Performance data model: a separate `PerformanceRun` entity (implied by `/api/performance-runs`) or `TestRun` with `kind = PERFORMANCE`; how aggregate and per-endpoint time-series metrics are stored (JSONB on the run, a metrics table, or k6 JSON as an `EvidenceArtifact`). | Entities, migrations, reports. | Performance module (schema before Execution if `TestRun` is shared) |
-| 29 | **(2026-12-18)** `Environment` vs `ApplicationConnection`: whether an environment belongs to a connection (connection 1-to-many environments) or to the project and references connections; and whether `environment` stays a column on the connection. | Schema, API contracts, run targeting. | Connections module |
+| 29 | **(2026-12-18)** `Environment` vs `ApplicationConnection`: whether an environment belongs to a connection (connection 1-to-many environments) or to the project and references connections; and whether `environment` stays a column on the connection. **Resolved 2026-12-19:** a connection has many environments. The base URL lives on the environment; the connection has no base URL or environment column. | Schema, API contracts, run targeting. | Connections module |
 | 30 | **(2026-12-18)** Scope of network-request capture during discovery: which requests are kept (same-origin only?), how they merge with imported endpoints, de-duplication/normalization of path parameters, and redaction rules. | Discovery and API inventory design. | Discovery module |
 | 31 | **(2026-12-18)** Real-visitor analytics: which provider(s) (for example self-hosted Plausible or Matomo) and how credentials are stored. Deferred to a later phase. | Later enhancement. | Later phase |
 | 32 | **(2026-12-18)** Infrastructure metrics source (CPU, memory, database, network, queue saturation) for the tested application; requires a user-supplied monitoring integration. Deferred. | Later enhancement. | Later phase |

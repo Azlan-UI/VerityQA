@@ -3,6 +3,7 @@ import { EntityManager, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuditLog } from '../database/entities/audit-log.entity';
 import { AuditAction } from '../database/entities/audit-action.enum';
+import { SENSITIVE_KEY_PATTERN } from '../common/sensitive-keys';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto';
 
 export interface AuditWrite {
@@ -20,9 +21,6 @@ export interface PaginatedAuditLogs {
   page: number;
   limit: number;
 }
-
-const SENSITIVE_KEY_PATTERN =
-  /(password|pass(word)?hash|token|refresh|jwt|secret|authorization|cookie|api[-_]?key|credential)/i;
 
 @Injectable()
 export class AuditService {

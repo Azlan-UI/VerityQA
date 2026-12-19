@@ -85,4 +85,8 @@ export class ApiEndpoint extends BaseEntity {
     enumName: 'api_endpoint_source_enum',
   })
   source!: ApiEndpointSource;
+
+  /** The run that first observed it; null for imported endpoints. */
+  @Column({ type: 'uuid', name: 'discovery_run_id', nullable: true })
+  discoveryRunId!: string | null;
 }

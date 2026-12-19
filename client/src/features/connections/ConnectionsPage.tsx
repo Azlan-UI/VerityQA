@@ -6,6 +6,7 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, connectionsApi, projectsApi } from '../../lib/apiClient'
 import type { Connection, Environment, PaginatedConnections } from '../../types/api'
 import { ConnectionDialog, CredentialsDialog, EnvironmentDialog } from './ConnectionDialogs'
+import { OwnershipDialog } from './OwnershipDialog'
 
 const PAGE_SIZE = 10
 const KIND_LABELS = { WEBSITE: 'Website', API: 'API', BOTH: 'Website and API' }
@@ -15,6 +16,7 @@ type OpenDialog =
   | { kind: 'connection'; connection?: Connection }
   | { kind: 'environment'; connection: Connection; environment?: Environment }
   | { kind: 'credentials'; connection: Connection; environment: Environment }
+  | { kind: 'ownership'; environment: Environment }
   | { kind: 'confirm'; title: string; text: string; label: string; notice: string; run: () => Promise<unknown> }
 
 export function ConnectionsPage() {
@@ -167,6 +169,7 @@ export function ConnectionsPage() {
                                   <button className="button button--secondary button--sm" onClick={() => setDialog({ kind: 'environment', connection, environment })}>Edit</button>
                                   <button className="button button--secondary button--sm" onClick={() => onToggle(connection, environment)}>{enabled ? 'Disable' : 'Enable'}</button>
                                   <button className="button button--secondary button--sm" onClick={() => setDialog({ kind: 'credentials', connection, environment })}>{environment.hasCredentials ? 'Replace account' : 'Add account'}</button>
+                                  <button className="button button--secondary button--sm" onClick={() => setDialog({ kind: 'ownership', environment })}>{environment.verificationStatus === 'VERIFIED' ? 'Check ownership' : 'Verify ownership'}</button>
                                   {environment.hasCredentials && (
                                     <button
                                       className="button button--danger button--sm"
@@ -259,6 +262,7 @@ export function ConnectionsPage() {
       {dialog?.kind === 'credentials' && (
         <CredentialsDialog projectId={projectId} connection={dialog.connection} environment={dialog.environment} onClose={close} onDone={done} />
       )}
+      {dialog?.kind === 'ownership' && <OwnershipDialog environment={dialog.environment} onClose={close} onDone={done} />}
       {dialog?.kind === 'confirm' && (
         <FormDialog
           title={dialog.title}

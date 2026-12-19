@@ -5,6 +5,9 @@ import type {
   StartTestRunPayload,
   TestResult,
   TestRun,
+  PerformanceRun,
+  PerformanceRunResults,
+  StartPerformanceRunPayload,
   TemplateResult,
   TestCase,
   TestCaseDetails,
@@ -286,6 +289,12 @@ export const connectionsApi = {
       { method: 'PUT', body: JSON.stringify(payload) },
     )
   },
+  verifyOwnership(projectId: string, connectionId: string, environmentId: string) {
+    return request<{ environment: Environment; problem: string | null }>(
+      `${environmentPath(projectId, connectionId, environmentId)}/verification`,
+      { method: 'POST' },
+    )
+  },
   removeCredentials(projectId: string, connectionId: string, environmentId: string) {
     return request<Environment>(
       `${environmentPath(projectId, connectionId, environmentId)}/credentials`,
@@ -468,5 +477,28 @@ export const testRunsApi = {
   },
   async loadEvidence(id: string) {
     return (await send(`/evidence/${id}`)).blob()
+  },
+}
+
+export const performanceApi = {
+  list(projectId: string, { status, page, limit }: { status: string; page: number; limit: number }) {
+    const query = new URLSearchParams({ page: String(page), limit: String(limit) })
+    if (status) query.set('status', status)
+    return request<Paginated<PerformanceRun>>(`/projects/${projectId}/performance-runs?${query}`)
+  },
+  start(projectId: string, payload: StartPerformanceRunPayload) {
+    return request<PerformanceRun>(`/projects/${projectId}/performance-runs`, { method: 'POST', body: JSON.stringify(payload) })
+  },
+  get(id: string) {
+    return request<PerformanceRun>(`/performance-runs/${id}`)
+  },
+  results(id: string) {
+    return request<PerformanceRunResults>(`/performance-runs/${id}/results`)
+  },
+  cancel(id: string) {
+    return request<PerformanceRun>(`/performance-runs/${id}/cancel`, { method: 'POST' })
+  },
+  explain(id: string) {
+    return request<PerformanceRunResults>(`/performance-runs/${id}/analysis`, { method: 'POST' })
   },
 }

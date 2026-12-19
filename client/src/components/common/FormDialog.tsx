@@ -34,6 +34,8 @@ export function FormDialog({ title, submitLabel, danger, wide, children, onSubmi
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
       setSaving(false)
+      // In a long form the message would be out of sight.
+      ref.current?.scrollTo({ top: 0 })
     }
   }
 

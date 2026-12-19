@@ -59,6 +59,8 @@ export interface Environment {
   status: EnvironmentStatus
   verificationStatus: VerificationStatus
   verifiedAt: string | null
+  /** Public: whoever serves it on the site proves control of it. */
+  verificationToken: string
   hasCredentials: boolean
   createdAt: string
   updatedAt: string
@@ -446,6 +448,106 @@ export interface TestResult {
   } | null
   aiAnalysisJson: FailureAnalysis | null
   evidence: Evidence[]
+}
+
+export type PerformanceType = 'LOAD' | 'STRESS' | 'SPIKE' | 'SOAK' | 'CAPACITY'
+export type PerformanceRunStatus = 'QUEUED' | 'RUNNING' | 'PASSED' | 'FAILED' | 'CANCELLED' | 'ERROR'
+
+export interface LoadRequest {
+  endpointId: string
+  method: HttpMethod
+  path: string
+  /** The path with its values, and the query. */
+  url: string
+  body: string | null
+}
+
+export interface LoadThresholds {
+  p95Ms: number
+  maxErrorPercent: number
+}
+
+export interface PerformanceConfig {
+  environmentName: string
+  environmentType: EnvironmentType
+  virtualUsers: number
+  requestsPerSecond: number
+  rampUpSeconds: number
+  durationSeconds: number
+  thinkTimeMs: number
+  requestsPerUser: number | null
+  thresholds: LoadThresholds
+  requests: LoadRequest[]
+  signIn: LoadRequest | null
+}
+
+export interface PerformanceRun {
+  id: string
+  projectId: string
+  connectionId: string
+  environmentId: string | null
+  baseUrl: string
+  type: PerformanceType
+  status: PerformanceRunStatus
+  configJson: PerformanceConfig
+  bestStep: PerformanceResults['bestStep']
+  errorSummary: string | null
+  startedAt: string | null
+  completedAt: string | null
+  createdAt: string
+}
+
+type LoadRequestPayload = { endpointId: string; url: string; body?: string }
+
+export interface StartPerformanceRunPayload {
+  connectionId: string
+  environmentId: string
+  type: PerformanceType
+  virtualUsers: number
+  durationSeconds: number
+  rampUpSeconds: number
+  requestsPerSecond: number
+  thinkTimeMs: number
+  requestsPerUser?: number
+  thresholds: LoadThresholds
+  requests: LoadRequestPayload[]
+  signIn?: LoadRequestPayload
+  confirmProduction?: boolean
+}
+
+/** Times are null when no request was answered. */
+export interface LoadStats {
+  requests: number
+  failed: number
+  timeouts: number
+  errorPercent: number
+  requestsPerSecond: number
+  averageMs: number | null
+  p50Ms: number | null
+  p90Ms: number | null
+  p95Ms: number | null
+  p99Ms: number | null
+  maxMs: number | null
+}
+
+export interface PerformanceResults {
+  totals: LoadStats & { receivedBytes: number }
+  steps: (LoadStats & { users: number; fromSecond: number; toSecond: number; passed: boolean })[]
+  endpoints: (LoadStats & { method: HttpMethod; path: string; steps: (LoadStats & { passed: boolean })[] })[]
+  timeline: { second: number; users: number; requests: number; failed: number; p95Ms: number | null }[]
+  bestStep: { users: number; requestsPerSecond: number } | null
+  degradedAtUsers: number | null
+  firstDegraded: { method: HttpMethod; path: string; users: number } | null
+  stoppedEarly: string | null
+  generator: { version: string; cpus: number; memoryMb: number }
+}
+
+export interface PerformanceRunResults {
+  status: PerformanceRunStatus
+  /** Partial while the run is active. */
+  resultsJson: PerformanceResults | null
+  aiAnalysisJson: FailureAnalysis | null
+  evidence: { id: string; sizeBytes: number }[]
 }
 
 export interface Paginated<T> {

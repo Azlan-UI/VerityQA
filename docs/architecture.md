@@ -43,10 +43,26 @@ PostgreSQL :5432  (schema owned by migrations; synchronize=false)
   |                        ^ added by the API, taken by the worker
 Worker process (src/jobs/worker.ts, no HTTP server)
   +--> DiscoveryWorkerModule: one crawl at a time
-         Crawlee + headless Chromium --> GuardedProxy --> target site
+  |      Crawlee + headless Chromium --> GuardedProxy --> target site
+  +--> AiPlanningWorkerModule: one planning run at a time
+         TestPlanner --> Ollama :11434 (local, optional)
 ```
 
-Ollama is not started by the application; it belongs to a later phase.
+Ollama is not started by the application, and nothing depends on it at startup.
+
+### AI planning
+
+1. The API checks the requirement's approval, the evidence and Ollama, then stores
+   a `PlanningRun` and queues its ID.
+2. The worker asks the model about one module at a time. `evidence-bundle.ts`
+   decides what the model may see: names and types, with secrets and email
+   addresses removed.
+3. A JSON schema limits the answer. `draft-checks.ts` then checks it again and
+   never trusts it: known evidence, allowed actions, discovered paths only.
+4. Drafts that pass are saved as `DRAFT`. Only a developer can approve them.
+
+`plan-rules.ts` defines what any test may do. The same rules apply to people,
+templates and the model. Templates need neither Ollama, Redis nor the worker.
 
 ### Discovery
 
@@ -112,7 +128,7 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   reads `server/.env` and then the root `.env`; Vite reads the root `.env` with
   `envDir` set to the repository root.
 - `ValidationPipe` uses whitelist and non-whitelisted rejection settings so
-  future DTOs fail closed. No DTOs or business modules exist yet.
+  DTOs fail closed.
 - CORS allows only origins in `CLIENT_ORIGIN`, defaulting to the Vite
   development origin.
 - The client uses a development proxy for `/api`. A deployment can set

@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, EntityManager, Not, Repository } from 'typeorm';
-import { ApiImportsService } from '../api-imports/api-imports.service';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { AuditAction } from '../database/entities/audit-action.enum';
@@ -15,10 +14,8 @@ import {
   ApplicationModule,
   RequirementStatus,
 } from '../database/entities/requirement.enums';
-import {
-  DiscoveryService,
-  type Paginated,
-} from '../discovery/discovery.service';
+import type { Paginated } from '../discovery/discovery.service';
+import { EvidenceService } from '../evidence/evidence.service';
 import { ProjectsService } from '../projects/projects.service';
 import {
   CreateRequirementDto,
@@ -28,7 +25,6 @@ import {
 import {
   analyseScope,
   groupEvidence,
-  type Inventory,
   type ModuleEvidence,
   type ScopeAnalysis,
 } from './scope-analysis';
@@ -61,8 +57,7 @@ export class RequirementsService {
     private readonly requirements: Repository<Requirement>,
     private readonly dataSource: DataSource,
     private readonly projects: ProjectsService,
-    private readonly discovery: DiscoveryService,
-    private readonly apiImports: ApiImportsService,
+    private readonly evidence: EvidenceService,
     private readonly audit: AuditService,
   ) {}
 
@@ -212,22 +207,14 @@ export class RequirementsService {
     user: AuthUser,
   ): Promise<ModuleEvidence[]> {
     await this.projects.findOne(projectId, user);
-    return groupEvidence(await this.inventory(projectId));
-  }
-
-  private async inventory(projectId: string): Promise<Inventory> {
-    const [pages, endpoints] = await Promise.all([
-      this.discovery.findEvidence(projectId),
-      this.apiImports.findEvidence(projectId),
-    ]);
-    return { pages, endpoints };
+    return groupEvidence(await this.evidence.inventory(projectId));
   }
 
   /** Compared on every read, so new discoveries count immediately. */
   private async withAnalysis(
     requirement: Requirement,
   ): Promise<RequirementDetails> {
-    const inventory = await this.inventory(requirement.projectId);
+    const inventory = await this.evidence.inventory(requirement.projectId);
     return {
       ...toView(requirement),
       analysis: analyseScope(requirement, inventory),

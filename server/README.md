@@ -34,4 +34,5 @@ Relevant foundation variables:
   `http://localhost:5173`.
 
 The root `.env.example` documents the database, Redis and authentication settings.
-Ollama settings are reserved for a later phase. Never commit a populated `.env`.
+`OLLAMA_BASE_URL` and `OLLAMA_MODEL` choose the local AI server and model. The
+tests use a stand-in server, so they never need Ollama. Never commit a populated `.env`.

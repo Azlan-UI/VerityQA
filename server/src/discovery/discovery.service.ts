@@ -17,12 +17,10 @@ import { AuditAction } from '../database/entities/audit-action.enum';
 import { ConnectionKind } from '../database/entities/connection.enums';
 import { DiscoveredPage } from '../database/entities/discovered-page.entity';
 import { DiscoveryRun } from '../database/entities/discovery-run.entity';
-import {
-  DiscoveredPageStatus,
-  DiscoveryRunStatus,
-} from '../database/entities/discovery.enums';
+import { DiscoveryRunStatus } from '../database/entities/discovery.enums';
 import { Environment } from '../database/entities/environment.entity';
 import { EnvironmentStatus } from '../database/entities/environment.enums';
+import { addJob } from '../jobs/add-job';
 import { DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/queues';
 import { ProjectsService } from '../projects/projects.service';
 import { DISCOVERY_LIMITS } from './crawl/crawl-limits';
@@ -32,20 +30,12 @@ import {
   StartDiscoveryDto,
 } from './dto/discovery.dto';
 
-const QUEUE_TIMEOUT_MS = 5000;
-
 export type DiscoveryRunView = Omit<
   DiscoveryRun,
   'connection' | 'environment' | 'createdBy'
 >;
 export type DiscoveredPageView = Omit<DiscoveredPage, 'discoveryRun'>;
 export type DiscoveredPageSummary = Omit<DiscoveredPageView, 'elementsJson'>;
-
-/** A page that exists, as evidence for what the application contains. */
-export type PageEvidence = Pick<
-  DiscoveredPage,
-  'id' | 'path' | 'title' | 'status' | 'moduleCandidate'
->;
 
 export interface Paginated<T> {
   items: T[];
@@ -80,7 +70,7 @@ export class DiscoveryService {
     await this.projects.findOne(projectId, user);
     const run = await this.createRun(projectId, dto, user);
     try {
-      await this.enqueue(run.id);
+      await addJob(this.queue, 'discover', { runId: run.id });
     } catch (error) {
       this.logger.error(`Could not queue run ${run.id}: ${String(error)}`);
       const message = 'The job queue is not available. Try again later.';
@@ -198,33 +188,6 @@ export class DiscoveryService {
     return page;
   }
 
-  /**
-   * The newest sighting of each path, if the page could be opened or needs a
-   * sign-in. Callers must have checked access to the project.
-   */
-  async findEvidence(projectId: string): Promise<PageEvidence[]> {
-    const pages = await this.pages
-      .createQueryBuilder('page')
-      .select([
-        'page.id',
-        'page.path',
-        'page.title',
-        'page.status',
-        'page.moduleCandidate',
-      ])
-      .distinctOn(['page.connectionId', 'page.path'])
-      .where('page.projectId = :projectId', { projectId })
-      .orderBy('page.connectionId')
-      .addOrderBy('page.path')
-      .addOrderBy('page.createdAt', 'DESC')
-      .getMany();
-    return pages.filter(
-      ({ status }) =>
-        status === DiscoveredPageStatus.ACCESSIBLE ||
-        status === DiscoveredPageStatus.PROTECTED,
-    );
-  }
-
   private async createRun(
     projectId: string,
     dto: StartDiscoveryDto,
@@ -296,25 +259,6 @@ export class DiscoveryService {
         );
       }
       throw error;
-    }
-  }
-
-  /** Without a limit, this would wait for as long as Redis is down. */
-  private async enqueue(runId: string): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(
-        () => reject(new Error('Redis did not respond')),
-        QUEUE_TIMEOUT_MS,
-      );
-    });
-    const added = this.queue.add('discover', { runId }, { jobId: runId });
-    // If the timeout wins, a later failure must not crash the process.
-    added.catch(() => undefined);
-    try {
-      await Promise.race([added, timeout]);
-    } finally {
-      clearTimeout(timer);
     }
   }
 }

@@ -285,9 +285,91 @@ Rules:
 - **Evidence** is the newest sighting of each page that could be opened or needs a sign-in, plus every API endpoint, matched by path and then by title or summary. These matches are guesses for the developer to confirm.
 - **Audit:** creating, changing, approving and archiving are recorded without the description.
 
+## Test cases (protected, JWT required)
+
+Access follows project ownership. Another user's test case answers `404`, like an unknown ID.
+
+### `POST /api/projects/:projectId/test-cases`
+Body: `{ "title": string(3-200), "module": Module, "type": TestType, "requirementId?", "description?", "priority?": "HIGH"|"MEDIUM"|"LOW", "preconditions?": string[], "inputData?", "steps?", "assertions?", "expectedResult?", "targetPageId?", "targetEndpointId?" }`. Performance types are refused. `201` with a `DRAFT`:
+```json
+{
+  "id": "uuid", "projectId": "uuid", "requirementId": null, "planningRunId": null,
+  "module": "Shopping Cart", "title": "Adds a product", "description": null, "type": "API", "priority": "MEDIUM",
+  "preconditionsJson": [], "inputDataJson": [{ "name": "product", "value": "1" }],
+  "stepsJson": [{ "action": "REQUEST", "method": "POST", "path": "/api/cart", "body": "{\"productId\":{{product}}}" }],
+  "assertionsJson": [{ "type": "STATUS_IS", "value": "201" }],
+  "expectedResult": null, "assumptionsJson": [], "targetPageId": null, "targetEndpointId": null,
+  "status": "DRAFT", "generatedBy": "DEVELOPER", "rejectionReason": null,
+  "reviewedAt": null, "reviewedById": null, "createdById": "uuid",
+  "evidence": [{ "kind": "ENDPOINT", "label": "POST /api/cart" }], "missing": []
+}
+```
+`missing` says what is needed before approval. `assumptionsJson` lists what discovery could not confirm.
+
+| Step `action` | Fields |
+| --- | --- |
+| `OPEN` | `path` |
+| `CLICK`, `CHECK` | `target`: the control's visible name |
+| `FILL`, `SELECT` | `target`, `value` |
+| `REQUEST` | `method`, `path`, `body?` (JSON as text) |
+
+| Assertion `type` | For | Fields |
+| --- | --- | --- |
+| `URL_CONTAINS`, `TITLE_CONTAINS`, `TEXT_VISIBLE`, `TEXT_NOT_VISIBLE` | browser | `value` |
+| `ACCESSIBLE` | browser | none |
+| `STATUS_IS` | API | `value`, such as `200` or `4xx` |
+| `BODY_HAS` | API | `target`, such as `items.0.name` |
+| `BODY_EQUALS` | API | `target`, `value` |
+| `RESPONDS_WITHIN_MS` | API | `value` |
+
+A test uses browser steps or requests, not both, and a browser test starts with `OPEN`. Paths begin with a single `/`, so a test cannot leave the tested site. `{{name}}` inserts an input value; `{{account.username}}` and `{{account.password}}` insert the environment's test account when the test runs.
+
+### `GET /api/projects/:projectId/test-cases`
+Query: `status?`, `type?`, `module?`, `generatedBy?` (`AI`, `TEMPLATE`, `DEVELOPER`), `requirementId?`, `search?` (title or description), `page?=1`, `limit?=20` (max 100). Archived cases are listed only with `status=ARCHIVED`.
+
+### `GET /api/test-cases/:id`
+One test case with `evidence` and `missing`.
+
+### `PATCH /api/test-cases/:id`
+Any field of the create body except `requirementId`. Returns the case to `DRAFT`, so it must be reviewed again.
+
+### `POST /api/test-cases/:id/approve`
+`409` without at least one step and one assertion, or if its requirement is not approved or does not cover the module. Only approved cases can be run.
+
+### `POST /api/test-cases/:id/reject`
+Body: `{ "reason?": string(0-500) }`.
+
+### `DELETE /api/test-cases/:id`
+Archives the case, which is final. Creating, changing, reviewing and archiving are audited without the steps or data.
+
+## Drafting test cases (protected, JWT required)
+
+Both ways need an approved requirement (`409` otherwise) and at least one discovered page or imported endpoint for its modules. Drafts that repeat a test the project already has, even a rejected one, are left out.
+
+### `GET /api/ai/status`
+`{ "ready": boolean, "model": string, "problem": string | null }`.
+
+### `POST /api/projects/:projectId/requirements/:requirementId/template-test-cases`
+Makes up to 30 basic drafts from fixed rules. Works without AI. `201 { "created": [{ "id", "title" }], "duplicates": 0 }`.
+
+### `POST /api/projects/:projectId/requirements/:requirementId/planning-runs`
+Queues a run in which the local AI model drafts up to 10 cases. `202` with the run; `409` if one is already active; `503` if Ollama, its model or the job queue is unavailable.
+
+A run has `id, projectId, requirementId, status, configJson, summaryJson, errorSummary, startedAt, completedAt, createdById`. Status is `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED` or `CANCELLED`. `configJson` records the model, prompt version and limits. `summaryJson` is `{ created, rejected: [{ title, reason }], skipped: [{ module, reason }], questions }`.
+
+### `GET /api/projects/:projectId/planning-runs`, `GET .../planning-runs/:runId`
+Query for the list: `requirementId?`, `page?=1`, `limit?=20` (max 100).
+
+### `POST /api/projects/:projectId/planning-runs/:runId/cancel`
+Stops the model. Drafts already saved are kept. `409` if the run has ended.
+
+The model only sees the requirement's text and the names and types found for its approved modules. Example values are never sent, and secrets and email addresses are removed. Its answer is untrusted: unknown evidence, pages, endpoints or actions are rejected and listed in `rejected`.
+
+## Health
+
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 
-AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+Test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

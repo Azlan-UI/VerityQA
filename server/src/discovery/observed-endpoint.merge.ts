@@ -1,4 +1,4 @@
-import { endpointKey } from '../common/endpoint-path';
+import { endpointKey, pathMatches } from '../common/endpoint-path';
 import type {
   ApiEndpoint,
   ApiParameter,
@@ -24,17 +24,9 @@ export function findKnown<T extends Known>(
       (endpoint) =>
         endpoint.method === observed.method &&
         endpoint.path.includes('{') &&
-        matches(endpoint.path, observed.samplePath),
+        pathMatches(endpoint.path, observed.samplePath),
     )
   );
-}
-
-function matches(template: string, path: string): boolean {
-  const pattern = template
-    .split(/\{[^{}]*\}/)
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('[^/]+');
-  return new RegExp(`^${pattern}$`).test(path);
 }
 
 /** The details to store for an endpoint that only discovery has seen. */

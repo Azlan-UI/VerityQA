@@ -1,7 +1,10 @@
-import type { EndpointEvidence } from '../api-imports/api-imports.service';
 import { moduleForPath } from '../common/application-modules';
 import { ApplicationModule } from '../database/entities/requirement.enums';
-import type { PageEvidence } from '../discovery/discovery.service';
+import type {
+  EndpointEvidence,
+  Inventory,
+  PageEvidence,
+} from '../evidence/evidence.service';
 import {
   findImpliedModules,
   findSuggestions,
@@ -9,11 +12,6 @@ import {
 } from './scope-rules';
 
 const MAX_EXAMPLES = 10;
-
-export interface Inventory {
-  pages: PageEvidence[];
-  endpoints: EndpointEvidence[];
-}
 
 export interface ModuleEvidence {
   module: ApplicationModule;

@@ -8,6 +8,8 @@ import { ApiEndpointsPage } from '../features/api-imports/ApiEndpointsPage'
 import { DiscoveryPage } from '../features/discovery/DiscoveryPage'
 import { RequirementPage } from '../features/requirements/RequirementPage'
 import { RequirementsPage } from '../features/requirements/RequirementsPage'
+import { TestCasePage } from '../features/test-cases/TestCasePage'
+import { TestCasesPage } from '../features/test-cases/TestCasesPage'
 import { NotFoundPage } from './NotFoundPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
@@ -31,6 +33,8 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/discovery', element: <DiscoveryPage /> },
           { path: 'projects/:id/requirements', element: <RequirementsPage /> },
           { path: 'projects/:id/requirements/:requirementId', element: <RequirementPage /> },
+          { path: 'projects/:id/test-cases', element: <TestCasesPage /> },
+          { path: 'projects/:id/test-cases/:testCaseId', element: <TestCasePage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

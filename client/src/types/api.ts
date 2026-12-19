@@ -270,6 +270,110 @@ export interface RequirementPayload {
   testTypes: TestType[]
 }
 
+export type TestCaseStatus = 'DRAFT' | 'APPROVED' | 'REJECTED' | 'ARCHIVED'
+export type TestCasePriority = 'HIGH' | 'MEDIUM' | 'LOW'
+export type TestCaseAuthor = 'AI' | 'TEMPLATE' | 'DEVELOPER'
+export type StepAction = 'OPEN' | 'CLICK' | 'FILL' | 'SELECT' | 'CHECK' | 'REQUEST'
+export type AssertionType =
+  | 'URL_CONTAINS'
+  | 'TITLE_CONTAINS'
+  | 'TEXT_VISIBLE'
+  | 'TEXT_NOT_VISIBLE'
+  | 'ACCESSIBLE'
+  | 'STATUS_IS'
+  | 'BODY_HAS'
+  | 'BODY_EQUALS'
+  | 'RESPONDS_WITHIN_MS'
+
+export interface TestStep {
+  action: StepAction
+  target?: string
+  value?: string
+  method?: HttpMethod
+  path?: string
+  /** JSON as text. */
+  body?: string
+}
+
+export interface TestAssertion {
+  type: AssertionType
+  target?: string
+  value?: string
+}
+
+export interface TestInput {
+  name: string
+  value: string
+}
+
+export interface TestCase {
+  id: string
+  projectId: string
+  requirementId: string | null
+  module: ApplicationModule
+  title: string
+  description: string | null
+  type: TestType
+  priority: TestCasePriority
+  preconditionsJson: string[]
+  inputDataJson: TestInput[]
+  stepsJson: TestStep[]
+  assertionsJson: TestAssertion[]
+  expectedResult: string | null
+  /** What discovery could not confirm. */
+  assumptionsJson: string[]
+  status: TestCaseStatus
+  generatedBy: TestCaseAuthor
+  rejectionReason: string | null
+  reviewedAt: string | null
+  createdAt: string
+}
+
+export interface TestCaseDetails extends TestCase {
+  evidence: { kind: 'PAGE' | 'ENDPOINT'; label: string }[]
+  /** Why it cannot be approved yet. */
+  missing: string[]
+}
+
+export interface TestCasePayload {
+  title: string
+  description: string
+  module: ApplicationModule
+  type: TestType
+  priority: TestCasePriority
+  preconditions: string[]
+  inputData: TestInput[]
+  steps: TestStep[]
+  assertions: TestAssertion[]
+  expectedResult: string
+}
+
+export interface AiStatus {
+  ready: boolean
+  model: string
+  problem: string | null
+}
+
+export interface PlanningRun {
+  id: string
+  projectId: string
+  requirementId: string
+  status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
+  configJson: { model: string }
+  summaryJson: {
+    created: number
+    rejected: { title: string; reason: string }[]
+    skipped: { module: string; reason: string }[]
+    questions: string[]
+  } | null
+  errorSummary: string | null
+}
+
+export interface TemplateResult {
+  created: { id: string; title: string }[]
+  duplicates: number
+}
+
 export interface Paginated<T> {
   items: T[]
   total: number

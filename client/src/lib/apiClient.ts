@@ -1,4 +1,10 @@
 import type {
+  AiStatus,
+  PlanningRun,
+  TemplateResult,
+  TestCase,
+  TestCaseDetails,
+  TestCasePayload,
   DiscoveredPage,
   DiscoveredPageDetails,
   DiscoveredPageStatus,
@@ -366,5 +372,70 @@ export const requirementsApi = {
   },
   archive(projectId: string, id: string) {
     return request<ApiMessage>(`/projects/${projectId}/requirements/${id}`, { method: 'DELETE' })
+  },
+}
+
+export interface ListTestCasesParams {
+  search?: string
+  status?: string
+  type?: string
+  module?: string
+  generatedBy?: string
+  requirementId?: string
+  page: number
+  limit: number
+}
+
+export const testCasesApi = {
+  list(projectId: string, params: ListTestCasesParams) {
+    const query = new URLSearchParams()
+    for (const [name, value] of Object.entries(params)) {
+      if (value) query.set(name, String(value))
+    }
+    return request<Paginated<TestCase>>(`/projects/${projectId}/test-cases?${query}`)
+  },
+  get(id: string) {
+    return request<TestCaseDetails>(`/test-cases/${id}`)
+  },
+  create(projectId: string, payload: TestCasePayload & { requirementId?: string }) {
+    return request<TestCaseDetails>(`/projects/${projectId}/test-cases`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  update(id: string, payload: TestCasePayload) {
+    return request<TestCaseDetails>(`/test-cases/${id}`, { method: 'PATCH', body: JSON.stringify(payload) })
+  },
+  approve(id: string) {
+    return request<TestCaseDetails>(`/test-cases/${id}/approve`, { method: 'POST' })
+  },
+  reject(id: string, reason: string) {
+    return request<TestCaseDetails>(`/test-cases/${id}/reject`, { method: 'POST', body: JSON.stringify({ reason }) })
+  },
+  archive(id: string) {
+    return request<ApiMessage>(`/test-cases/${id}`, { method: 'DELETE' })
+  },
+}
+
+export const planningApi = {
+  status() {
+    return request<AiStatus>('/ai/status')
+  },
+  async latestRun(projectId: string, requirementId: string) {
+    const { items } = await request<Paginated<PlanningRun>>(
+      `/projects/${projectId}/planning-runs?requirementId=${requirementId}&limit=1`,
+    )
+    return items.at(0) ?? null
+  },
+  start(projectId: string, requirementId: string) {
+    return request<PlanningRun>(`/projects/${projectId}/requirements/${requirementId}/planning-runs`, { method: 'POST' })
+  },
+  cancel(projectId: string, runId: string) {
+    return request<PlanningRun>(`/projects/${projectId}/planning-runs/${runId}/cancel`, { method: 'POST' })
+  },
+  useTemplates(projectId: string, requirementId: string) {
+    return request<TemplateResult>(`/projects/${projectId}/requirements/${requirementId}/template-test-cases`, {
+      method: 'POST',
+    })
   },
 }

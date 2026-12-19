@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   ANALYSIS_QUEUE,
   DISCOVERY_QUEUE,
+  PERFORMANCE_QUEUE,
   PLANNING_QUEUE,
   TEST_RUN_QUEUE,
 } from './queues';
@@ -51,6 +52,14 @@ export class JobsModule {
         removeOnComplete: true,
         removeOnFail: true,
       },
+    });
+  }
+
+  static forPerformance(): DynamicModule {
+    return BullModule.registerQueue({
+      name: PERFORMANCE_QUEUE,
+      // One attempt: a load test must never be repeated by itself.
+      defaultJobOptions: { removeOnComplete: true, removeOnFail: true },
     });
   }
 

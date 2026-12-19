@@ -1,14 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource, EntityManager, IsNull } from 'typeorm';
 import { ArtifactStore, type StoredFile } from '../artifacts/artifact-store';
-import {
-  CredentialsCipher,
-  type TestCredentials,
-} from '../connections/credentials-cipher';
-import { ApplicationConnection } from '../database/entities/application-connection.entity';
-import { ConnectionStatus } from '../database/entities/connection.enums';
-import { Environment } from '../database/entities/environment.entity';
-import { EnvironmentStatus } from '../database/entities/environment.enums';
 import { EvidenceArtifact } from '../database/entities/evidence-artifact.entity';
 import { TestResult } from '../database/entities/test-result.entity';
 import { TestRun } from '../database/entities/test-run.entity';
@@ -17,8 +9,6 @@ import {
   TestRunStatus,
 } from '../database/entities/test-run.enums';
 import { ACTIVE, ACTIVE_STATUSES, closeRun, type Closing } from './run-closing';
-import type { RunTarget } from './runner/driver';
-import { TestProblem } from './runner/test-problem';
 import type { TestOutcome } from './runner/test-runner';
 
 const FILES: Record<EvidenceKind, { extension: string; contentType: string }> =
@@ -43,7 +33,6 @@ const FILES: Record<EvidenceKind, { extension: string; contentType: string }> =
 export class RunRecorder {
   constructor(
     private readonly dataSource: DataSource,
-    private readonly cipher: CredentialsCipher,
     private readonly store: ArtifactStore,
   ) {}
 
@@ -55,52 +44,6 @@ export class RunRecorder {
       run.startedAt ??= new Date();
       return manager.save(run);
     });
-  }
-
-  /** Settings may have changed while the run was waiting, so check again. */
-  async loadTarget(
-    run: TestRun,
-  ): Promise<{ target: RunTarget; account: TestCredentials | null }> {
-    const connection = await this.dataSource
-      .getRepository(ApplicationConnection)
-      .findOneByOrFail({ id: run.connectionId });
-    if (connection.status !== ConnectionStatus.ACTIVE) {
-      throw new TestProblem('The connection was archived');
-    }
-    const environment = run.environmentId
-      ? await this.dataSource
-          .getRepository(Environment)
-          .createQueryBuilder('environment')
-          .addSelect('environment.credentialsEncrypted')
-          .where('environment.id = :id', { id: run.environmentId })
-          .getOne()
-      : null;
-    if (
-      environment?.status !== EnvironmentStatus.ENABLED ||
-      environment.baseUrl !== run.baseUrl ||
-      environment.type !== run.configJson.environmentType
-    ) {
-      throw new TestProblem(
-        'The environment was changed, disabled or deleted after this run was started',
-      );
-    }
-    let account: TestCredentials | null = null;
-    if (environment.credentialsEncrypted) {
-      try {
-        account = this.cipher.decrypt(
-          environment.credentialsEncrypted,
-          environment.id,
-        );
-      } catch {
-        throw new TestProblem(
-          'The stored test account cannot be read. Save it again.',
-        );
-      }
-    }
-    return {
-      target: { baseUrl: run.baseUrl, allowedHosts: connection.allowedHosts },
-      account,
-    };
   }
 
   async setRunning(runId: string): Promise<void> {

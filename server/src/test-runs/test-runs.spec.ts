@@ -7,7 +7,7 @@ import { ArtifactStore } from '../artifacts/artifact-store';
 import { HttpMethod } from '../database/entities/api-endpoint.enums';
 import { StepAction } from '../database/entities/test-case.enums';
 import { TestRunStatus } from '../database/entities/test-run.enums';
-import { readOpinion } from './failure-analyst';
+import { readOpinion } from '../ai-analysis/analyst';
 import { decideStatus } from './run-closing';
 import { findToken, isSame, readField } from './runner/api-driver';
 import { describeStep } from './runner/describe';

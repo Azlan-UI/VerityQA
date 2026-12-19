@@ -25,10 +25,13 @@ quality-assurance platform. Implemented so far (Phases 0–6):
 - **Test runs:** the worker runs approved tests in a headless browser or as
   API requests, checks accessibility, and keeps screenshots, logs and traces without
   passwords. The AI model can suggest why a test failed.
+- **Performance tests:** k6 simulates up to 50 users on chosen API endpoints and
+  shows which load still met the pass mark and what slowed down first. Only
+  targets whose ownership was proven can be tested.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-Performance testing and reports are not implemented yet. They follow the phases in
+Reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Stack
@@ -38,8 +41,7 @@ Performance testing and reports are not implemented yet. They follow the phases 
 - Jobs: BullMQ with Redis (from the jobs phase).
 - Discovery and execution: Crawlee, Playwright, a controlled HTTP runner and
   axe-core. Newman is planned.
-- Performance and load testing: k6, self-hosted, against verified targets only
-  (performance phase).
+- Performance and load testing: k6, self-hosted, against verified targets only.
 - Local AI: Ollama with `qwen3.5:4b`, to draft test cases (optional; never a
   startup dependency).
 - Quality: Jest, Supertest, Postman, GitHub Actions.
@@ -55,6 +57,9 @@ The runtime must not depend on paid AI or paid testing services. See
 - Ollama, only to draft test cases with AI. Without it, use templates or write
   test cases yourself. Install it, then run `ollama pull qwen3.5:4b` (about 3 GB;
   set `OLLAMA_MODELS` first to store models on another drive)
+- k6 2.x, only for performance tests. On Windows, run `winget install GrafanaLabs.k6`
+  or unpack a [release](https://github.com/grafana/k6/releases) and set `K6_PATH`
+  in `.env`. VerityQA never uses k6 Cloud
 
 ## Quick start
 
@@ -96,7 +101,7 @@ npm run dev:worker
 npm run dev:client
 ```
 
-The worker crawls websites, runs tests and uses the AI model. Without it, the rest
+The worker crawls websites, runs tests, generates load and uses the AI model. Without it, the rest
 of the app works and those jobs wait in the queue. `browser:install` downloads the headless Chromium it uses
 (about 300 MB); run it again after updating Playwright. If PostgreSQL is already
 installed on your computer, start only Redis with `docker compose up -d redis`.

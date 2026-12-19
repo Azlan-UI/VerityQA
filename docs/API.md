@@ -151,6 +151,9 @@ Body: `{ "name": string(2-80), "type": "DEVELOPMENT"|"STAGING"|"TESTING"|"PRODUC
 ### `PATCH /:connectionId/environments/:environmentId`
 Any of the fields above plus `status` (`ENABLED`|`DISABLED`). Enabling a production environment, or changing the base URL of an enabled one, also needs `confirmProduction: true`. Changing the base URL resets ownership verification.
 
+### `POST /:connectionId/environments/:environmentId/verification`
+Checks that you control the target, which performance runs require. First serve the environment's `verificationToken`, and nothing else, at `/.well-known/verityqa.txt` on the host of its base URL. `200 { environment, problem }`: `problem` is `null` and `verificationStatus` is `VERIFIED`, or `problem` says why it is `FAILED`. Redirects are not followed. The file has to stay, because every performance run checks it again.
+
 ### `DELETE /:connectionId/environments/:environmentId`
 Deletes the environment.
 
@@ -433,6 +436,81 @@ How tests behave:
 - Redirects are not followed in API tests, so they can be checked. Cookies last for the test. If a request that uses the test account returns a token (such as `accessToken`), the requests after it send it as a bearer token.
 - Passwords, tokens and cookies are removed from logs, traces and results. A trace starts only after the test account was typed, and no picture is kept if a page shows the password.
 
+## Performance runs (protected, JWT required)
+
+### `POST /api/projects/:projectId/performance-runs`
+Queues a k6 run against one verified environment.
+
+```json
+{
+  "connectionId": "uuid",
+  "environmentId": "uuid",
+  "type": "CAPACITY",
+  "virtualUsers": 50,
+  "durationSeconds": 200,
+  "rampUpSeconds?": 20,
+  "requestsPerSecond?": 50,
+  "thinkTimeMs?": 1000,
+  "requestsPerUser?": 20,
+  "thresholds?": { "p95Ms": 1000, "maxErrorPercent": 1 },
+  "requests": [{ "endpointId": "uuid", "url": "/orders/7?page=2", "body?": "{}" }],
+  "signIn?": { "endpointId": "uuid", "url": "/login", "body": "{\"email\":\"{{account.username}}\",\"password\":\"{{account.password}}\"}" },
+  "confirmProduction?": true
+}
+```
+
+| Type | Load |
+| --- | --- |
+| `LOAD` | Rises to all users and stays there. |
+| `SOAK` | The same, for longer. |
+| `STRESS` | Rises in 4 large steps. |
+| `SPIKE` | Jumps from a tenth of the users to all of them, and back. |
+| `CAPACITY` | Rises in up to 10 steps and ends after the first one that misses the pass mark. |
+
+The duration is divided among the steps, which take at least 10 seconds each, so a short run has fewer. Every user sends `requests` in order, again and again, and waits `thinkTimeMs` after each answer. `signIn` is sent once; the token or cookies it returns go with every request. `requestsPerUser` is for `LOAD` and `SOAK`.
+
+- `202` with the run.
+- `400`: more than 50 users, 50 requests per second, 5 minutes with ramp-up (15 for `SOAK`) or 10 requests; a URL that does not belong to its endpoint; a secret in a URL or body; a private address; or a production environment without `confirmProduction: true`.
+- `409`: the environment is not verified or is disabled, `signIn` is used without a stored test account, or a run is already active for it.
+- `503`: the job queue is not available.
+
+A run has `id, projectId, connectionId, environmentId, baseUrl, type, status, configJson, bestStep, errorSummary, startedAt, completedAt, createdById`.
+
+| Status | Meaning |
+| --- | --- |
+| `QUEUED`, `RUNNING` | Active. |
+| `PASSED` | Every step met the pass mark. |
+| `FAILED` | At least one step missed it. |
+| `CANCELLED` | Stopped by the developer. |
+| `ERROR` | The test could not be carried out, so nothing is known about the application. |
+
+### `GET /api/projects/:projectId/performance-runs`
+Newest first. Query: `status?`, `page?=1`, `limit?=20` (max 100).
+
+### `GET /api/performance-runs/:id`
+One run.
+
+### `GET /api/performance-runs/:id/results`
+`{ status, resultsJson, aiAnalysisJson, evidence }`. `resultsJson` is `null` at first and then updated every few seconds while the run is active.
+
+- `totals`, and for every step and endpoint: `requests`, `failed`, `timeouts`, `errorPercent`, `requestsPerSecond`, `averageMs`, `p50Ms`, `p90Ms`, `p95Ms`, `p99Ms`, `maxMs`. `totals` also has `receivedBytes`.
+- `steps`: adds `users`, `fromSecond`, `toSecond` and `passed`. Ramps are not part of any step.
+- `endpoints`: adds `method`, `path`, and `steps` in the same order.
+- `timeline`: `{ second, users, requests, failed, p95Ms }` per second, or per 3 seconds in long runs.
+- `bestStep`: the highest load before the pass mark was first missed. `degradedAtUsers` and `firstDegraded` say where and at which endpoint that happened.
+- `stoppedEarly`: why the run ended before its planned time, or `null`.
+- `generator`: the k6 version and the CPUs and memory it could use.
+
+A request fails if its status is not 2xx or 3xx, or if there is no answer within 10 seconds. A run also ends when more than half of the requests failed for 10 seconds. `evidence` has k6's own output, compressed, for 30 days; download it from `GET /api/evidence/:id`.
+
+Results describe one test under its conditions. They are not a promise about production. Over plain HTTP, every request opens a new connection to the target, which adds one round trip to its time.
+
+### `POST /api/performance-runs/:id/cancel`
+Stops k6 within about a second. `409` if the run has ended.
+
+### `POST /api/performance-runs/:id/analysis`
+Asks the local AI model about a `PASSED` or `FAILED` run. Works like the analysis of a test result.
+
 ## Health
 
 ### `GET /api/health/db` (public)
@@ -440,4 +518,4 @@ DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "s
 
 ## Not implemented
 
-Performance runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+Reports and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

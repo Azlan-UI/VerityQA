@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -112,6 +113,22 @@ export class ConnectionsController {
     @CurrentUser() user: AuthUser,
   ) {
     return this.service.removeEnvironment(
+      projectId,
+      connectionId,
+      environmentId,
+      user,
+    );
+  }
+
+  @Post(':connectionId/environments/:environmentId/verification')
+  @HttpCode(200)
+  verifyOwnership(
+    @Id('projectId') projectId: string,
+    @Id('connectionId') connectionId: string,
+    @Id('environmentId') environmentId: string,
+    @CurrentUser() user: AuthUser,
+  ) {
+    return this.service.verifyOwnership(
       projectId,
       connectionId,
       environmentId,

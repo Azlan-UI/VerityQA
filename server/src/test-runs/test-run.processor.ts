@@ -13,6 +13,10 @@ import {
 import { Job, Queue } from 'bullmq';
 import { TargetGuardService } from '../common/target-safety/target-guard.service';
 import type { TestCredentials } from '../connections/credentials-cipher';
+import {
+  type RunTarget,
+  RunTargetService,
+} from '../connections/run-target.service';
 import type { TestResult } from '../database/entities/test-result.entity';
 import type { TestRun } from '../database/entities/test-run.entity';
 import {
@@ -21,7 +25,6 @@ import {
 } from '../database/entities/test-run.enums';
 import { TEST_RUN_QUEUE, type TestRunJob } from '../jobs/queues';
 import { RunRecorder } from './run-recorder.service';
-import type { RunTarget } from './runner/driver';
 import { TestProblem } from './runner/test-problem';
 import { TestRunner } from './runner/test-runner';
 
@@ -40,6 +43,7 @@ export class TestRunProcessor
     @InjectQueue(TEST_RUN_QUEUE)
     private readonly queue: Queue<TestRunJob>,
     private readonly recorder: RunRecorder,
+    private readonly targets: RunTargetService,
     private readonly runner: TestRunner,
     private readonly guard: TargetGuardService,
   ) {
@@ -85,7 +89,7 @@ export class TestRunProcessor
     );
 
     try {
-      const { target, account } = await this.recorder.loadTarget(run);
+      const { target, account } = await this.targets.load(run);
       await this.guard.assertAllowed(target.baseUrl, target.allowedHosts);
       await this.recorder.setRunning(runId);
       const stop = AbortSignal.any([

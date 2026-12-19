@@ -189,9 +189,52 @@ Query: `connectionId?`, `method?`, `search?` (path or summary), `page?=1`, `limi
 ### `GET /api/projects/:projectId/api-endpoints/:endpointId`
 One endpoint, with `parametersJson`, `requestSchemaJson` and `responseExamplesJson` as well.
 
+## Website discovery (protected, JWT required)
+
+Access follows project ownership. Runs are carried out by the worker process (`npm run dev:worker`); without it they stay `QUEUED`.
+
+### `POST /api/projects/:projectId/discovery-runs`
+Body: `{ "connectionId", "environmentId", "startPaths?": string[0-20], "maxPages?": 1-50, "maxDepth?": 0-3 }`. Start paths begin with `/` and are relative to the environment's base URL.
+
+`202` with the run, which starts as `QUEUED`. `400` for an API-only connection; `404` unknown connection or environment; `409` if the connection is archived, the environment is disabled, or it already has a queued or running run; `503` if the job queue is down.
+
+A run has `id, projectId, connectionId, environmentId, baseUrl, startPaths, status, limitsJson, summaryJson, errorSummary, startedAt, completedAt, createdById, createdAt, updatedAt`. Status is `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED` or `CANCELLED`. When the run ends, `summaryJson` is:
+```json
+{
+  "pages": 12, "endpointsAdded": 4, "endpointsSeen": 6,
+  "stoppedBy": null, "blockedHosts": ["cdn.example.net"],
+  "skippedLinks": ["https://shop.example.com/logout"]
+}
+```
+`stoppedBy` is `PAGES`, `TIME`, `DATA` or `null`. Add a blocked host to the connection's allowed hosts if pages need it to display.
+
+### `GET /api/projects/:projectId/discovery-runs`
+Query: `connectionId?`, `page?=1`, `limit?=20` (max 100). Newest first, as `{ items, total, page, limit }`.
+
+### `GET /api/projects/:projectId/discovery-runs/:runId`
+One run. Poll this to follow progress.
+
+### `POST /api/projects/:projectId/discovery-runs/:runId/cancel`
+Cancels a queued or running run; `409` if it has ended. Pages already found are kept.
+
+### `GET /api/projects/:projectId/discovered-pages`
+Query: `runId?`, `status?`, `search?` (path or title), `page?=1`, `limit?=20` (max 100). Returns `{ items, total, page, limit }`. Items have `id, discoveryRunId, projectId, connectionId, url, path, title, status, httpStatus, detail, depth, pageType, moduleCandidate, createdAt, updatedAt`.
+
+### `GET /api/projects/:projectId/discovered-pages/:pageId`
+One page, with `elementsJson` as well: headings, links, buttons, forms, fields and landmarks.
+
+Rules:
+- **Scope:** pages on the environment's own origin. Other sites are listed as external links and not opened. `sitemap.xml` is used if there is one.
+- **Read-only:** nothing is clicked, typed or submitted. Links that look like actions, such as `/logout` or `/delete`, are skipped and listed. Requests other than GET, HEAD and OPTIONS are recorded but stopped before they leave the browser, as are WebSockets.
+- **One page per address:** query values and fragments are ignored, except client-side routes such as `#/cart`. At most 3 pages that differ only by an ID are opened.
+- **Page status:** `ACCESSIBLE`; `PROTECTED` (needs a sign-in; discovery does not sign in); `REDIRECTED`; `INACCESSIBLE` (an error, timeout or file). Only accessible pages have a title and elements.
+- **Guesses:** `pageType` and `moduleCandidate` come from the page's structure and wording, for the developer to confirm.
+- **Observed endpoints:** API calls that pages make to allowed hosts are added to the endpoint list with `source: "OBSERVED"`. Only names, types and status codes are stored. Endpoints that came from a file are not changed. Importing a file later updates observed endpoints.
+- **Retries:** a page is retried once. A run is retried once after an unexpected crash, from the start.
+
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 
-Discovery, requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+Requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

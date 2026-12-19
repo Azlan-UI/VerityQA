@@ -88,6 +88,7 @@ export function ProjectDetailsPage() {
             {project && <Link className="button" to={`/projects/${project.id}/discovery`}>Discovery</Link>}
             {project && <Link className="button" to={`/projects/${project.id}/requirements`}>Requirements</Link>}
             {project && <Link className="button" to={`/projects/${project.id}/test-cases`}>Test cases</Link>}
+            {project && <Link className="button" to={`/projects/${project.id}/test-runs`}>Test runs</Link>}
           </div>
         }
       />

@@ -374,6 +374,80 @@ export interface TemplateResult {
   duplicates: number
 }
 
+export type TestRunStatus = 'QUEUED' | 'PREPARING' | 'RUNNING' | 'PASSED' | 'FAILED' | 'PARTIAL' | 'CANCELLED' | 'ERROR'
+export type TestResultStatus = 'PASSED' | 'FAILED' | 'BLOCKED' | 'SKIPPED' | 'INCONCLUSIVE'
+
+export interface TestRun {
+  id: string
+  projectId: string
+  connectionId: string
+  environmentId: string | null
+  baseUrl: string
+  status: TestRunStatus
+  scopeJson: { modules: ApplicationModule[]; types: TestType[]; picked: boolean }
+  configJson: { environmentName: string; environmentType: EnvironmentType }
+  totalTests: number
+  summaryJson: Record<'passed' | 'failed' | 'blocked' | 'skipped' | 'inconclusive', number> | null
+  errorSummary: string | null
+  startedAt: string | null
+  completedAt: string | null
+  createdAt: string
+}
+
+export interface StartedTestRun extends TestRun {
+  /** Approved tests that match the choice but cannot run there. */
+  leftOut: { title: string; reason: string }[]
+}
+
+export interface StartTestRunPayload {
+  connectionId: string
+  environmentId: string
+  testCaseIds?: string[]
+  modules?: ApplicationModule[]
+  types?: TestType[]
+  confirmProduction?: boolean
+}
+
+export interface Evidence {
+  id: string
+  kind: 'SCREENSHOT' | 'TRACE' | 'LOG'
+  sizeBytes: number
+}
+
+export interface FailureAnalysis {
+  status: 'QUEUED' | 'COMPLETED' | 'FAILED'
+  model: string
+  observed?: string
+  possibleCauses?: string[]
+  severity?: 'HIGH' | 'MEDIUM' | 'LOW'
+  nextSteps?: string[]
+  error?: string
+}
+
+export interface TestResult {
+  id: string
+  testCaseId: string | null
+  /** The test as it was approved. */
+  snapshotJson: {
+    title: string
+    module: ApplicationModule
+    type: TestType
+    steps: TestStep[]
+    assertions: TestAssertion[]
+  }
+  /** Null until the test has ended. */
+  status: TestResultStatus | null
+  attempts: number
+  durationMs: number | null
+  errorSummary: string | null
+  metricsJson: {
+    steps: { ok: boolean; durationMs: number; detail: string | null }[]
+    checks: { ok: boolean; detail: string | null }[]
+  } | null
+  aiAnalysisJson: FailureAnalysis | null
+  evidence: Evidence[]
+}
+
 export interface Paginated<T> {
   items: T[]
   total: number

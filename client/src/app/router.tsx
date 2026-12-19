@@ -10,6 +10,8 @@ import { RequirementPage } from '../features/requirements/RequirementPage'
 import { RequirementsPage } from '../features/requirements/RequirementsPage'
 import { TestCasePage } from '../features/test-cases/TestCasePage'
 import { TestCasesPage } from '../features/test-cases/TestCasesPage'
+import { TestRunPage } from '../features/test-runs/TestRunPage'
+import { TestRunsPage } from '../features/test-runs/TestRunsPage'
 import { NotFoundPage } from './NotFoundPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
@@ -35,6 +37,8 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/requirements/:requirementId', element: <RequirementPage /> },
           { path: 'projects/:id/test-cases', element: <TestCasesPage /> },
           { path: 'projects/:id/test-cases/:testCaseId', element: <TestCasePage /> },
+          { path: 'projects/:id/test-runs', element: <TestRunsPage /> },
+          { path: 'projects/:id/test-runs/:runId', element: <TestRunPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

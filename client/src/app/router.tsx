@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout'
 import { DashboardPage } from '../features/dashboard/DashboardPage'
 import { ProjectsPage } from '../features/projects/ProjectsPage'
 import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
+import { ConnectionsPage } from '../features/connections/ConnectionsPage'
 import { NotFoundPage } from './NotFoundPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
@@ -21,6 +22,7 @@ export const router = createBrowserRouter([
           { index: true, element: <DashboardPage /> },
           { path: 'projects', element: <ProjectsPage /> },
           { path: 'projects/:id', element: <ProjectDetailsPage /> },
+          { path: 'projects/:id/connections', element: <ConnectionsPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

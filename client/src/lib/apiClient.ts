@@ -7,6 +7,11 @@ import type {
   TestRun,
   PerformanceRun,
   PerformanceRunResults,
+  ComparedTest,
+  PerformanceComparison,
+  ReportHistory,
+  ReportOverview,
+  ReportSummary,
   StartPerformanceRunPayload,
   TemplateResult,
   TestCase,
@@ -20,7 +25,6 @@ import type {
   StartDiscoveryPayload,
   ApiEndpointDetails,
   ApiImportResult,
-  ApiInfo,
   ApiMessage,
   AuthResponse,
   Connection,
@@ -132,20 +136,6 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
 async function request<T>(path: string, init?: RequestInit, auth?: boolean): Promise<T> {
   const response = await send(path, init, auth)
   return parse(await response.text()) as T
-}
-
-export async function getApiInfo(signal?: AbortSignal): Promise<ApiInfo> {
-  const response = await fetch(API_BASE_URL, {
-    headers: { Accept: 'application/json' },
-    signal,
-  })
-  if (!response.ok) {
-    throw new ApiError(
-      `API request failed with status ${response.status}`,
-      response.status,
-    )
-  }
-  return (await response.json()) as ApiInfo
 }
 
 export const authApi = {
@@ -454,6 +444,8 @@ export const planningApi = {
   },
 }
 
+const loadFile = async (path: string) => (await send(path)).blob()
+
 export const testRunsApi = {
   list(projectId: string, { status, page, limit }: { status: string; page: number; limit: number }) {
     const query = new URLSearchParams({ page: String(page), limit: String(limit) })
@@ -475,8 +467,11 @@ export const testRunsApi = {
   explain(resultId: string) {
     return request<TestResult>(`/test-results/${resultId}/analysis`, { method: 'POST' })
   },
-  async loadEvidence(id: string) {
-    return (await send(`/evidence/${id}`)).blob()
+  loadEvidence(id: string) {
+    return loadFile(`/evidence/${id}`)
+  },
+  loadCsv(id: string) {
+    return loadFile(`/test-runs/${id}/results.csv`)
   },
 }
 
@@ -500,5 +495,36 @@ export const performanceApi = {
   },
   explain(id: string) {
     return request<PerformanceRunResults>(`/performance-runs/${id}/analysis`, { method: 'POST' })
+  },
+  loadCsv(id: string) {
+    return loadFile(`/performance-runs/${id}/results.csv`)
+  },
+}
+
+/** An empty environment means the one that was tested last. */
+const inEnvironment = (environmentId: string) => (environmentId ? `?${new URLSearchParams({ environmentId })}` : '')
+
+export const reportsApi = {
+  overview() {
+    return request<ReportOverview>('/reports/overview')
+  },
+  summary(projectId: string, environmentId: string) {
+    return request<ReportSummary>(`/projects/${projectId}/reports/summary${inEnvironment(environmentId)}`)
+  },
+  history(projectId: string, environmentId: string) {
+    return request<ReportHistory>(`/projects/${projectId}/reports/history${inEnvironment(environmentId)}`)
+  },
+  compareTestRuns(projectId: string, from: string, to: string) {
+    return request<{ tests: ComparedTest[] }>(
+      `/projects/${projectId}/reports/test-run-comparison?${new URLSearchParams({ from, to })}`,
+    )
+  },
+  comparePerformanceRuns(projectId: string, from: string, to: string) {
+    return request<PerformanceComparison>(
+      `/projects/${projectId}/reports/performance-comparison?${new URLSearchParams({ from, to })}`,
+    )
+  },
+  loadTestsCsv(projectId: string, environmentId: string) {
+    return loadFile(`/projects/${projectId}/reports/tests.csv${inEnvironment(environmentId)}`)
   },
 }

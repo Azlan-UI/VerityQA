@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AiAnalysis } from '../../components/common/AiAnalysis'
+import { ExportButtons } from '../../components/common/ExportButtons'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, performanceApi, testRunsApi } from '../../lib/apiClient'
@@ -135,6 +136,7 @@ function RunDetails({ runId }: { runId: string }) {
         actions={
           <div className="row-actions">
             {back}
+            {!active && results && <ExportButtons name="performance-test" loadCsv={() => performanceApi.loadCsv(runId)} onError={setError} />}
             {active ? (
               <button className="button button--danger" disabled={busy} onClick={() => void act(() => performanceApi.cancel(runId))}>Stop the test</button>
             ) : (
@@ -228,7 +230,7 @@ function RunDetails({ runId }: { runId: string }) {
         )}
 
         {canExplain && (
-          <article className="card stack">
+          <article className={`card stack${analysis ? '' : ' no-print'}`}>
             <h2 className="card__title">AI explanation</h2>
             {analysis && <AiAnalysis analysis={analysis} />}
             {analysis?.status !== 'QUEUED' && (

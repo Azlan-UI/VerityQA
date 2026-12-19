@@ -8,6 +8,7 @@ import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
 import { ConnectionsPage } from '../features/connections/ConnectionsPage'
 import { ApiEndpointsPage } from '../features/api-imports/ApiEndpointsPage'
 import { DiscoveryPage } from '../features/discovery/DiscoveryPage'
+import { ReportPage } from '../features/reports/ReportPage'
 import { RequirementPage } from '../features/requirements/RequirementPage'
 import { RequirementsPage } from '../features/requirements/RequirementsPage'
 import { TestCasePage } from '../features/test-cases/TestCasePage'
@@ -43,6 +44,7 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/test-runs/:runId', element: <TestRunPage /> },
           { path: 'projects/:id/performance-runs', element: <PerformanceRunsPage /> },
           { path: 'projects/:id/performance-runs/:runId', element: <PerformanceRunPage /> },
+          { path: 'projects/:id/report', element: <ReportPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

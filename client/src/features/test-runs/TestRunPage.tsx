@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
+import { ExportButtons } from '../../components/common/ExportButtons'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, testRunsApi } from '../../lib/apiClient'
@@ -98,6 +99,7 @@ function RunDetails({ runId }: { runId: string }) {
         actions={
           <div className="row-actions">
             {back}
+            {!active && <ExportButtons name="test-run" loadCsv={() => testRunsApi.loadCsv(runId)} onError={setError} />}
             {active && <button className="button button--danger" disabled={busy} onClick={() => void cancel()}>Cancel run</button>}
             {!active && unfinished.length > 0 && (
               <button className="button" onClick={() => setRerunning(true)}>Run {countTests(unfinished.length)} again</button>

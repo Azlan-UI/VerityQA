@@ -44,7 +44,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
 
   if (evidence.length === 0) return null
   return (
-    <div>
+    <div className={opened ? undefined : 'no-print'}>
       <h3 className="list-title">Evidence</h3>
       <div className="row-actions evidence-actions">
         {evidence.map((item) => (

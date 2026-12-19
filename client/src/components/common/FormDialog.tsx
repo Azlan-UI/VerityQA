@@ -5,6 +5,7 @@ interface FormDialogProps {
   title: string
   submitLabel: string
   danger?: boolean
+  wide?: boolean
   children: ReactNode
   /** Rejects to keep the dialog open and show the error. */
   onSubmit: () => Promise<void>
@@ -12,7 +13,7 @@ interface FormDialogProps {
 }
 
 /** Modal form on the native dialog element, which traps focus and closes on Escape. */
-export function FormDialog({ title, submitLabel, danger, children, onSubmit, onClose }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, danger, wide, children, onSubmit, onClose }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [saving, setSaving] = useState(false)
@@ -39,7 +40,7 @@ export function FormDialog({ title, submitLabel, danger, children, onSubmit, onC
   return (
     <dialog
       ref={ref}
-      className="dialog card modal"
+      className={`dialog card modal${wide ? ' dialog--wide' : ''}`}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault()

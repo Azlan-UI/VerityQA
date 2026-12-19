@@ -504,6 +504,17 @@ code {
 .empty-state { padding:24px 8px; text-align:center; }
 .dialog-backdrop { position:fixed; inset:0; background:rgba(2,6,23,0.6); display:grid; place-items:center; padding:20px; z-index:50; }
 .dialog { width:min(100%,560px); max-height:calc(100vh - 40px); overflow:auto; }
+.dialog--wide { width:min(100%,820px); }
+.form-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:14px; }
+.row-list { display:grid; gap:10px; min-width:0; margin:0; padding:0; border:0; }
+.row-list legend { margin-bottom:8px; padding:0; font-size:13px; color:#cbd5e1; }
+.edit-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; }
+.edit-row .input { flex:1 1 170px; width:auto; min-width:0; }
+.row-actions--center { justify-content:center; }
+.row-actions .muted { margin:0; }
+.list-title { margin:0; font-size:14px; }
+.step-list { display:grid; gap:10px; margin:0; padding-left:22px; font-size:14px; overflow-wrap:anywhere; }
+.detail-list--columns { grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); }
 .dialog-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:8px; }
 .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:18px; }
 .detail-list { display:grid; gap:12px; margin:0; }

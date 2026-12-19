@@ -5,6 +5,7 @@ import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, requirementsApi } from '../../lib/apiClient'
 import type { ApplicationModule, RequirementDetails, ScopedModule } from '../../types/api'
+import { DraftingCard } from '../test-cases/DraftingCard'
 import { evidenceSummary, statusOf, TEST_TYPES } from './labels'
 import { RequirementDialog } from './RequirementDialog'
 
@@ -185,6 +186,8 @@ export function RequirementPage() {
           )}
           {status === 'APPROVED' && <p className="muted">Changing the text, modules or test types will need a new approval.</p>}
         </article>
+
+        {status === 'APPROVED' && <DraftingCard requirement={requirement} />}
 
         {editable && analysis.questions.length > 0 && (
           <article className="card stack">

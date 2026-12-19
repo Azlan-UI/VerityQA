@@ -1,4 +1,18 @@
-import type { ModuleEvidence, Requirement, TestType } from '../../types/api'
+import type { ApplicationModule, ModuleEvidence, Requirement, TestType } from '../../types/api'
+
+export const MODULES: ApplicationModule[] = [
+  'Authentication',
+  'User Management',
+  'Profile Management',
+  'Product Catalog',
+  'Search',
+  'Shopping Cart',
+  'Checkout',
+  'Payments',
+  'Orders',
+  'Admin',
+  'Support',
+]
 
 export const TEST_TYPES: Record<TestType, string> = {
   FUNCTIONAL: 'Functional',

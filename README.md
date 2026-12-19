@@ -17,6 +17,9 @@ quality-assurance platform. Implemented so far (Phases 0–6):
 - **Website discovery:** a background worker opens a site's pages in a headless
   browser and lists pages, forms, controls and API calls, without changing
   anything on the site.
+- **Requirements:** a developer describes what to test in plain words and picks
+  modules and test types. VerityQA compares that with what it found, suggests
+  missing modules and waits for approval.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
@@ -153,6 +156,8 @@ See `docs/API.md` for request and response details.
   `GET /api/projects/:id/api-endpoints`.
 - Discovery: `POST` and `GET /api/projects/:id/discovery-runs`,
   `POST …/:runId/cancel`, `GET /api/projects/:id/discovered-pages`.
+- Requirements: CRUD under `/api/projects/:id/requirements`,
+  `POST …/:requirementId/approve`, `GET /api/projects/:id/modules`.
 
 Set `CREDENTIALS_ENCRYPTION_KEY` in `.env` to store test accounts;
 `.env.example` shows how to generate it. VerityQA refuses `localhost` and private

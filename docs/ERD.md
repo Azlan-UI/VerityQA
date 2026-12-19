@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–5)
+# VerityQA — Core ERD (Phases 1–6)
 
-**Status:** Entities implemented for auth, projects, audit logging, connections, and API imports: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, API imports and discovery: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -134,7 +134,7 @@ One deployment of a connection, with its own base URL.
 
 ### ApiEndpoint (`api_endpoints`)
 
-One API operation, imported from a Postman collection or OpenAPI document (or observed during discovery, in a later phase).
+One API operation, imported from a Postman collection or OpenAPI document or observed during discovery.
 
 | Column | Type | Nullable | Default | Notes |
 |---|---|---:|---|---|
@@ -149,10 +149,51 @@ One API operation, imported from a Postman collection or OpenAPI document (or ob
 | `response_examples_json` | `jsonb` | No | `[]` | Declared responses, with secrets redacted. |
 | `has_scripts` | `boolean` | No | `false` | The Postman request has scripts to review before execution. |
 | `source` | `api_endpoint_source_enum` | No | - | `POSTMAN`, `OPENAPI` or `OBSERVED`. |
+| `discovery_run_id` | `uuid` | Yes | `NULL` | Run that first observed it, `ON DELETE SET NULL`; null for imported endpoints. |
 
 Unique per connection by method and path, ignoring path-parameter names (`UQ_api_endpoints_connection_method_path`).
 
 **Relationships:** `ApplicationConnection` 1 — * `ApiEndpoint`.
+
+### DiscoveryRun (`discovery_runs`)
+
+One read-only crawl of one environment. Runs are kept as history; starting again creates a new run.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `application_connections (id, project_id)`, `ON DELETE CASCADE`. |
+| `environment_id` | `uuid` | Yes | - | FK to `environments.id`, `ON DELETE SET NULL`. |
+| `base_url` | `varchar(2048)` | No | - | The environment's base URL when the run was created. |
+| `start_paths` | `text[]` | No | `{}` | Extra paths to visit. |
+| `status` | `discovery_run_status_enum` | No | `QUEUED` | `QUEUED`, `RUNNING`, `COMPLETED`, `FAILED` or `CANCELLED`. |
+| `limits_json` | `jsonb` | No | - | The limits that applied. |
+| `summary_json` | `jsonb` | Yes | `NULL` | Counts, the limit that stopped the crawl, blocked hosts and skipped links. |
+| `error_summary` | `varchar(500)` | Yes | `NULL` | Why the run failed. |
+| `started_at`, `completed_at` | `timestamptz` | Yes | `NULL` | |
+| `created_by_id` | `uuid` | Yes | - | FK to `users.id`, `ON DELETE SET NULL`. |
+
+`UQ_discovery_runs_active_environment` allows one queued or running run per environment.
+
+### DiscoveredPage (`discovered_pages`)
+
+One page seen by one run. `created_at` is the spec's `discoveredAt`.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `discovery_run_id`, `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `discovery_runs`, `ON DELETE CASCADE`. |
+| `url` | `varchar(2048)` | No | - | Unique per run; secret-looking query values are redacted. |
+| `path` | `varchar(1024)` | No | - | |
+| `title` | `varchar(500)` | Yes | `NULL` | |
+| `status` | `discovered_page_status_enum` | No | - | `ACCESSIBLE`, `PROTECTED`, `REDIRECTED` or `INACCESSIBLE`. |
+| `http_status` | `smallint` | Yes | `NULL` | |
+| `detail` | `varchar(2048)` | Yes | `NULL` | Why it is not accessible, or where it redirected to. |
+| `depth` | `smallint` | No | - | Links followed to reach it. |
+| `page_type`, `module_candidate` | `varchar(60)` | Yes | `NULL` | Guesses from the page's structure, not facts. |
+| `elements_json` | `jsonb` | Yes | `NULL` | Headings, links, buttons, forms, fields and landmarks. No field values. |
+
+**Relationships:** `ApplicationConnection` 1 — * `DiscoveryRun` 1 — * `DiscoveredPage`; `DiscoveryRun` 1 — * observed `ApiEndpoint`.
 
 ## Migrations
 
@@ -162,6 +203,7 @@ Unique per connection by method and path, ignoring path-parameter names (`UQ_api
 - `1764067575000-DropRedundantUserEmailIndex.ts` - drops the index that duplicated `UQ_users_email`.
 - `1764067576000-CreateConnectionsAndEnvironments.ts` - creates `application_connections`, `environments` and their enums, constraints and indexes.
 - `1764067577000-CreateApiEndpoints.ts` - creates `api_endpoints`, its enums and indexes.
+- `1764067578000-CreateDiscovery.ts` - creates `discovery_runs` and `discovered_pages`, and links observed endpoints to their run.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

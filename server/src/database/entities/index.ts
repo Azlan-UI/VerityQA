@@ -10,3 +10,6 @@ export * from './application-connection.entity';
 export * from './environment.entity';
 export * from './api-endpoint.enums';
 export * from './api-endpoint.entity';
+export * from './discovery.enums';
+export * from './discovery-run.entity';
+export * from './discovered-page.entity';

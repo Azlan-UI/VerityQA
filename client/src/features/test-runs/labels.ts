@@ -34,7 +34,7 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`
 }
 
-export function summarize({ summaryJson }: TestRun): string {
+export function summarize({ summaryJson }: Pick<TestRun, 'summaryJson'>): string {
   if (!summaryJson) return ''
   const { passed, failed, blocked, inconclusive, skipped } = summaryJson
   return [

@@ -1,9 +1,3 @@
-export interface ApiInfo {
-  name: string
-  version: string
-  status: 'ok'
-}
-
 export type UserRole = 'ADMIN' | 'DEVELOPER'
 export type UserStatus = 'ACTIVE' | 'DISABLED'
 export type ProjectStatus = 'ACTIVE' | 'ARCHIVED'
@@ -548,6 +542,106 @@ export interface PerformanceRunResults {
   resultsJson: PerformanceResults | null
   aiAnalysisJson: FailureAnalysis | null
   evidence: { id: string; sizeBytes: number }[]
+}
+
+/** `approved` is the sum of the others. */
+export type TestCounts = Record<'approved' | 'passed' | 'failed' | 'blocked' | 'inconclusive' | 'notRun', number>
+
+export interface ReportEnvironment {
+  id: string
+  name: string
+  type: EnvironmentType
+  baseUrl: string
+  connectionName: string
+}
+
+export interface ReportPerformanceRun extends Pick<PerformanceRun, 'id' | 'type' | 'status' | 'baseUrl' | 'createdAt'> {
+  environmentName: string
+  virtualUsers: number
+  totals: PerformanceResults['totals']
+  bestStep: PerformanceResults['bestStep']
+  degradedAtUsers: PerformanceResults['degradedAtUsers']
+  firstDegraded: PerformanceResults['firstDegraded']
+}
+
+export interface ReportTestRun
+  extends Pick<TestRun, 'id' | 'status' | 'baseUrl' | 'totalTests' | 'summaryJson' | 'startedAt' | 'completedAt' | 'createdAt'> {
+  environmentName: string
+}
+
+export interface EndpointHealth {
+  method: HttpMethod
+  path: string
+  passed: number
+  failed: number
+  /** Blocked or inconclusive. */
+  unclear: number
+  performance: { runId: string; testedAt: string; p95Ms: number | null; errorPercent: number; passed: boolean } | null
+}
+
+export interface ReportSummary {
+  generatedAt: string
+  projectName: string
+  environments: ReportEnvironment[]
+  /** Null before the first run. */
+  environment: ReportEnvironment | null
+  tests: TestCounts
+  modules: (TestCounts & { module: ApplicationModule })[]
+  problems: {
+    testCaseId: string
+    title: string
+    module: ApplicationModule
+    type: TestType
+    status: TestResultStatus
+    errorSummary: string | null
+    testRunId: string
+    testedAt: string
+  }[]
+  endpoints: EndpointHealth[]
+  totalEndpoints: number
+  performance: ReportPerformanceRun | null
+}
+
+export interface ReportHistory {
+  /** The newest first. */
+  testRuns: ReportTestRun[]
+  performanceRuns: ReportPerformanceRun[]
+  frequentFailures: { testCaseId: string; title: string; runs: number; failed: number }[]
+}
+
+export type TestChange = 'BROKEN' | 'FIXED' | 'UNCLEAR' | 'ADDED' | 'REMOVED' | 'SAME'
+
+export interface ComparedTest {
+  title: string
+  module: string
+  change: TestChange
+  from: TestResultStatus | null
+  to: TestResultStatus | null
+  fromDurationMs: number | null
+  toDurationMs: number | null
+  edited: boolean
+}
+
+type ComparedStats = { p95Ms: number | null; errorPercent: number } | null
+
+export interface PerformanceComparison {
+  from: ReportPerformanceRun
+  to: ReportPerformanceRun
+  sameLoad: boolean
+  endpoints: { method: string; path: string; from: ComparedStats; to: ComparedStats }[]
+}
+
+export interface ReportOverview {
+  projects: { id: string; name: string; lastRunAt: string | null; tests: TestCounts }[]
+  recentRuns: {
+    kind: 'TEST' | 'PERFORMANCE'
+    id: string
+    projectId: string
+    projectName: string
+    environmentName: string
+    status: TestRunStatus | PerformanceRunStatus
+    createdAt: string
+  }[]
 }
 
 export interface Paginated<T> {

@@ -84,7 +84,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
         </div>
         <EvidenceView evidence={result.evidence} title={test.title} />
         {canExplain(result) && (
-          <div>
+          <div className={analysis ? undefined : 'no-print'}>
             <h3 className="list-title">AI explanation</h3>
             {error && <div className="alert alert--danger" role="alert">{error}</div>}
             {analysis && <AiAnalysis analysis={analysis} />}
@@ -98,7 +98,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
           </div>
         )}
         {result.testCaseId && (
-          <Link className="table-link" to={`/projects/${projectId}/test-cases/${result.testCaseId}`}>Open the test case</Link>
+          <Link className="table-link no-print" to={`/projects/${projectId}/test-cases/${result.testCaseId}`}>Open the test case</Link>
         )}
       </div>
     </details>

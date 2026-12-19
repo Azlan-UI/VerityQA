@@ -572,3 +572,22 @@ code {
 .chart__dot { position:absolute; width:8px; height:8px; box-sizing:content-box; border:2px solid var(--surface); border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; }
 .chart__seconds { display:flex; justify-content:space-between; margin:8px 0 0 74px; color:var(--muted); font-size:12px; }
 .chart-table { max-height:320px; margin-top:10px; }
+
+/* Paper is white, so the page is printed with dark text and without controls. */
+@media print {
+  :root { --bg:#fff; --surface:#fff; --surface-raised:#fff; --border:#cbd5e1; --text:#0f172a; --muted:#475569; --accent:#0369a1; --success:#166534; --warning:#92400e; --danger:#b91c1c; color-scheme:light; }
+  body { background:#fff; }
+  .sidebar, .app-header, .app-footer, .skip-link, .button, .page-header__actions, .no-print { display:none !important; }
+  .app-shell { display:block; }
+  .app-content { max-width:none; padding:0; }
+  .card { background:none; box-shadow:none; }
+  .status-badge, .alert { color:var(--text); background:none; border-color:var(--muted); }
+  .field, .row-list legend { color:var(--muted); }
+  .chart__body { display:flex; align-items:flex-start; }
+  .chart__axis { flex:0 0 64px; height:146px; }
+  .chart__plot { flex:1; }
+  .chart-table, .code-block { max-height:none; }
+  .table-wrap, .table-card { overflow:visible; }
+  .chart, .result-card summary, tr { break-inside:avoid; }
+  .card__title { break-after:avoid; }
+}

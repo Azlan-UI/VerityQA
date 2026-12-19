@@ -70,7 +70,12 @@ export class AuditService {
   async findAll(query: ListAuditLogsQueryDto): Promise<PaginatedAuditLogs> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const qb = this.auditLogs.createQueryBuilder('audit');
+    const qb = this.auditLogs
+      .createQueryBuilder('audit')
+      .leftJoin('audit.actor', 'actor')
+      .addSelect(['actor.id', 'actor.name', 'actor.email'])
+      .leftJoin('audit.project', 'project')
+      .addSelect(['project.id', 'project.name']);
 
     if (query.actorId)
       qb.andWhere('audit.actorId = :actorId', { actorId: query.actorId });
@@ -86,6 +91,7 @@ export class AuditService {
       qb.andWhere('audit.createdAt <= :to', { to: new Date(query.to) });
 
     qb.orderBy('audit.createdAt', 'DESC')
+      .addOrderBy('audit.id')
       .skip((page - 1) * limit)
       .take(limit);
 

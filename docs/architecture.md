@@ -1,7 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–10 implemented, from the foundation to test runs and
-performance runs. This document describes what exists now and
+**Status:** Phases 0–12 implemented, from the foundation to reports and
+administration. This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -113,6 +113,13 @@ a developer wants it. The answer is an opinion and never changes a result.
    checked, so redirects and DNS changes cannot bypass them. The browser cannot
    resolve names itself.
 4. The worker checks every second whether the run was cancelled.
+
+### Stopping a project
+
+`ProjectWork` lets discovery, planning, test runs and performance runs register how
+their active runs are cancelled. Archiving a project or disabling its owner calls all
+of them in the same transaction. Every start first takes a shared lock on the project
+with `ProjectsService.lockActive`, so no run can slip in while it is being archived.
 
 ## Fixed technology decisions
 

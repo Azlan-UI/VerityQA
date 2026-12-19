@@ -4,9 +4,10 @@
 
 ## Current coverage
 
-Phase 0 contains one foundation request:
-
 - `GET {{baseUrl}}/api` - checks the API metadata response.
+- Administration: the audit log is refused for a new developer (403) and open to
+  an administrator (200). Set `adminEmail` and `adminPassword` in your own copy;
+  never commit them.
 
 The collection will grow to the required delivery suite (valid CRUD, invalid
 DTO, missing/expired token, forbidden role and an end-to-end workflow) as those

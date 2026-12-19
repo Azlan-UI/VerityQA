@@ -11,6 +11,7 @@ import { Queue } from 'bullmq';
 import {
   DataSource,
   EntityManager,
+  In,
   QueryFailedError,
   Repository,
 } from 'typeorm';
@@ -29,6 +30,7 @@ import type { Paginated } from '../discovery/discovery.service';
 import { EvidenceService, type Inventory } from '../evidence/evidence.service';
 import { addJob } from '../jobs/add-job';
 import { PLANNING_QUEUE, type PlanningJob } from '../jobs/queues';
+import { ProjectWork } from '../projects/project-work';
 import { ProjectsService } from '../projects/projects.service';
 import { saveDrafts } from '../test-cases/draft-writer';
 import { TEST_CASE_TYPES } from '../test-cases/plan-rules';
@@ -65,7 +67,20 @@ export class AiPlanningService {
     private readonly evidence: EvidenceService,
     private readonly ollama: OllamaClient,
     private readonly audit: AuditService,
-  ) {}
+    work: ProjectWork,
+  ) {
+    work.register(async (manager, projectIds, actorId) => {
+      const runs = await manager.find(PlanningRun, {
+        where: {
+          projectId: In(projectIds),
+          status: In([PlanningRunStatus.QUEUED, PlanningRunStatus.RUNNING]),
+        },
+        order: { id: 'ASC' },
+        lock: { mode: 'pessimistic_write' },
+      });
+      for (const run of runs) await this.stop(manager, run, actorId);
+    });
+  }
 
   status(): Promise<AiStatus> {
     return this.ollama.status();
@@ -123,10 +138,7 @@ export class AiPlanningService {
       ) {
         throw new ConflictException('This planning run has already ended');
       }
-      run.status = PlanningRunStatus.CANCELLED;
-      run.completedAt = new Date();
-      await manager.save(run);
-      await this.record(manager, AuditAction.UPDATE, run, user);
+      await this.stop(manager, run, user.id);
       return run;
     });
   }
@@ -223,6 +235,17 @@ export class AiPlanningService {
     );
   }
 
+  private async stop(
+    manager: EntityManager,
+    run: PlanningRun,
+    actorId: string,
+  ): Promise<void> {
+    run.status = PlanningRunStatus.CANCELLED;
+    run.completedAt = new Date();
+    await manager.save(run);
+    await this.record(manager, AuditAction.UPDATE, run, actorId);
+  }
+
   private async createRun(
     projectId: string,
     requirementId: string,
@@ -232,6 +255,7 @@ export class AiPlanningService {
     const { model } = this.ollama;
     try {
       return await this.dataSource.transaction(async (manager) => {
+        await this.projects.lockActive(manager, projectId);
         const { id } = await manager.save(
           manager.create(PlanningRun, {
             projectId,
@@ -241,7 +265,7 @@ export class AiPlanningService {
           }),
         );
         const run = await manager.findOneByOrFail(PlanningRun, { id });
-        await this.record(manager, AuditAction.CREATE, run, user);
+        await this.record(manager, AuditAction.CREATE, run, user.id);
         return run;
       });
     } catch (error) {
@@ -262,10 +286,10 @@ export class AiPlanningService {
     manager: EntityManager,
     action: AuditAction,
     { id, projectId, requirementId, status, configJson }: PlanningRun,
-    user: AuthUser,
+    actorId: string,
   ): Promise<void> {
     await this.audit.record(manager, {
-      actorId: user.id,
+      actorId,
       projectId,
       action,
       entityType: 'PlanningRun',

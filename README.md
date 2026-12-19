@@ -30,11 +30,12 @@ quality-assurance platform. Implemented so far (Phases 0–6):
   targets whose ownership was proven can be tested.
 - **Reports:** the current state of every approved test, API endpoint health,
   run history, comparison of two runs, CSV files and pages that print to PDF.
-- **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
-  API.
+- **Administration:** administrators can disable accounts, archive projects,
+  review the audit log, and see whether Redis, the worker and the AI model run.
+  They cannot delete anything or see the passwords of test accounts.
+- **Audit:** transactional, sanitized audit records of important changes.
 
-The administration screens are not implemented yet. They follow the phases in
-`docs/IMPLEMENTATION_PLAN.md`.
+The remaining phase is in `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Stack
 
@@ -161,7 +162,8 @@ See `docs/API.md` for request and response details.
   until they expire), `GET /api/users/me`.
 - Projects: `POST`, `GET`, `GET /:id`, `PATCH /:id`, `DELETE /:id` (archives)
   under `/api/projects`. Developers see only their own projects; admins see all.
-- Admin: `GET /api/admin/ping`, `GET /api/admin/audit-logs`.
+- Admin: `users`, `projects`, `summary`, `system` and `audit-logs` under
+  `/api/admin`.
 - Health: `GET /api`, `GET /api/health/db`.
 - Connections: CRUD under `/api/projects/:id/connections`, with nested
   `/environments`.

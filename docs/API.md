@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–11: all endpoints below are implemented. Later modules are listed under "Not implemented".
+**Status:** Phases 1–12: all endpoints below are implemented.
 
 ## Base URL
 
@@ -96,7 +96,9 @@ Response `200`:
       "entityId": "uuid",
       "safeMetadata": { "name": "...", "status": "ACTIVE" },
       "createdAt": "...",
-      "updatedAt": "..."
+      "updatedAt": "...",
+      "actor": { "id": "uuid", "name": "...", "email": "..." },
+      "project": { "id": "uuid", "name": "..." }
     }
   ],
   "total": 1,
@@ -105,7 +107,26 @@ Response `200`:
 }
 ```
 
+`project` is missing or `null` for actions outside a project.
+
 Security: audit metadata is sanitized; passwords, hashes, JWTs, refresh tokens, API keys, Authorization headers, cookies, and other sensitive credentials are never stored. Failed/unauthorized requests do not create success audit entries.
+
+### `GET /api/admin/users` (ADMIN only)
+Query: `search?` (part of the name or email), `role?`, `status?`, `page?=1`, `limit?=20` (max 100). `200` `{ items, total, page, limit }`, the newest first. An item has `id, name, email, role, status, createdAt, projectCount`, never a password hash.
+
+### `PATCH /api/admin/users/:id/status` (ADMIN only)
+Body `{ "status": "ACTIVE"|"DISABLED" }`. `200` the account. A disabled user cannot sign in, an open session ends with its next request, and all active runs of the user's projects are cancelled. Projects and results are kept. Audited as `UPDATE` of `User`; setting the same status again changes nothing. `409` for the administrator's own account; `404` if the user does not exist.
+
+Accounts cannot be deleted, and roles cannot be changed through the API.
+
+### `GET /api/admin/projects` (ADMIN only)
+Like `GET /api/projects`, with each project's `owner` (`id, name, email, status`). `search` also matches the owner. To archive or restore a project, use `DELETE` and `PATCH /api/projects/:id`.
+
+### `GET /api/admin/summary` (ADMIN only)
+`users` (`active`, `disabled`), `projects` (`active`, `archived`) and, for each kind of run (`DISCOVERY`, `PLANNING`, `TEST`, `PERFORMANCE`): `total`, `lastWeek`, `active` (waiting or running) and `problemsLastDay` (runs that could not be carried out; failed tests do not count).
+
+### `GET /api/admin/system` (ADMIN only)
+`{ checkedAt, database, redis, worker, ai, queues }`. `worker.ready` is `true` when every queue has a worker, and `null` when Redis does not answer. `ai` is the same as `GET /api/ai/status`. `queues` has `name`, `waiting`, `active` and `hasWorker`, and is empty without Redis. Addresses and connection details are not included.
 
 ## Projects (protected, JWT required)
 
@@ -124,10 +145,12 @@ Response: `200` `{ items: Project[], total, page, limit }`, ordered by `createdA
 
 ### `PATCH /api/projects/:id`
 Body: any of `name`, `description` (nullable), `status`.
-`200` updated Project; audits `UPDATE` in same transaction.
+`200` updated Project; audits `UPDATE` in same transaction. `403` when a developer restores a project that an administrator archived (`archivedByAdmin`).
 
 ### `DELETE /api/projects/:id`
 Archive semantics (no hard delete): sets status `ARCHIVED`, audits `DELETE` with `{archived:true}`. `200` `{ "message": "Project archived" }`.
+
+Archiving cancels all active runs of the project. Until it is restored, starting discovery, AI planning, a test run or a performance run gives `409`. The same applies while the owner's account is disabled. If an administrator archives someone else's project, only an administrator can restore it.
 
 ## Connections and environments (protected, JWT required)
 
@@ -564,6 +587,3 @@ For the dashboard: the user's 6 most recently tested active projects with their 
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
-## Not implemented
-
-The admin audit review UI is not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

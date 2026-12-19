@@ -1,10 +1,19 @@
-﻿import { Injectable, NotFoundException } from '@nestjs/common';
+﻿import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
 import { Project } from '../database/entities/project.entity';
 import { ProjectStatus } from '../database/entities/project-status.enum';
 import { AuthUser } from '../auth/auth.types';
+import { User } from '../database/entities/user.entity';
 import { UserRole } from '../database/entities/user-role.enum';
+import { UserStatus } from '../database/entities/user-status.enum';
+import { escapeLike } from '../common/escape-like';
+import { ProjectWork } from './project-work';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
@@ -18,17 +27,13 @@ export interface PaginatedProjects {
   limit: number;
 }
 
-/** Escapes LIKE/ILIKE wildcards so user input matches literally. */
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (c) => `\\${c}`);
-}
-
 @Injectable()
 export class ProjectsService {
   constructor(
     @InjectRepository(Project) private readonly projects: Repository<Project>,
     private readonly dataSource: DataSource,
     private readonly audit: AuditService,
+    private readonly work: ProjectWork,
   ) {}
 
   private canAccessAll(user: AuthUser): boolean {
@@ -119,6 +124,47 @@ export class ProjectsService {
     return record;
   }
 
+  /**
+   * Must come first in a transaction that starts a run. The lock makes sure
+   * that a project cannot be archived without stopping the new run.
+   */
+  async lockActive(manager: EntityManager, id: string): Promise<void> {
+    const project = await manager.findOne(Project, {
+      where: { id },
+      lock: { mode: 'pessimistic_read' },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    if (project.status === ProjectStatus.ARCHIVED) {
+      throw new ConflictException(
+        'This project is archived. Restore it before you start something new.',
+      );
+    }
+    const owner = await manager.findOneByOrFail(User, { id: project.ownerId });
+    if (owner.status !== UserStatus.ACTIVE) {
+      throw new ConflictException(
+        "The account of this project's owner is disabled",
+      );
+    }
+  }
+
+  /** Ends all active runs of a user's projects, for example when the account is disabled. */
+  async stopWorkOf(
+    manager: EntityManager,
+    ownerId: string,
+    actorId: string,
+  ): Promise<void> {
+    const projects = await manager.find(Project, {
+      where: { ownerId },
+      order: { id: 'ASC' },
+      lock: { mode: 'for_no_key_update' },
+    });
+    await this.work.stopAll(
+      manager,
+      projects.map(({ id }) => id),
+      actorId,
+    );
+  }
+
   async update(
     id: string,
     dto: UpdateProjectDto,
@@ -126,14 +172,15 @@ export class ProjectsService {
   ): Promise<Project> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Project);
-      const project = await repo.findOne({ where: { id } });
-      if (!project) throw new NotFoundException('Project not found');
-      this.assertCanAccess(project, user);
+      const project = await this.lock(manager, id, user);
 
       if (dto.name !== undefined) project.name = dto.name.trim();
       if (dto.description !== undefined)
         project.description = dto.description?.trim() || null;
-      if (dto.status !== undefined) project.status = dto.status;
+      // Sending the same status again must not turn it into an administrator's lock.
+      if (dto.status !== undefined && dto.status !== project.status) {
+        await this.changeStatus(manager, project, dto.status, user);
+      }
 
       const saved = await repo.save(project);
       await this.audit.record(manager, {
@@ -151,16 +198,17 @@ export class ProjectsService {
   async remove(id: string, user: AuthUser): Promise<{ message: string }> {
     return this.dataSource.transaction(async (manager) => {
       const repo = manager.getRepository(Project);
-      const project = await repo.findOne({ where: { id } });
-      if (!project) throw new NotFoundException('Project not found');
-      this.assertCanAccess(project, user);
-      if (project.status === ProjectStatus.ARCHIVED) {
+      const project = await this.lock(manager, id, user);
+      const { status, archivedByAdmin } = project;
+      // Archive semantics: soft status change rather than hard delete by default
+      await this.changeStatus(manager, project, ProjectStatus.ARCHIVED, user);
+      if (
+        project.status === status &&
+        project.archivedByAdmin === archivedByAdmin
+      ) {
         // Idempotent: archiving again changes nothing and is not re-audited.
         return { message: 'Project archived' };
       }
-
-      // Archive semantics: soft status change rather than hard delete by default
-      project.status = ProjectStatus.ARCHIVED;
       const saved = await repo.save(project);
       await this.audit.record(manager, {
         actorId: user.id,
@@ -172,5 +220,45 @@ export class ProjectsService {
       });
       return { message: 'Project archived' };
     });
+  }
+
+  private async lock(
+    manager: EntityManager,
+    id: string,
+    user: AuthUser,
+  ): Promise<Project> {
+    const project = await manager.findOne(Project, {
+      where: { id },
+      lock: { mode: 'for_no_key_update' },
+    });
+    if (!project) throw new NotFoundException('Project not found');
+    this.assertCanAccess(project, user);
+    return project;
+  }
+
+  /** The caller has locked the project and saves it. */
+  private async changeStatus(
+    manager: EntityManager,
+    project: Project,
+    status: ProjectStatus,
+    user: AuthUser,
+  ): Promise<void> {
+    const isAdmin = user.role === UserRole.ADMIN;
+    if (status === ProjectStatus.ACTIVE) {
+      if (project.archivedByAdmin && !isAdmin) {
+        throw new ForbiddenException(
+          'An administrator archived this project. Only an administrator can restore it.',
+        );
+      }
+      project.archivedByAdmin = false;
+    } else {
+      if (isAdmin && project.ownerId !== user.id) {
+        project.archivedByAdmin = true;
+      }
+      if (project.status !== ProjectStatus.ARCHIVED) {
+        await this.work.stopAll(manager, [project.id], user.id);
+      }
+    }
+    project.status = status;
   }
 }

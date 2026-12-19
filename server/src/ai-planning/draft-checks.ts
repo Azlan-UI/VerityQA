@@ -21,7 +21,7 @@ import {
   type TestPlan,
   tidyPlan,
 } from '../test-cases/plan-rules';
-import type { EvidenceBundle } from './evidence-bundle';
+import { describeResponse, type EvidenceBundle } from './evidence-bundle';
 
 export interface DraftContext {
   module: ApplicationModule;
@@ -76,7 +76,13 @@ export function checkDraft(
   const plan = tidyPlan({
     inputData: [],
     steps: dto.steps ?? [],
-    assertions: dto.assertions ?? [],
+    // The model sometimes lists every status it can think of; the first is the
+    // one it means, and a test cannot pass with two.
+    assertions: (dto.assertions ?? []).filter(
+      ({ type }, index, all) =>
+        type !== AssertionType.STATUS_IS ||
+        all.findIndex((item) => item.type === type) === index,
+    ),
   });
   const [problem] = [...findPlanProblems(plan), ...findMissingParts(plan)];
   if (problem) return refuse(problem);
@@ -145,11 +151,16 @@ function findUnconfirmed(
       ),
     ];
   });
+  const titles = [...pages.values()]
+    .map(({ title }) => title ?? '')
+    .join('\n')
+    .toLowerCase();
   const allText = seen.join('\n').toLowerCase();
   const unseen = (text: string) => !allText.includes(text.trim().toLowerCase());
   const statuses = [...endpoints.values()].flatMap((endpoint) =>
     endpoint.responseExamplesJson.map(({ status }) => status.toLowerCase()),
   );
+  const responses = [...endpoints.values()].map(describeResponse).join('\n');
   const documented = (value: string) =>
     statuses.some((status) =>
       /xx$/.test(value) || /xx$/.test(status)
@@ -162,9 +173,22 @@ function findUnconfirmed(
       .flatMap(({ target }) => target ?? [])
       .filter(unseen)
       .map((target) => `Discovery did not see a control named "${target}".`),
-    ...assertions.flatMap(({ type, value = '' }) => {
+    ...assertions.flatMap(({ type, target = '', value = '' }) => {
+      if (
+        type === AssertionType.TITLE_CONTAINS &&
+        !titles.includes(value.toLowerCase())
+      ) {
+        return [`Discovery did not see "${value}" in a page title.`];
+      }
       if (type === AssertionType.TEXT_VISIBLE && unseen(value)) {
         return [`Discovery did not see the text "${value}".`];
+      }
+      if (
+        (type === AssertionType.BODY_HAS ||
+          type === AssertionType.BODY_EQUALS) &&
+        !responses.includes(target.split('.').at(-1) ?? '')
+      ) {
+        return [`No response field "${target}" is documented.`];
       }
       if (type === AssertionType.STATUS_IS && !documented(value)) {
         return [`Status ${value} is not documented for this module.`];

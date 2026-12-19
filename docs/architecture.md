@@ -57,7 +57,8 @@ Ollama is not started by the application, and nothing depends on it at startup.
 2. The worker asks the model about one module at a time. `evidence-bundle.ts`
    decides what the model may see: names and types, with secrets and email
    addresses removed.
-3. A JSON schema limits the answer. `draft-checks.ts` then checks it again and
+3. A JSON schema limits the answer to real pages, controls and methods, because a
+   small model chooses from a list far better than it copies. `draft-checks.ts` then checks it again and
    never trusts it: known evidence, allowed actions, discovered paths only.
 4. Drafts that pass are saved as `DRAFT`. Only a developer can approve them.
 

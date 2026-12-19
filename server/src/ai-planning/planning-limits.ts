@@ -1,6 +1,6 @@
 export const PLANNING_LIMITS = {
   /** Change this whenever the prompt or schema changes. */
-  promptVersion: 1,
+  promptVersion: 2,
   contextTokens: 8192,
   maxCases: 10,
   /** For the whole run, including loading the model. */

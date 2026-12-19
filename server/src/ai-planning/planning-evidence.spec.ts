@@ -9,6 +9,7 @@ import { TEST_CASE_TYPES } from '../test-cases/plan-rules';
 import { checkDraft } from './draft-checks';
 import { buildBundle, redactText } from './evidence-bundle';
 import { PLANNING_LIMITS } from './planning-limits';
+import { buildSchema, isPlannable } from './planning-prompt';
 import { buildTemplates } from './templates';
 
 const page = (overrides: Partial<DiscoveredPage> = {}) =>
@@ -101,6 +102,53 @@ describe('buildBundle', () => {
   });
 });
 
+describe('buildSchema', () => {
+  const schemaFor = (
+    types: TestType[],
+    pages: DiscoveredPage[],
+    endpoints: ApiEndpoint[],
+  ) =>
+    JSON.stringify(
+      buildSchema({
+        types,
+        bundle: buildBundle({ pages, endpoints }),
+        description: '',
+        module: ApplicationModule.AUTHENTICATION,
+        existing: [],
+        count: 2,
+      }),
+    );
+
+  it('offers only actions and names that the page has', () => {
+    const schema = schemaFor([TestType.FUNCTIONAL], [page()], []);
+    expect(schema).toContain('"enum":["Log in"]');
+    expect(schema).toContain('"enum":["Email"]');
+    expect(schema).toContain('"enum":["/login"]');
+    for (const missing of ['SELECT', 'CHECK', 'REQUEST', 'ACCESSIBLE']) {
+      expect(schema).not.toContain(`"${missing}"`);
+    }
+  });
+
+  it('offers response checks only when the response is described', () => {
+    const describe = (schema?: object) =>
+      schemaFor(
+        [TestType.API],
+        [],
+        [endpoint({ responseExamplesJson: [{ status: '200', schema }] })],
+      );
+    expect(describe()).not.toContain('BODY_HAS');
+    expect(
+      describe({ type: 'object', properties: { id: { type: 'integer' } } }),
+    ).toContain('BODY_HAS');
+  });
+
+  it('knows when the evidence does not fit the test types', () => {
+    const bundle = buildBundle({ pages: [page()], endpoints: [] });
+    expect(isPlannable({ types: [TestType.API], bundle })).toBe(false);
+    expect(isPlannable({ types: [TestType.ACCESSIBILITY], bundle })).toBe(true);
+  });
+});
+
 describe('checkDraft', () => {
   const pages = [page()];
   const endpoints = [endpoint()];
@@ -131,6 +179,34 @@ describe('checkDraft', () => {
   it('accepts a test built from the evidence', () => {
     expect(check({})).toMatchObject({
       draft: { targetPageId: 'page-1', assumptionsJson: [] },
+    });
+  });
+
+  it('keeps one status and notes undocumented ones', () => {
+    const result = checkDraft(
+      {
+        ...good,
+        evidence: 'E1',
+        steps: [
+          {
+            action: 'REQUEST',
+            method: 'POST',
+            path: '/api/users/1',
+            body: '{}',
+          },
+        ],
+        assertions: [
+          { type: 'STATUS_IS', value: '400' },
+          { type: 'STATUS_IS', value: '404' },
+        ],
+      },
+      context,
+    );
+    expect(result).toMatchObject({
+      draft: {
+        assertionsJson: [{ type: 'STATUS_IS', value: '400' }],
+        assumptionsJson: ['Status 400 is not documented for this module.'],
+      },
     });
   });
 

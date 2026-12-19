@@ -116,6 +116,18 @@ function describeExample(value: unknown, depth = 0): string {
   return typeof value;
 }
 
+/** The fields of a successful response, if the import described them. */
+export function describeResponse(endpoint: ApiEndpoint): string | undefined {
+  const success = endpoint.responseExamplesJson.find(
+    ({ status, schema, example }) =>
+      status.startsWith('2') && (isObject(schema) || example !== undefined),
+  );
+  if (!success) return undefined;
+  return isObject(success.schema)
+    ? describeSchema(success.schema)
+    : describeExample(success.example);
+}
+
 function describeEndpoint(ref: string, endpoint: ApiEndpoint): string {
   const { method, path, summary, authType } = endpoint;
   const lines = [
@@ -144,6 +156,8 @@ function describeEndpoint(ref: string, endpoint: ApiEndpoint): string {
   if (statuses.length > 0) {
     lines.push(`  documented statuses: ${listOf(statuses, 10)}`);
   }
+  const response = describeResponse(endpoint);
+  if (response) lines.push(`  response: ${response}`);
   return lines.join('\n');
 }
 

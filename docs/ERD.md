@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phase 1/2/3 Slice)
+# VerityQA — Core ERD (Phases 1–4)
 
-**Status:** Core entities implemented for auth, projects, and centralized audit logging: `User`, `Project`, `AuditLog`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, and connections: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -12,7 +12,7 @@ Represents a platform account. Authentication/project services are not implement
 |---|---|---:|---|---|
 | `id` | `uuid` | No | `gen_random_uuid()` | Primary key. PostgreSQL UUID generated via `pgcrypto`. |
 | `name` | `varchar(120)` | No | - | Display name. |
-| `email` | `varchar(255)` | No | - | Unique; normalized by application/seed before insert. Indexed (`UQ_users_email`, `IDX_users_email`). |
+| `email` | `varchar(255)` | No | - | Unique; normalized by application/seed before insert. Indexed by `UQ_users_email`. |
 | `password_hash` | `varchar(255)` | No | - | Password hash only; never plain password. `select: false` in TypeORM entity. |
 | `role` | `user_role_enum` | No | - | `ADMIN` or `DEVELOPER`. Matches backend role convention. |
 | `status` | `user_status_enum` | No | `ACTIVE` | `ACTIVE` or `DISABLED`. |
@@ -22,7 +22,6 @@ Represents a platform account. Authentication/project services are not implement
 **Indexes/constraints**
 - `PK_users_id` primary key on `id`.
 - `UQ_users_email` unique constraint/index on `email`.
-- `IDX_users_email` index on `email` (explicit lookup index).
 - `IDX_users_role` index on `role`.
 - `IDX_users_status` index on `status`.
 
@@ -100,11 +99,46 @@ Immutable-style record of successful important changes. No secrets are stored.
 
 - `AuditLog.project` many-to-one `Project`, nullable, `ON DELETE SET NULL` to preserve audit history if a project is physically removed in a future policy.
 
+### ApplicationConnection (`application_connections`)
+
+A website and/or API a developer is authorized to test. Base URLs live on its environments.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `project_id` | `uuid` | No | - | FK to `projects.id`, `ON DELETE CASCADE`. |
+| `name` | `varchar(120)` | No | - | Unique per project, ignoring case. |
+| `kind` | `connection_kind_enum` | No | - | `WEBSITE`, `API` or `BOTH`. |
+| `allowed_hosts` | `text[]` | No | - | Exact hostnames VerityQA may contact; at least one. |
+| `status` | `connection_status_enum` | No | `ACTIVE` | `ACTIVE` or `ARCHIVED`. |
+| `authorization_confirmed_at` | `timestamptz` | No | - | When the user confirmed they may test the target. |
+
+### Environment (`environments`)
+
+One deployment of a connection, with its own base URL.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `application_connections (id, project_id)`, `ON DELETE CASCADE`, so both always agree. |
+| `name` | `varchar(80)` | No | - | Display name. |
+| `type` | `environment_type_enum` | No | - | `DEVELOPMENT`, `STAGING`, `TESTING` or `PRODUCTION`. |
+| `base_url` | `varchar(2048)` | No | - | Normalized; unique per connection. |
+| `config_json` | `jsonb` | No | `{}` | Non-secret settings only. |
+| `status` | `environment_status_enum` | No | - | `ENABLED` or `DISABLED`. The API creates production environments disabled. |
+| `verification_status` | `verification_status_enum` | No | `UNVERIFIED` | Ownership verification, required before performance runs (Phase 10). |
+| `verified_at` | `timestamptz` | Yes | `NULL` | Last successful verification. |
+| `credentials_encrypted` | `text` | Yes | `NULL` | AES-256-GCM ciphertext of the test account; `select: false`. |
+
+**Relationships:** `Project` 1 — * `ApplicationConnection` 1 — * `Environment`.
+
 ## Migrations
 
 - `1764067572000-InitialDatabaseFoundation.ts` - baseline DB foundation (`pgcrypto` extension).
 - `1764067573000-CreateUserAndProject.ts` - creates enums, `users`, `projects`, indexes, and FK.
 - `1764067574000-CreateAuditLogs.ts` - creates `audit_action_enum`, `audit_logs`, indexes, and FKs.
+- `1764067575000-DropRedundantUserEmailIndex.ts` - drops the index that duplicated `UQ_users_email`.
+- `1764067576000-CreateConnectionsAndEnvironments.ts` - creates `application_connections`, `environments` and their enums, constraints and indexes.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

@@ -82,7 +82,8 @@ export function ProjectDetailsPage() {
         actions={
           <div className="row-actions">
             <Link className="button button--secondary" to="/projects">Back to projects</Link>
-            {project && <button className="button" onClick={() => setEditing(true)}>Edit</button>}
+            {project && <button className="button button--secondary" onClick={() => setEditing(true)}>Edit</button>}
+            {project && <Link className="button" to={`/projects/${project.id}/connections`}>Connections</Link>}
           </div>
         }
       />

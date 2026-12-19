@@ -1,0 +1,62 @@
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { ApiError } from '../../lib/apiClient'
+
+interface FormDialogProps {
+  title: string
+  submitLabel: string
+  danger?: boolean
+  children: ReactNode
+  /** Rejects to keep the dialog open and show the error. */
+  onSubmit: () => Promise<void>
+  onClose: () => void
+}
+
+/** Modal form on the native dialog element, which traps focus and closes on Escape. */
+export function FormDialog({ title, submitLabel, danger, children, onSubmit, onClose }: FormDialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    setSaving(true)
+    setError(null)
+    try {
+      await onSubmit()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
+      setSaving(false)
+    }
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      className="dialog card modal"
+      aria-labelledby={titleId}
+      onCancel={(e) => {
+        e.preventDefault()
+        if (!saving) onClose()
+      }}
+    >
+      <h2 className="card__title" id={titleId}>{title}</h2>
+      {error && <div className="alert alert--danger" role="alert">{error}</div>}
+      <form className="form-grid" onSubmit={(e) => void handleSubmit(e)}>
+        {children}
+        <div className="dialog-actions">
+          <button type="button" className="button button--secondary" onClick={onClose} disabled={saving}>Cancel</button>
+          <button type="submit" className={danger ? 'button button--danger' : 'button'} disabled={saving}>
+            {saving ? 'Saving...' : submitLabel}
+          </button>
+        </div>
+      </form>
+    </dialog>
+  )
+}

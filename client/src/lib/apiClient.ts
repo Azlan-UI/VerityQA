@@ -2,6 +2,13 @@ import type {
   ApiInfo,
   ApiMessage,
   AuthResponse,
+  Connection,
+  ConnectionKind,
+  ConnectionStatus,
+  Environment,
+  EnvironmentStatus,
+  EnvironmentType,
+  PaginatedConnections,
   PaginatedProjects,
   Project,
   ProjectStatus,
@@ -171,5 +178,91 @@ export const projectsApi = {
   },
   remove(id: string) {
     return request<{ message: string }>(`/projects/${id}`, { method: 'DELETE' })
+  },
+}
+
+interface ConnectionFields {
+  name: string
+  kind: ConnectionKind
+  allowedHosts: string[]
+}
+
+interface EnvironmentFields {
+  name: string
+  type: EnvironmentType
+  baseUrl: string
+}
+
+function connectionPath(projectId: string, connectionId: string) {
+  return `/projects/${projectId}/connections/${connectionId}`
+}
+
+function environmentPath(projectId: string, connectionId: string, environmentId: string) {
+  return `${connectionPath(projectId, connectionId)}/environments/${environmentId}`
+}
+
+export const connectionsApi = {
+  list(projectId: string, params: { page: number; limit: number }) {
+    return request<PaginatedConnections>(
+      `/projects/${projectId}/connections?page=${params.page}&limit=${params.limit}`,
+    )
+  },
+  create(projectId: string, payload: ConnectionFields & { authorizationConfirmed: boolean }) {
+    return request<Connection>(`/projects/${projectId}/connections`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  update(
+    projectId: string,
+    connectionId: string,
+    payload: Partial<ConnectionFields> & { status?: ConnectionStatus },
+  ) {
+    return request<Connection>(connectionPath(projectId, connectionId), {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
+  archive(projectId: string, connectionId: string) {
+    return request<{ message: string }>(connectionPath(projectId, connectionId), { method: 'DELETE' })
+  },
+  createEnvironment(projectId: string, connectionId: string, payload: EnvironmentFields) {
+    return request<Environment>(`${connectionPath(projectId, connectionId)}/environments`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  updateEnvironment(
+    projectId: string,
+    connectionId: string,
+    environmentId: string,
+    payload: Partial<EnvironmentFields> & { status?: EnvironmentStatus; confirmProduction?: boolean },
+  ) {
+    return request<Environment>(environmentPath(projectId, connectionId, environmentId), {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
+  removeEnvironment(projectId: string, connectionId: string, environmentId: string) {
+    return request<{ message: string }>(environmentPath(projectId, connectionId, environmentId), {
+      method: 'DELETE',
+    })
+  },
+  setCredentials(
+    projectId: string,
+    connectionId: string,
+    environmentId: string,
+    payload: { username: string; password: string },
+  ) {
+    return request<Environment>(
+      `${environmentPath(projectId, connectionId, environmentId)}/credentials`,
+      { method: 'PUT', body: JSON.stringify(payload) },
+    )
+  },
+  removeCredentials(projectId: string, connectionId: string, environmentId: string) {
+    return request<Environment>(
+      `${environmentPath(projectId, connectionId, environmentId)}/credentials`,
+      { method: 'DELETE' },
+    )
   },
 }

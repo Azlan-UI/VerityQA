@@ -42,6 +42,48 @@ export interface PaginatedProjects {
   limit: number
 }
 
+export type ConnectionKind = 'WEBSITE' | 'API' | 'BOTH'
+export type ConnectionStatus = 'ACTIVE' | 'ARCHIVED'
+export type EnvironmentType = 'DEVELOPMENT' | 'STAGING' | 'TESTING' | 'PRODUCTION'
+export type EnvironmentStatus = 'ENABLED' | 'DISABLED'
+export type VerificationStatus = 'UNVERIFIED' | 'VERIFIED' | 'FAILED'
+
+export interface Environment {
+  id: string
+  projectId: string
+  connectionId: string
+  name: string
+  type: EnvironmentType
+  baseUrl: string
+  configJson: Record<string, unknown>
+  status: EnvironmentStatus
+  verificationStatus: VerificationStatus
+  verifiedAt: string | null
+  hasCredentials: boolean
+  createdAt: string
+  updatedAt: string
+}
+
+export interface Connection {
+  id: string
+  projectId: string
+  name: string
+  kind: ConnectionKind
+  allowedHosts: string[]
+  status: ConnectionStatus
+  authorizationConfirmedAt: string
+  environments: Environment[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface PaginatedConnections {
+  items: Connection[]
+  total: number
+  page: number
+  limit: number
+}
+
 export interface ApiMessage {
   message: string | string[]
   error?: string

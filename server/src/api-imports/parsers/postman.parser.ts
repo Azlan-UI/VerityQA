@@ -6,19 +6,21 @@ import type {
 } from '../../database/entities/api-endpoint.entity';
 import { ApiEndpointSource } from '../../database/entities/api-endpoint.enums';
 import {
+  normalizePath,
+  relativeToBase,
+  toHttpMethod,
+} from '../../common/endpoint-path';
+import {
   cleanText,
   EvidenceCleaner,
   isObject,
   isSecretName,
   type Json,
-} from './evidence-cleaner';
+} from '../../common/evidence-cleaner';
 import {
   EndpointCollector,
   ImportFileError,
-  normalizePath,
-  relativeToBase,
   summarize,
-  toHttpMethod,
   type ImportTarget,
   type ParsedImport,
 } from './parsed-import';

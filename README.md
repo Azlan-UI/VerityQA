@@ -1,7 +1,7 @@
 # VerityQA
 
 VerityQA is a developer-focused, AI-assisted software testing and
-quality-assurance platform. Implemented so far (Phases 0–4):
+quality-assurance platform. Implemented so far (Phases 0–6):
 
 - **Foundation:** React + TypeScript client, NestJS API, PostgreSQL through
   TypeORM migrations, Docker Compose, CI.
@@ -14,10 +14,13 @@ quality-assurance platform. Implemented so far (Phases 0–4):
   encrypted test accounts.
 - **API imports:** Postman collections and OpenAPI 3 files (JSON or YAML) become
   a searchable endpoint list. Importing never calls the API.
+- **Website discovery:** a background worker opens a site's pages in a headless
+  browser and lists pages, forms, controls and API calls, without changing
+  anything on the site.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-Discovery, AI planning, test execution, performance
+AI planning, test execution, performance
 testing and reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -63,10 +66,11 @@ Copy-Item .env.example .env
 On macOS or Linux use `cp .env.example .env`. Never commit `.env`.
 
 Start PostgreSQL and Redis, apply the migrations, optionally create the first
-admin account, then run the applications in two terminals:
+admin account, then run the applications in three terminals:
 
 ```powershell
 npm run db:up
+npm --prefix server run browser:install
 npm --prefix server run migration:run
 npm --prefix server run seed:admin
 npm run dev:server
@@ -76,15 +80,23 @@ npm run dev:server
 from `.env` (see `.env.example`); nothing is hard-coded.
 
 ```powershell
+npm run dev:worker
+```
+
+```powershell
 npm run dev:client
 ```
+
+The worker crawls websites. Without it, the rest of the app works and discovery
+runs wait in the queue. `browser:install` downloads the headless Chromium it uses
+(about 300 MB); run it again after updating Playwright. If PostgreSQL is already
+installed on your computer, start only Redis with `docker compose up -d redis`.
 
 Open `http://localhost:5173`. The client proxies `/api` requests to
 `http://localhost:3000/api`. `GET /api/health/db` reports database readiness.
 
 If host port `5432` or `6379` is already in use, change `POSTGRES_PORT` or
-`REDIS_PORT` in `.env` before starting the containers. Redis is not used by the
-server yet; it arrives with the BullMQ jobs phase.
+`REDIS_PORT` in `.env` before starting the containers.
 
 ## Root commands
 
@@ -93,6 +105,7 @@ server yet; it arrives with the BullMQ jobs phase.
 | `npm run install:all` | Install client and server dependencies |
 | `npm run dev:client` | Start the Vite development server |
 | `npm run dev:server` | Start the NestJS development server |
+| `npm run dev:worker` | Start the background worker |
 | `npm run build` | Build the client and server |
 | `npm run lint` | Lint both packages |
 | `npm run typecheck` | Type-check both packages |
@@ -119,7 +132,8 @@ Current foundation variables:
   to use the development proxy.
 
 Compose reads `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`,
-`POSTGRES_PORT`, `REDIS_PORT` and the optional `REDIS_HOST`. Ollama variables are
+`POSTGRES_PORT` and `REDIS_PORT`. The API and worker read `REDIS_HOST`,
+`REDIS_PORT` and the optional `REDIS_PASSWORD`. Ollama variables are
 reserved for later phases. Do not store real secrets in tracked files.
 
 ## API overview
@@ -137,6 +151,8 @@ See `docs/API.md` for request and response details.
   `/environments`.
 - API imports: `POST /api/projects/:id/api-imports` (file upload),
   `GET /api/projects/:id/api-endpoints`.
+- Discovery: `POST` and `GET /api/projects/:id/discovery-runs`,
+  `POST …/:runId/cancel`, `GET /api/projects/:id/discovered-pages`.
 
 Set `CREDENTIALS_ENCRYPTION_KEY` in `.env` to store test accounts;
 `.env.example` shows how to generate it. VerityQA refuses `localhost` and private
@@ -152,14 +168,16 @@ Run `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` and
 
 The e2e tests run with `NODE_ENV=test` and connect only to `DATABASE_TEST_NAME`
 (default `verityqa_test`), never to the development database, and they empty
-that test database after each suite. Create it once and migrate it:
+that test database after each suite. They need Redis and the crawler's browser,
+and crawl a small site that they start themselves. Create the database once and
+migrate it:
 
 ```powershell
 $env:NODE_ENV='test'; npm --prefix server run migration:run; Remove-Item Env:NODE_ENV
 ```
 
 CI runs the server job (lint, typecheck, build, unit tests, migrations, e2e
-against a disposable PostgreSQL service) and the client job (lint, typecheck,
+against disposable PostgreSQL and Redis services) and the client job (lint, typecheck,
 build) on every pull request and on pushes to `main` and `feature/**`.
 
 The Postman collection in `postman/` currently contains a foundation health

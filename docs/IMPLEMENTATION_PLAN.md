@@ -458,7 +458,8 @@ A module is done only when all of the following are true:
 | 3 Projects and audit | Implemented and verified by e2e tests; frontend screens integrated. |
 | 4 Connections | Implemented: `ApplicationConnection` and `Environment`, SSRF gate, encrypted test accounts, API and UI; verified by unit and e2e tests. Ownership verification is schema only until Phase 10. |
 | 5 API imports | Implemented: `ApiEndpoint`, Postman v2.x and OpenAPI 3.x (JSON/YAML) parsers, upload and list API, and UI; verified by unit and e2e tests, including that imported hosts are never contacted. |
-| 6–13 | Not started. `local-agent/` is a placeholder. No BullMQ, Crawlee, Playwright, Newman, k6 or Ollama code exists. |
+| 6 Website discovery | Implemented: `DiscoveryRun` and `DiscoveredPage`, BullMQ queue, separate worker process, read-only Crawlee/Playwright crawler behind a checking proxy, API; verified by e2e tests against a local test site. Discovery does not sign in, so protected pages are only marked as protected. |
+| 7–13 | Not started. `local-agent/` is a placeholder. No Newman, k6 or Ollama code exists. |
 
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
@@ -466,4 +467,4 @@ A module is done only when all of the following are true:
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** Phase 6 (website discovery), after its open decisions in spec §20 are resolved.
+**Next executable gate:** Phase 7 (requirements and scope reconciliation), after its open decisions in spec §20 are resolved.

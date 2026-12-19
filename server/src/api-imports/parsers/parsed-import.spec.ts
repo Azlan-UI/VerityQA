@@ -77,6 +77,19 @@ describe('updateEndpoint', () => {
     expect(updateEndpoint(postman, endpoint({}))).toEqual(endpoint({}));
   });
 
+  it('gives an observed endpoint the source of the file', () => {
+    const observed = endpoint({
+      source: ApiEndpointSource.OBSERVED,
+      responseExamplesJson: [{ status: '500' }],
+    });
+    const result = updateEndpoint(observed, postman);
+    expect(result.source).toBe('POSTMAN');
+    expect(result.responseExamplesJson.map(({ status }) => status)).toEqual([
+      '200',
+      '500',
+    ]);
+  });
+
   it('keeps the script warning when an OpenAPI file is imported', () => {
     expect(updateEndpoint(postman, openapi).hasScripts).toBe(true);
   });

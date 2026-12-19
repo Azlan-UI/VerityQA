@@ -1,0 +1,44 @@
+import { BullModule } from '@nestjs/bullmq';
+import { DynamicModule, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { DISCOVERY_QUEUE } from './queues';
+
+export const redisConnection = (config: ConfigService) => ({
+  host: config.get<string>('REDIS_HOST') || 'localhost',
+  port: Number(config.get('REDIS_PORT')) || 6379,
+  password: config.get<string>('REDIS_PASSWORD') || undefined,
+});
+
+/** Redis connection and queues, shared by the API and the worker. */
+@Module({})
+export class JobsModule {
+  static forRoot(): DynamicModule {
+    return {
+      module: JobsModule,
+      imports: [
+        BullModule.forRootAsync({
+          inject: [ConfigService],
+          useFactory: (config: ConfigService) => ({
+            connection: redisConnection(config),
+            // Keeps a development worker away from the tests' jobs.
+            prefix: `verityqa-${config.get('NODE_ENV') ?? 'development'}`,
+          }),
+        }),
+      ],
+    };
+  }
+
+  static forDiscovery(): DynamicModule {
+    return BullModule.registerQueue({
+      name: DISCOVERY_QUEUE,
+      defaultJobOptions: {
+        // Only unexpected problems are retried, such as a crashed browser.
+        attempts: 2,
+        backoff: { type: 'fixed', delay: 3000 },
+        // PostgreSQL keeps the history; Redis only holds waiting work.
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    });
+  }
+}

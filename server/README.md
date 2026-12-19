@@ -1,7 +1,7 @@
 # VerityQA Server
 
-NestJS API for VerityQA. The current foundation exposes only API metadata at
-`GET /api`; business modules are added in later phases.
+NestJS API and background worker for VerityQA. See `docs/API.md` for the routes and
+`docs/architecture.md` for how the two processes work together.
 
 ## Commands
 
@@ -10,6 +10,8 @@ Run these from `server/`:
 ```powershell
 npm install
 npm run start:dev
+npm run start:worker:dev
+npm run browser:install
 npm run build
 npm run typecheck
 npm run lint
@@ -31,5 +33,5 @@ Relevant foundation variables:
 - `CLIENT_ORIGIN` - comma-separated CORS allowlist, default
   `http://localhost:5173`.
 
-Database, Redis, authentication and Ollama settings are reserved for the phases
-that introduce those integrations. Never commit a populated `.env`.
+The root `.env.example` documents the database, Redis and authentication settings.
+Ollama settings are reserved for a later phase. Never commit a populated `.env`.

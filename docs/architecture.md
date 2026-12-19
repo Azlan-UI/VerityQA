@@ -1,7 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–5 implemented (foundation, database, auth, projects, audit,
-connections and API imports). This document describes what exists now and
+**Status:** Phases 0–6 implemented (foundation, database, auth, projects, audit,
+connections, API imports and discovery). This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -27,6 +27,8 @@ NestJS API :3000
   |      +--> TargetSafetyModule  SSRF gate: URL, allowlist and DNS checks
   +--> ApiImportsModule  /api/projects/:id/api-imports, /api-endpoints
   |                      (Postman and OpenAPI parsers; metadata only)
+  +--> DiscoveryModule  /api/projects/:id/discovery-runs, /discovered-pages
+  |                      (queues runs and reads results; never crawls)
   +--> AuditModule     transactional audit records
   +--> AdminModule     /api/admin/* (ADMIN only)
   +--> HealthModule    /api/health/db
@@ -34,11 +36,27 @@ NestJS API :3000
   | TypeORM DataSource (DatabaseModule)
   v
 PostgreSQL :5432  (schema owned by migrations; synchronize=false)
+  ^
+  |                      Redis :6379 (BullMQ; holds only run IDs)
+  |                        ^ added by the API, taken by the worker
+Worker process (src/jobs/worker.ts, no HTTP server)
+  +--> DiscoveryWorkerModule: one crawl at a time
+         Crawlee + headless Chromium --> GuardedProxy --> target site
 ```
 
-Redis is defined in `docker-compose.yml` but not used until the BullMQ jobs
-phase. Ollama is not started by the application. Those integrations belong to
-later phases.
+Ollama is not started by the application; it belongs to a later phase.
+
+### Discovery
+
+1. The API stores a `DiscoveryRun` and adds its ID to the queue. PostgreSQL
+   keeps all state, so losing Redis loses no results.
+2. The worker re-checks the target, then opens pages in a fresh browser context
+   each.
+3. All browser traffic goes through `GuardedProxy`, a proxy inside the worker. It
+   applies the SSRF checks to every connection and connects to the address it
+   checked, so redirects and DNS changes cannot bypass them. The browser cannot
+   resolve names itself.
+4. The worker checks every second whether the run was cancelled.
 
 ## Fixed technology decisions
 
@@ -68,7 +86,8 @@ are not permitted.
 - `server/src/database/**` and feature `entities/` own TypeORM entities,
   migrations and seeds. Schema changes use migrations, never `synchronize=true`.
   Current core entities: `User`, `Project` (UUID PK, timestamptz, enums, FK/indexes).
-- `server/src/jobs/**` will own BullMQ queues and isolated workers.
+- `server/src/jobs/**` owns the Redis connection, queue definitions and worker
+  entry point. Feature modules own their processors, which load only in the worker.
 - `local-agent/**` is reserved for a later localhost runner and is not
   implemented in this phase.
 - `docs/**`, `postman/**` and root files are shared coordination surfaces.
@@ -97,7 +116,9 @@ Frontend and backend remain independent npm packages with their own lockfiles.
 - The client uses a development proxy for `/api`. A deployment can set
   `VITE_API_BASE_URL` to an absolute API URL.
 - PostgreSQL is configured via `DATABASE_*` env vars (legacy `DB_*`/`POSTGRES_*` aliases supported). TypeORM uses `forRootAsync` + ConfigService, `synchronize=false`, migration CLI/DataSource, and DB readiness check (`GET /api/health/db`). App startup is tolerant of DB unavailability; DB-dependent features report not ready.
-- Redis is local Docker Compose service for later BullMQ phases. Ollama is configured by env vars and not required for application startup.
+- Redis is a local Docker Compose service, reachable only from this computer.
+  BullMQ 5 and Crawlee 3 are used because the next major versions drop the bundled
+  Redis client and CommonJS support. Ollama is configured by env vars and not required for application startup.
 
 ## Planned end-to-end flow
 

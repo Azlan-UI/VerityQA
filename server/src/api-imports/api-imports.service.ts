@@ -7,6 +7,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
+import { endpointKey } from '../common/endpoint-path';
 import { ConnectionsService } from '../connections/connections.service';
 import { ApiEndpoint } from '../database/entities/api-endpoint.entity';
 import { ApiEndpointSource } from '../database/entities/api-endpoint.enums';
@@ -15,7 +16,6 @@ import { ProjectsService } from '../projects/projects.service';
 import { ListApiEndpointsQueryDto } from './dto/api-imports.dto';
 import { parseApiFile } from './parsers/api-file.parser';
 import {
-  endpointKey,
   ImportFileError,
   type ImportTarget,
   type ParsedImport,

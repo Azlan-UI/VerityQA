@@ -6,6 +6,8 @@ import { ProjectDetailsPage } from '../features/projects/ProjectDetailsPage'
 import { ConnectionsPage } from '../features/connections/ConnectionsPage'
 import { ApiEndpointsPage } from '../features/api-imports/ApiEndpointsPage'
 import { DiscoveryPage } from '../features/discovery/DiscoveryPage'
+import { RequirementPage } from '../features/requirements/RequirementPage'
+import { RequirementsPage } from '../features/requirements/RequirementsPage'
 import { NotFoundPage } from './NotFoundPage'
 import { LoginPage } from '../features/auth/LoginPage'
 import { RegisterPage } from '../features/auth/RegisterPage'
@@ -27,6 +29,8 @@ export const router = createBrowserRouter([
           { path: 'projects/:id/connections', element: <ConnectionsPage /> },
           { path: 'projects/:id/api-endpoints', element: <ApiEndpointsPage /> },
           { path: 'projects/:id/discovery', element: <DiscoveryPage /> },
+          { path: 'projects/:id/requirements', element: <RequirementsPage /> },
+          { path: 'projects/:id/requirements/:requirementId', element: <RequirementPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

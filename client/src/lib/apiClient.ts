@@ -17,11 +17,16 @@ import type {
   EnvironmentStatus,
   EnvironmentType,
   HttpMethod,
+  ModuleEvidence,
   PaginatedApiEndpoints,
   PaginatedConnections,
   PaginatedProjects,
   Project,
   ProjectStatus,
+  Requirement,
+  RequirementDetails,
+  RequirementPayload,
+  RequirementStatus,
   User,
 } from '../types/api'
 
@@ -324,5 +329,42 @@ export const discoveryApi = {
   },
   getPage(projectId: string, pageId: string) {
     return request<DiscoveredPageDetails>(`/projects/${projectId}/discovered-pages/${pageId}`)
+  },
+}
+
+export const requirementsApi = {
+  listModules(projectId: string) {
+    return request<ModuleEvidence[]>(`/projects/${projectId}/modules`)
+  },
+  list(projectId: string, params: { search: string; status: RequirementStatus | ''; page: number; limit: number }) {
+    const query = new URLSearchParams({ page: String(params.page), limit: String(params.limit) })
+    if (params.search) query.set('search', params.search)
+    if (params.status) query.set('status', params.status)
+    return request<Paginated<Requirement>>(`/projects/${projectId}/requirements?${query}`)
+  },
+  get(projectId: string, id: string) {
+    return request<RequirementDetails>(`/projects/${projectId}/requirements/${id}`)
+  },
+  create(projectId: string, payload: RequirementPayload) {
+    return request<RequirementDetails>(`/projects/${projectId}/requirements`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    })
+  },
+  update(
+    projectId: string,
+    id: string,
+    payload: Partial<RequirementPayload & Pick<Requirement, 'declinedModules'>>,
+  ) {
+    return request<RequirementDetails>(`/projects/${projectId}/requirements/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    })
+  },
+  approve(projectId: string, id: string) {
+    return request<RequirementDetails>(`/projects/${projectId}/requirements/${id}/approve`, { method: 'POST' })
+  },
+  archive(projectId: string, id: string) {
+    return request<ApiMessage>(`/projects/${projectId}/requirements/${id}`, { method: 'DELETE' })
   },
 }

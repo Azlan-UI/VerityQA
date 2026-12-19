@@ -8,7 +8,7 @@ NestJS API and background worker for VerityQA. See `docs/API.md` for the routes 
 Run these from `server/`:
 
 ```powershell
-npm install
+npm ci
 npm run start:dev
 npm run start:worker:dev
 npm run browser:install

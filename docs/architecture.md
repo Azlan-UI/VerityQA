@@ -176,6 +176,11 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   BullMQ 5 and Crawlee 3 are used because the next major versions drop the bundled
   Redis client and CommonJS support. Ollama is configured by env vars and not required for application startup.
 
+- **Reports are calculated on request** from the stored runs and results, so
+  they cannot disagree with them. There are no report tables, and the module is
+  read-only. The number of rows is small enough (50 tests per run) that nothing
+  needs to be prepared in advance.
+
 ## Planned end-to-end flow
 
 The product target is:

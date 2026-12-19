@@ -31,7 +31,8 @@
     "migration:revert": "npm run typeorm -- migration:revert",
     "migration:show": "npm run typeorm -- migration:show",
     "migration:generate": "npm run typeorm -- migration:generate -- src/database/migrations/Generated",
-    "seed:admin": "ts-node -r tsconfig-paths/register src/database/seeds/seed-admin.ts"
+    "seed:admin": "ts-node -r tsconfig-paths/register src/database/seeds/seed-admin.ts",
+    "seed:demo": "ts-node src/database/seeds/seed-demo.ts"
   },
   "dependencies": {
     "@crawlee/playwright": "^3.18.4",

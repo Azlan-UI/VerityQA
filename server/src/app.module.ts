@@ -13,6 +13,7 @@ import { ProjectsModule } from './projects/projects.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { ApiImportsModule } from './api-imports/api-imports.module';
 import { DiscoveryModule } from './discovery/discovery.module';
+import { RequirementsModule } from './requirements/requirements.module';
 import { JobsModule } from './jobs/jobs.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
@@ -34,6 +35,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     ConnectionsModule,
     ApiImportsModule,
     DiscoveryModule,
+    RequirementsModule,
   ],
   controllers: [AppController],
   providers: [

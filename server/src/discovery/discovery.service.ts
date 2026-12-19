@@ -17,7 +17,10 @@ import { AuditAction } from '../database/entities/audit-action.enum';
 import { ConnectionKind } from '../database/entities/connection.enums';
 import { DiscoveredPage } from '../database/entities/discovered-page.entity';
 import { DiscoveryRun } from '../database/entities/discovery-run.entity';
-import { DiscoveryRunStatus } from '../database/entities/discovery.enums';
+import {
+  DiscoveredPageStatus,
+  DiscoveryRunStatus,
+} from '../database/entities/discovery.enums';
 import { Environment } from '../database/entities/environment.entity';
 import { EnvironmentStatus } from '../database/entities/environment.enums';
 import { DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/queues';
@@ -37,6 +40,12 @@ export type DiscoveryRunView = Omit<
 >;
 export type DiscoveredPageView = Omit<DiscoveredPage, 'discoveryRun'>;
 export type DiscoveredPageSummary = Omit<DiscoveredPageView, 'elementsJson'>;
+
+/** A page that exists, as evidence for what the application contains. */
+export type PageEvidence = Pick<
+  DiscoveredPage,
+  'id' | 'path' | 'title' | 'status' | 'moduleCandidate'
+>;
 
 export interface Paginated<T> {
   items: T[];
@@ -187,6 +196,33 @@ export class DiscoveryService {
     const page = await this.pages.findOneBy({ id: pageId, projectId });
     if (!page) throw new NotFoundException('Discovered page not found');
     return page;
+  }
+
+  /**
+   * The newest sighting of each path, if the page could be opened or needs a
+   * sign-in. Callers must have checked access to the project.
+   */
+  async findEvidence(projectId: string): Promise<PageEvidence[]> {
+    const pages = await this.pages
+      .createQueryBuilder('page')
+      .select([
+        'page.id',
+        'page.path',
+        'page.title',
+        'page.status',
+        'page.moduleCandidate',
+      ])
+      .distinctOn(['page.connectionId', 'page.path'])
+      .where('page.projectId = :projectId', { projectId })
+      .orderBy('page.connectionId')
+      .addOrderBy('page.path')
+      .addOrderBy('page.createdAt', 'DESC')
+      .getMany();
+    return pages.filter(
+      ({ status }) =>
+        status === DiscoveredPageStatus.ACCESSIBLE ||
+        status === DiscoveredPageStatus.PROTECTED,
+    );
   }
 
   private async createRun(

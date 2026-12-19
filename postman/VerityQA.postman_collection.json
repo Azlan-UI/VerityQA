@@ -2,64 +2,106 @@
   "info": {
     "_postman_id": "e1a86a92-8a4e-4f2c-9c2a-7f7e3c5d1a10",
     "name": "VerityQA",
-    "description": "VerityQA API checks. Set adminEmail and adminPassword to a local administrator before running the administration requests.",
+    "description": "The VerityQA API from registration to the audit log. The numbers are the cases of docs/PROJECT_SPEC.md section 16.1. Run the whole collection in order; see postman/README.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Foundation - API metadata",
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('returns 200 OK', function () {",
-              "  pm.response.to.have.status(200);",
-              "});",
-              "",
-              "pm.test('returns VerityQA API metadata', function () {",
-              "  const body = pm.response.json();",
-              "  pm.expect(body.name).to.eql('VerityQA API');",
-              "  pm.expect(body.version).to.eql('0.1.0');",
-              "  pm.expect(body.status).to.eql('ok');",
-              "});"
-            ]
-          }
-        }
-      ],
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/api",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "api"
-          ]
-        }
-      },
-      "response": []
-    },
-    {
-      "name": "Administration",
+      "name": "Foundation",
       "item": [
         {
-          "name": "Register a developer",
+          "name": "API metadata",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('describes the API', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.name).to.eql('VerityQA API');",
+                  "  pm.expect(body.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Database is ready",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('the database is ready', function () {",
+                  "  pm.expect(pm.response.json().database.ready).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/health/db",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "health",
+                "db"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Authentication",
+      "description": "Cases 1-4 of docs/PROJECT_SPEC.md section 16.1.",
+      "item": [
+        {
+          "name": "1. Register with valid data",
           "event": [
             {
               "listen": "prerequest",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.collectionVariables.set('developerEmail', `postman-${Date.now()}@example.com`);",
+                  "const id = Date.now();",
+                  "pm.collectionVariables.set('developerEmail', `postman-${id}@example.com`);",
+                  "pm.collectionVariables.set('strangerEmail', `postman-stranger-${id}@example.com`);",
                   "pm.collectionVariables.set('developerPassword', pm.variables.replaceIn('{{$randomUUID}}Aa1!'));"
                 ]
               }
@@ -70,7 +112,16 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
-                  "pm.collectionVariables.set('developerToken', pm.response.json().accessToken);"
+                  "pm.test('creates a developer', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.user.role).to.eql('DEVELOPER');",
+                  "  pm.expect(body.user.email).to.eql(pm.collectionVariables.get('developerEmail'));",
+                  "});",
+                  "pm.test('contains no password', function () {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password/i);",
+                  "});",
+                  "pm.collectionVariables.set('developerToken', pm.response.json().accessToken);",
+                  "pm.collectionVariables.set('developerId', pm.response.json().user.id);"
                 ]
               }
             }
@@ -106,7 +157,1503 @@
           "response": []
         },
         {
-          "name": "Audit log as a developer is forbidden",
+          "name": "2. Register with the same email",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 409', function () { pm.response.to.have.status(409); });",
+                  "pm.test('returns no token', function () {",
+                  "  pm.expect(pm.response.json()).to.not.have.property('accessToken');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman developer\", \"email\": \"{{developerEmail}}\", \"password\": \"{{developerPassword}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register without a valid email or password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('names both fields', function () {",
+                  "  const message = pm.response.json().message.join();",
+                  "  pm.expect(message).to.include('email').and.to.include('password');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman developer\", \"email\": \"not-an-email\", \"password\": \"short\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Register a second developer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('strangerToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman stranger\", \"email\": \"{{strangerEmail}}\", \"password\": \"{{developerPassword}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Sign in with valid credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('returns a token', function () {",
+                  "  pm.expect(pm.response.json().accessToken).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('developerToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{developerEmail}}\", \"password\": \"{{developerPassword}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Sign in with a wrong password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"{{developerEmail}}\", \"password\": \"wrong-password-1\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Projects without a token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Projects with an invalid token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer not.a.token"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Projects with a changed token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}x"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Own profile",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('is the signed-in developer', function () {",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('developerId'));",
+                  "});",
+                  "pm.test('contains no password', function () {",
+                  "  pm.expect(pm.response.text()).to.not.match(/password/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "me"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "description": "Cases 6, 7, 8, 11 and 12.",
+      "item": [
+        {
+          "name": "6. Create a project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('belongs to the developer', function () {",
+                  "  pm.expect(pm.response.json().ownerId).to.eql(pm.collectionVariables.get('developerId'));",
+                  "});",
+                  "pm.collectionVariables.set('projectId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman project\", \"description\": \"Created by the Postman suite\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "7. Create a project without a name",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"description\": \"No name\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No project was created by the invalid request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('lists only the valid project', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.total).to.eql(1);",
+                  "  pm.expect(body.items[0].id).to.eql(pm.collectionVariables.get('projectId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "8. Read another user's project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{strangerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "12. Update another user's project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{strangerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Taken over\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The project was not changed",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('keeps its name', function () {",
+                  "  pm.expect(pm.response.json().name).to.eql('Postman project');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "11. Update the own project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has the new name', function () {",
+                  "  pm.expect(pm.response.json().name).to.eql('Postman project renamed');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman project renamed\"}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Connection and discovery",
+      "description": "Case 9.",
+      "item": [
+        {
+          "name": "Connect a website",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('connectionId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/connections",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "connections"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Shop\", \"kind\": \"BOTH\", \"allowedHosts\": [\"{{targetHost}}\"], \"authorizationConfirmed\": true}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A private address is refused",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/connections/{{connectionId}}/environments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "connections",
+                "{{connectionId}}",
+                "environments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Internal\", \"type\": \"TESTING\", \"baseUrl\": \"http://169.254.169.254\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add an environment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('environmentId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/connections/{{connectionId}}/environments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "connections",
+                "{{connectionId}}",
+                "environments"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Staging\", \"type\": \"STAGING\", \"baseUrl\": \"http://{{targetHost}}\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "9. Start discovery",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 202', function () { pm.response.to.have.status(202); });",
+                  "pm.test('is queued', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql('QUEUED');",
+                  "});",
+                  "pm.collectionVariables.set('discoveryRunId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/discovery-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "discovery-runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"connectionId\": \"{{connectionId}}\", \"environmentId\": \"{{environmentId}}\", \"maxPages\": 2}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Discovery finishes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const wait = Number(pm.collectionVariables.get('polls') || 0) > 0 ? 1000 : 0;",
+                  "setTimeout(function () {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = pm.response.json();",
+                  "const polls = Number(pm.collectionVariables.get('polls') || 0);",
+                  "if (pm.response.code === 200 && !run.completedAt && polls < 120) {",
+                  "  // Not finished yet: ask again in a second.",
+                  "  pm.collectionVariables.set('polls', polls + 1);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('polls', 0);",
+                  "  pm.test('ends as COMPLETED', function () { pm.expect(run.status).to.eql('COMPLETED'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/discovery-runs/{{discoveryRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "discovery-runs",
+                "{{discoveryRunId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The pages are stored",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has pages', function () {",
+                  "  pm.expect(pm.response.json().total).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/discovered-pages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "discovered-pages"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Test case to result",
+      "description": "Case 10: write, approve, run and read the result.",
+      "item": [
+        {
+          "name": "Create a test case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.test('starts as a draft', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql('DRAFT');",
+                  "});",
+                  "pm.collectionVariables.set('testCaseId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"The product list answers\", \"module\": \"Product Catalog\", \"type\": \"API\", \"steps\": [{\"action\": \"REQUEST\", \"method\": \"GET\", \"path\": \"{{targetPath}}\"}], \"assertions\": [{\"type\": \"STATUS_IS\", \"value\": \"200\"}]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "A draft cannot run",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/test-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "test-runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"connectionId\": \"{{connectionId}}\", \"environmentId\": \"{{environmentId}}\", \"testCaseIds\": [\"{{testCaseId}}\"]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change the test case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has the new priority', function () {",
+                  "  pm.expect(pm.response.json().priority).to.eql('HIGH');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-cases/{{testCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-cases",
+                "{{testCaseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"priority\": \"HIGH\"}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Another user cannot approve it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 404', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{strangerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-cases/{{testCaseId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-cases",
+                "{{testCaseId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Approve the test case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('is approved', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql('APPROVED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-cases/{{testCaseId}}/approve",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-cases",
+                "{{testCaseId}}",
+                "approve"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "10. Run the approved test",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 202', function () { pm.response.to.have.status(202); });",
+                  "pm.collectionVariables.set('testRunId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/test-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "test-runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"connectionId\": \"{{connectionId}}\", \"environmentId\": \"{{environmentId}}\", \"testCaseIds\": [\"{{testCaseId}}\"]}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The run passes",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const wait = Number(pm.collectionVariables.get('polls') || 0) > 0 ? 1000 : 0;",
+                  "setTimeout(function () {}, wait);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = pm.response.json();",
+                  "const polls = Number(pm.collectionVariables.get('polls') || 0);",
+                  "if (pm.response.code === 200 && !run.completedAt && polls < 120) {",
+                  "  // Not finished yet: ask again in a second.",
+                  "  pm.collectionVariables.set('polls', polls + 1);",
+                  "  pm.execution.setNextRequest(pm.info.requestName);",
+                  "} else {",
+                  "  pm.collectionVariables.set('polls', 0);",
+                  "  pm.test('ends as PASSED', function () { pm.expect(run.status).to.eql('PASSED'); });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-runs/{{testRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-runs",
+                "{{testRunId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The result is stored",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has one passed test', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.lengthOf(1);",
+                  "  pm.expect(body[0].status).to.eql('PASSED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-runs/{{testRunId}}/results",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-runs",
+                "{{testRunId}}",
+                "results"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "The report counts it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('has one passed test', function () {",
+                  "  pm.expect(pm.response.json().tests.passed).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/reports/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "reports",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Archive the test case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/test-cases/{{testCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "test-cases",
+                "{{testCaseId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administration",
+      "description": "Cases 5, 11, 12 and 13. Needs adminEmail and adminPassword.",
+      "item": [
+        {
+          "name": "5. Audit log as a developer",
           "event": [
             {
               "listen": "test",
@@ -189,7 +1736,7 @@
           "response": []
         },
         {
-          "name": "Audit log as an administrator",
+          "name": "13. Audit log as an administrator",
           "event": [
             {
               "listen": "test",
@@ -197,8 +1744,12 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('returns 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('returns a page without secrets', function () {",
-                  "  pm.expect(pm.response.json().items).to.be.an('array');",
+                  "pm.test('has the one authorized update and not the refused one', function () {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.total).to.eql(1);",
+                  "  pm.expect(body.items[0].entityId).to.eql(pm.collectionVariables.get('projectId'));",
+                  "});",
+                  "pm.test('contains no secrets', function () {",
                   "  pm.expect(pm.response.text()).to.not.match(/passwordHash|accessToken/);",
                   "});"
                 ]
@@ -218,7 +1769,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/admin/audit-logs?limit=5",
+              "raw": "{{baseUrl}}/api/admin/audit-logs?actorId={{developerId}}&entityType=Project&action=UPDATE",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -229,10 +1780,110 @@
               ],
               "query": [
                 {
-                  "key": "limit",
-                  "value": "5"
+                  "key": "actorId",
+                  "value": "{{developerId}}"
+                },
+                {
+                  "key": "entityType",
+                  "value": "Project"
+                },
+                {
+                  "key": "action",
+                  "value": "UPDATE"
                 }
               ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Clean up",
+      "item": [
+        {
+          "name": "Archive the project",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "An archived project starts nothing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('returns 409', function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{developerToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/discovery-runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "projects",
+                "{{projectId}}",
+                "discovery-runs"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"connectionId\": \"{{connectionId}}\", \"environmentId\": \"{{environmentId}}\"}"
             }
           },
           "response": []
@@ -244,6 +1895,14 @@
     {
       "key": "baseUrl",
       "value": "http://localhost:3000"
+    },
+    {
+      "key": "targetHost",
+      "value": "demo-shop.test"
+    },
+    {
+      "key": "targetPath",
+      "value": "/api/products"
     },
     {
       "key": "adminEmail",

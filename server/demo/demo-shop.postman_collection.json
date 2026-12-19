@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "Demo shop API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": "http://demo-shop.test/api/login",
+        "body": { "mode": "raw", "raw": "{\"email\": \"\", \"password\": \"\"}" }
+      }
+    },
+    { "name": "List products", "request": { "method": "GET", "url": "http://demo-shop.test/api/products" } },
+    { "name": "Get a product", "request": { "method": "GET", "url": "http://demo-shop.test/api/products/:id" } },
+    { "name": "Search products", "request": { "method": "GET", "url": "http://demo-shop.test/api/search?q=lamp" } },
+    { "name": "View the cart", "request": { "method": "GET", "url": "http://demo-shop.test/api/cart" } },
+    { "name": "Pay (another company's server, so it is skipped)", "request": { "method": "POST", "url": "https://pay.example.net/charge" } }
+  ]
+}

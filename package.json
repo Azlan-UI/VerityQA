@@ -11,11 +11,14 @@
     "dev:client": "npm --prefix client run dev",
     "dev:server": "npm --prefix server run start:dev",
     "dev:worker": "npm --prefix server run start:worker:dev",
+    "demo": "npm --prefix server run demo",
+    "demo:seed": "npm --prefix server run demo:seed",
     "build": "npm --prefix client run build && npm --prefix server run build",
     "lint": "npm --prefix client run lint && npm --prefix server run lint",
     "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck",
     "test": "npm --prefix server test",
     "test:e2e": "npm --prefix server run test:e2e",
+    "test:postman": "npx --yes newman@6.2.1 run postman/VerityQA.postman_collection.json",
     "db:up": "docker compose up -d postgres redis",
     "db:down": "docker compose down"
   }

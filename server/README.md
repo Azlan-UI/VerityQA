@@ -12,6 +12,8 @@ npm install
 npm run start:dev
 npm run start:worker:dev
 npm run browser:install
+npm run demo
+npm run demo:seed
 npm run build
 npm run typecheck
 npm run lint
@@ -21,6 +23,17 @@ npm run test:e2e
 
 The API listens on `http://localhost:3000` by default. All routes use the
 global `/api` prefix.
+
+## Demo
+
+`demo/start.ts` runs the API, the worker and `demo/shop.ts`, a small web shop, in one
+process. VerityQA refuses targets on this computer, and the API and worker have no
+setting to allow them. The demo replaces name lookup and connections for one
+reserved name, `demo-shop.test`, which leads to the shop. Every other target is
+checked as usual. The demo is not part of the build and refuses `NODE_ENV=production`.
+
+The shop has two bugs on purpose: the cart's total ignores the quantity, and a field
+on the help page has no label. Its search handles about 25 requests a second.
 
 ## Configuration
 

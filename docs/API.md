@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–12: all endpoints below are implemented.
+**Status:** Phases 1–13: all endpoints below are implemented.
 
 ## Base URL
 

@@ -1,20 +1,34 @@
 import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm';
 import { BaseEntity } from './base.entity';
+import { PerformanceRun } from './performance-run.entity';
 import { TestResult } from './test-result.entity';
 import { EvidenceKind } from './test-run.enums';
 
-/** A file that a test left behind. The file itself is in artifact storage. */
+/**
+ * A file that a test or a performance run left behind; it belongs to exactly
+ * one of them. The file itself is in artifact storage.
+ */
 @Entity({ name: 'evidence_artifacts' })
 export class EvidenceArtifact extends BaseEntity {
-  @Column({ type: 'uuid', name: 'test_result_id' })
-  testResultId!: string;
+  @Column({ type: 'uuid', name: 'test_result_id', nullable: true })
+  testResultId!: string | null;
 
   @ManyToOne(() => TestResult, (result) => result.evidence, {
-    nullable: false,
+    nullable: true,
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'test_result_id' })
-  testResult!: TestResult;
+  testResult!: TestResult | null;
+
+  @Column({ type: 'uuid', name: 'performance_run_id', nullable: true })
+  performanceRunId!: string | null;
+
+  @ManyToOne(() => PerformanceRun, (run) => run.evidence, {
+    nullable: true,
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'performance_run_id' })
+  performanceRun!: PerformanceRun | null;
 
   @Column({ type: 'enum', enum: EvidenceKind, enumName: 'evidence_kind_enum' })
   kind!: EvidenceKind;

@@ -32,6 +32,10 @@ const FILES: Record<EvidenceKind, { extension: string; contentType: string }> =
       extension: 'txt',
       contentType: 'text/plain; charset=utf-8',
     },
+    [EvidenceKind.METRICS]: {
+      extension: 'json.gz',
+      contentType: 'application/gzip',
+    },
   };
 
 /** Stores what the worker finds. A run that has ended is never reopened. */

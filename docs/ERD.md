@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–8)
+# VerityQA — Core ERD (Phases 1–9)
 
-**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery, requirements and test cases: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`, `PlanningRun`, `TestCase`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery, requirements, test cases and test runs: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`, `PlanningRun`, `TestCase`, `TestRun`, `TestResult`, `EvidenceArtifact`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -259,6 +259,60 @@ One request to the local AI model for draft test cases.
 
 **Relationships:** `Requirement` 1 — * `PlanningRun` 1 — * `TestCase`; `Requirement` 1 — * `TestCase`; `DiscoveredPage` and `ApiEndpoint` 1 — * `TestCase`.
 
+### TestRun (`test_runs`)
+
+One execution of approved test cases against one environment. A rerun is a new row.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `application_connections (id, project_id)`, `ON DELETE CASCADE`. |
+| `environment_id` | `uuid` | Yes | - | FK to `environments.id`, `ON DELETE SET NULL`. |
+| `base_url` | `varchar(2048)` | No | - | The environment's base URL when the run was created. |
+| `status` | `test_run_status_enum` | No | `QUEUED` | `QUEUED`, `PREPARING`, `RUNNING`, `PASSED`, `FAILED`, `PARTIAL`, `CANCELLED` or `ERROR`. |
+| `scope_json` | `jsonb` | No | - | The chosen modules and test types. |
+| `config_json` | `jsonb` | No | - | Environment name and type, browser and limits. |
+| `total_tests` | `integer` | No | - | At least 1. |
+| `summary_json` | `jsonb` | Yes | `NULL` | Results by status, set when the run ends. |
+| `error_summary` | `varchar(500)` | Yes | `NULL` | Safe to show. |
+| `started_at`, `completed_at` | `timestamptz` | Yes | `NULL` | |
+| `created_by_id` | `uuid` | Yes | - | FK to `users.id`, `ON DELETE SET NULL`. |
+
+`UQ_test_runs_active_environment` allows one active run per environment.
+
+### TestResult (`test_results`)
+
+One test in one run, created together with the run.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `test_run_id` | `uuid` | No | - | FK to `test_runs.id`, `ON DELETE CASCADE`. |
+| `test_case_id` | `uuid` | Yes | - | FK to `test_cases.id`, `ON DELETE SET NULL`. |
+| `position` | `smallint` | No | - | Order; unique per run. |
+| `snapshot_json` | `jsonb` | No | - | The approved test as it was when the run was created. |
+| `status` | `test_result_status_enum` | Yes | `NULL` | `PASSED`, `FAILED`, `BLOCKED`, `SKIPPED` or `INCONCLUSIVE`; null until it ends. |
+| `attempts` | `smallint` | No | `0` | More than one means a technical retry. |
+| `started_at` | `timestamptz` | Yes | `NULL` | |
+| `duration_ms` | `integer` | Yes | `NULL` | |
+| `error_summary` | `varchar(1000)` | Yes | `NULL` | Why it did not pass, with secrets removed. |
+| `metrics_json` | `jsonb` | Yes | `NULL` | Outcome and timing of every step and check. |
+| `ai_analysis_json` | `jsonb` | Yes | `NULL` | The AI model's opinion about a failure. Never changes `status`. |
+
+### EvidenceArtifact (`evidence_artifacts`)
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `test_result_id` | `uuid` | No | - | FK to `test_results.id`, `ON DELETE CASCADE`. |
+| `kind` | `evidence_kind_enum` | No | - | `SCREENSHOT`, `TRACE` or `LOG`. |
+| `storage_path` | `varchar(255)` | No | - | Unique; relative to the storage folder. `select: false`. |
+| `content_type` | `varchar(100)` | No | - | |
+| `size_bytes` | `integer` | No | - | |
+| `sha256` | `char(64)` | No | - | |
+
+**Relationships:** `ApplicationConnection` and `Environment` 1 — * `TestRun` 1 — * `TestResult` 1 — * `EvidenceArtifact`; `TestCase` 1 — * `TestResult`.
+
 ## Migrations
 
 - `1764067572000-InitialDatabaseFoundation.ts` - baseline DB foundation (`pgcrypto` extension).
@@ -270,6 +324,7 @@ One request to the local AI model for draft test cases.
 - `1764067578000-CreateDiscovery.ts` - creates `discovery_runs` and `discovered_pages`, and links observed endpoints to their run.
 - `1764067579000-CreateRequirements.ts` - creates `requirements` and its enums.
 - `1764067580000-CreateTestCases.ts` - creates `planning_runs` and `test_cases` and their enums.
+- `1764067581000-CreateTestRuns.ts` - creates `test_runs`, `test_results` and `evidence_artifacts` and their enums.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

@@ -20,11 +20,15 @@ quality-assurance platform. Implemented so far (Phases 0–6):
 - **Requirements:** a developer describes what to test in plain words and picks
   modules and test types. VerityQA compares that with what it found, suggests
   missing modules and waits for approval.
+- **Test cases:** drafted by a local AI model, from fixed templates or by hand.
+  Only cases a developer has approved can run.
+- **Test runs (API):** the worker runs approved tests in a headless browser or as
+  API requests, checks accessibility, and keeps screenshots, logs and traces without
+  passwords. The AI model can suggest why a test failed.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log
   API.
 
-AI planning, test execution, performance
-testing and reports are not implemented yet. They follow the phases in
+Performance testing and reports are not implemented yet. They follow the phases in
 `docs/IMPLEMENTATION_PLAN.md`.
 
 ## Stack
@@ -32,8 +36,8 @@ testing and reports are not implemented yet. They follow the phases in
 - Client: React, TypeScript, Vite, React Router and Context API.
 - Server: Node.js, NestJS, TypeORM (from Phase 1), PostgreSQL.
 - Jobs: BullMQ with Redis (from the jobs phase).
-- Discovery and execution: Crawlee, Playwright, Newman, a controlled HTTP runner
-  and axe-core.
+- Discovery and execution: Crawlee, Playwright, a controlled HTTP runner and
+  axe-core. Newman is planned.
 - Performance and load testing: k6, self-hosted, against verified targets only
   (performance phase).
 - Local AI: Ollama with `qwen3.5:4b`, to draft test cases (optional; never a
@@ -92,8 +96,8 @@ npm run dev:worker
 npm run dev:client
 ```
 
-The worker crawls websites. Without it, the rest of the app works and discovery
-runs wait in the queue. `browser:install` downloads the headless Chromium it uses
+The worker crawls websites, runs tests and uses the AI model. Without it, the rest
+of the app works and those jobs wait in the queue. `browser:install` downloads the headless Chromium it uses
 (about 300 MB); run it again after updating Playwright. If PostgreSQL is already
 installed on your computer, start only Redis with `docker compose up -d redis`.
 

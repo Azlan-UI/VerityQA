@@ -12,7 +12,7 @@ import { HostResolver } from '../src/common/target-safety/host-resolver';
 import { ApiEndpoint } from '../src/database/entities/api-endpoint.entity';
 import { AuditLog } from '../src/database/entities/audit-log.entity';
 import { DISCOVERY_LIMITS } from '../src/discovery/crawl/crawl-limits';
-import { TargetConnector } from '../src/discovery/crawl/guarded-proxy';
+import { TargetConnector } from '../src/common/target-safety/guarded-proxy';
 import {
   type CrawledPage,
   SiteCrawler,

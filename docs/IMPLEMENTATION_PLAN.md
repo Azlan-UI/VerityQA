@@ -461,7 +461,8 @@ A module is done only when all of the following are true:
 | 6 Website discovery | Implemented: `DiscoveryRun` and `DiscoveredPage`, BullMQ queue, separate worker process, read-only Crawlee/Playwright crawler behind a checking proxy, API; verified by e2e tests against a local test site. Discovery does not sign in, so protected pages are only marked as protected. |
 | 7 Requirements | Implemented: `Requirement`, fixed scope rules, evidence comparison, approval gate, API and UI; verified by unit and e2e tests. |
 | 8 AI planning | Implemented: `PlanningRun` and `TestCase`, test-case API with review gate, templates, Ollama client, planning worker and UI; verified by unit and e2e tests with a stand-in for Ollama, and by hand with `qwen3.5:4b` (10 drafts for two modules in about a minute on an RTX 4050 laptop GPU, plus about 80 seconds the first time the model loads). |
-| 9–13 | Not started. `local-agent/` is a placeholder. No Newman or k6 code exists. |
+| 9 Execution | Backend implemented: `TestRun`, `TestResult` and `EvidenceArtifact`, run API, worker with browser, API and accessibility checks, redacted evidence, cancellation, retry and AI explanations; verified by unit and e2e tests against a demo shop in a real browser. Newman is not built (spec §20 item 38). |
+| 10–13 | Not started. `local-agent/` is a placeholder. No k6 code exists. |
 
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
@@ -469,4 +470,4 @@ A module is done only when all of the following are true:
 
 **Documentation:** `docs/PRODUCT_DEFINITION.md` added and `docs/PROJECT_SPEC.md`, `AGENTS.md` and this plan revised on 2026-12-18 for the expanded product definition (k6 performance testing, `Environment`/`DiscoveryRun`/`EvidenceArtifact`, expanded API and screens).
 
-**Next executable gate:** Phase 9 (test execution), after its open decisions in spec §20 are resolved.
+**Next executable gate:** the Phase 9 screens, then Phase 10 (performance testing), after its open decisions in spec §20 are resolved.

@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { isObject } from '../common/evidence-cleaner';
-import { PlanningError } from './planning.error';
+
+/** A problem with the model whose message is safe to show. */
+export class OllamaError extends Error {}
 
 const STATUS_TIMEOUT_MS = 3000;
 const MAX_ANSWER_CHARS = 200_000;
@@ -64,7 +66,7 @@ export class OllamaClient {
         },
       }),
     });
-    if (response.status === 404) throw new PlanningError(this.notInstalled());
+    if (response.status === 404) throw new OllamaError(this.notInstalled());
     if (!response.ok || !response.body) {
       throw new Error(`Ollama answered with HTTP ${response.status}`);
     }
@@ -120,7 +122,7 @@ export class OllamaClient {
       return await fetch(this.baseUrl + path, init);
     } catch (error) {
       if (init.signal?.aborted) throw error;
-      throw new PlanningError('Ollama is not running on the server.');
+      throw new OllamaError('Ollama is not running on the server.');
     }
   }
 

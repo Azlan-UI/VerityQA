@@ -70,7 +70,7 @@ export class DiscoveryService {
     await this.projects.findOne(projectId, user);
     const run = await this.createRun(projectId, dto, user);
     try {
-      await addJob(this.queue, 'discover', { runId: run.id });
+      await addJob(this.queue, 'discover', run.id, { runId: run.id });
     } catch (error) {
       this.logger.error(`Could not queue run ${run.id}: ${String(error)}`);
       const message = 'The job queue is not available. Try again later.';

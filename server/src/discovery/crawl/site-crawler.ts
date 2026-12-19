@@ -9,6 +9,10 @@ import {
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Page, request as httpClient } from 'playwright';
 import { cleanText, redactUrl } from '../../common/evidence-cleaner';
+import {
+  GuardedProxy,
+  TargetConnector,
+} from '../../common/target-safety/guarded-proxy';
 import { TargetGuardService } from '../../common/target-safety/target-guard.service';
 import type { DiscoveredPage } from '../../database/entities/discovered-page.entity';
 import type {
@@ -18,7 +22,6 @@ import type {
 import { DiscoveredPageStatus } from '../../database/entities/discovery.enums';
 import { classifyPage, isLoginPath } from './classify-page';
 import { CrawlScope, isRisky, pageKey } from './crawl-scope';
-import { GuardedProxy, TargetConnector } from './guarded-proxy';
 import { type ObservedEndpoint, ObservedEndpoints } from './observed-endpoints';
 import { inspectPage } from './page-inspector';
 
@@ -93,6 +96,7 @@ export class SiteCrawler {
     const proxy = await GuardedProxy.start(this.guard, this.connector, {
       allowedHosts,
       maxDownloadBytes: limits.maxDownloadBytes,
+      readOnly: true,
       onLimit: () => limitReached('DATA'),
     });
 

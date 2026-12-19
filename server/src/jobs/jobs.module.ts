@@ -1,7 +1,12 @@
 import { BullModule } from '@nestjs/bullmq';
 import { DynamicModule, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DISCOVERY_QUEUE, PLANNING_QUEUE } from './queues';
+import {
+  ANALYSIS_QUEUE,
+  DISCOVERY_QUEUE,
+  PLANNING_QUEUE,
+  TEST_RUN_QUEUE,
+} from './queues';
 
 export const redisConnection = (config: ConfigService) => ({
   host: config.get<string>('REDIS_HOST') || 'localhost',
@@ -32,6 +37,26 @@ export class JobsModule {
     return BullModule.registerQueue({
       name: PLANNING_QUEUE,
       // The planner repeats a bad answer itself; anything else is reported.
+      defaultJobOptions: { removeOnComplete: true, removeOnFail: true },
+    });
+  }
+
+  static forTestRuns(): DynamicModule {
+    return BullModule.registerQueue({
+      name: TEST_RUN_QUEUE,
+      defaultJobOptions: {
+        // A second attempt continues after the tests that already ended.
+        attempts: 2,
+        backoff: { type: 'fixed', delay: 3000 },
+        removeOnComplete: true,
+        removeOnFail: true,
+      },
+    });
+  }
+
+  static forAnalysis(): DynamicModule {
+    return BullModule.registerQueue({
+      name: ANALYSIS_QUEUE,
       defaultJobOptions: { removeOnComplete: true, removeOnFail: true },
     });
   }

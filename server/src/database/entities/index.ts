@@ -4,3 +4,7 @@ export * from '../entities/project.entity';
 export * from '../entities/user-role.enum';
 export * from '../entities/user-status.enum';
 export * from '../entities/project-status.enum';
+export * from './connection.enums';
+export * from './environment.enums';
+export * from './application-connection.entity';
+export * from './environment.entity';

@@ -1,6 +1,6 @@
 # VerityQA API
 
-**Status:** Phases 1–5: authentication, users, projects, connections, API imports, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
+**Status:** Phases 1–7: authentication, users, projects, connections, API imports, discovery, requirements, audit and health endpoints below are implemented. Later modules are listed under "Not implemented".
 
 ## Base URL
 
@@ -232,9 +232,62 @@ Rules:
 - **Observed endpoints:** API calls that pages make to allowed hosts are added to the endpoint list with `source: "OBSERVED"`. Only names, types and status codes are stored. Endpoints that came from a file are not changed. Importing a file later updates observed endpoints.
 - **Retries:** a page is retried once. A run is retried once after an unexpected crash, from the start.
 
+## Requirements and scope (protected, JWT required)
+
+Access follows project ownership. A requirement is what the developer wants tested, in their own words, plus the modules and test types in scope.
+
+Modules: `Authentication`, `User Management`, `Profile Management`, `Product Catalog`, `Search`, `Shopping Cart`, `Checkout`, `Payments`, `Orders`, `Admin`, `Support`.
+
+Test types: `FUNCTIONAL`, `API`, `NEGATIVE`, `EDGE_CASE`, `INTEGRATION`, `REGRESSION`, `BROWSER_UI`, `ACCESSIBILITY`, `LOAD`, `STRESS`, `SPIKE`, `SOAK`, `CAPACITY`.
+
+### `GET /api/projects/:projectId/modules`
+Every module with the evidence for it: `{ module, basis, pageCount, endpointCount, pages, endpoints }`. `basis` is `DISCOVERED`, or `ASSUMPTION` when no page or endpoint matches. `pages` and `endpoints` hold the first 10 of each.
+
+### `POST /api/projects/:projectId/requirements`
+Body: `{ "description": string(10-4000), "modules?": Module[], "testTypes": TestType[1+] }`. `201` with the requirement as a `DRAFT`:
+```json
+{
+  "id": "uuid", "projectId": "uuid", "description": "Test whether users can add products to their cart...",
+  "modules": ["Authentication", "Checkout"], "declinedModules": [], "testTypes": ["FUNCTIONAL"],
+  "source": "DEVELOPER", "status": "DRAFT", "suggestedModules": ["Shopping Cart"],
+  "createdById": "uuid", "approvedAt": null, "approvedById": null,
+  "analysis": {
+    "modules": [{
+      "module": "Shopping Cart", "decision": "SUGGESTED", "reason": "Your text mentions \"cart\".",
+      "basis": "DISCOVERED", "pageCount": 1, "endpointCount": 0,
+      "pages": [{ "id": "uuid", "path": "/cart", "title": "Your cart" }], "endpoints": []
+    }],
+    "questions": []
+  }
+}
+```
+`decision` is `SELECTED`, `SUGGESTED` or `DECLINED`.
+
+### `GET /api/projects/:projectId/requirements`
+Query: `status?`, `search?` (description), `page?=1`, `limit?=20` (max 100). Newest first, as `{ items, total, page, limit }`. Items have no `analysis`. Archived requirements are listed only with `status=ARCHIVED`.
+
+### `GET /api/projects/:projectId/requirements/:requirementId`
+One requirement with its `analysis`, compared with the evidence as it is now.
+
+### `PATCH /api/projects/:projectId/requirements/:requirementId`
+Any of `description`, `modules`, `declinedModules`, `testTypes`. Accept a suggestion by adding it to `modules`; leave it out by adding it to `declinedModules`. `400` if a module is in both. A change returns an approved requirement to `DRAFT`. `409` if archived.
+
+### `POST /api/projects/:projectId/requirements/:requirementId/approve`
+Approves the scope. `409` while a suggested module is undecided, no module is selected, or the requirement is archived.
+
+### `DELETE /api/projects/:projectId/requirements/:requirementId`
+Archives the requirement.
+
+Rules:
+- **Suggestions** come from a fixed list of words and phrases, not AI. "Add to cart" implies Shopping Cart. Words that appear in almost every requirement, such as "products" or "users", imply nothing on their own.
+- **Nothing is added silently.** A suggested module stays out of scope until the developer selects it.
+- **Assumptions:** a module with no matching page or endpoint is an `ASSUMPTION` and adds a question. It can still be approved.
+- **Evidence** is the newest sighting of each page that could be opened or needs a sign-in, plus every API endpoint, matched by path and then by title or summary. These matches are guesses for the developer to confirm.
+- **Audit:** creating, changing, approving and archiving are recorded without the description.
+
 ### `GET /api/health/db` (public)
 DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "status": "error", "database": { "ready": false } }`. Connection details are logged on the server, never returned.
 
 ## Not implemented
 
-Requirements, AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+AI planning, test cases, test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

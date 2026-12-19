@@ -1,7 +1,7 @@
 # VerityQA Architecture
 
-**Status:** Phases 0–6 implemented (foundation, database, auth, projects, audit,
-connections, API imports and discovery). This document describes what exists now and
+**Status:** Phases 0–7 implemented (foundation, database, auth, projects, audit,
+connections, API imports, discovery and requirements). This document describes what exists now and
 the fixed boundaries for later phases. It does not add requirements beyond
 `docs/PROJECT_SPEC.md` and `docs/IMPLEMENTATION_PLAN.md`.
 
@@ -29,6 +29,8 @@ NestJS API :3000
   |                      (Postman and OpenAPI parsers; metadata only)
   +--> DiscoveryModule  /api/projects/:id/discovery-runs, /discovered-pages
   |                      (queues runs and reads results; never crawls)
+  +--> RequirementsModule  /api/projects/:id/requirements, /modules
+  |                      (fixed scope rules compared with discovered evidence)
   +--> AuditModule     transactional audit records
   +--> AdminModule     /api/admin/* (ADMIN only)
   +--> HealthModule    /api/health/db

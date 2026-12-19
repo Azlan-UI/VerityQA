@@ -171,6 +171,8 @@ describe('API imports (e2e)', () => {
   maybe('adds Postman details without losing the OpenAPI schema', async () => {
     const res = await upload(COLLECTION).expect(201);
     expect(res.body).toMatchObject({ source: 'POSTMAN', updated: 1 });
+    // A second import must not replace what OpenAPI described either.
+    await upload(COLLECTION).expect(201);
     const { items } = await list('?method=POST');
     expect(items).toHaveLength(1);
     expect(items[0]).not.toHaveProperty('requestSchemaJson');

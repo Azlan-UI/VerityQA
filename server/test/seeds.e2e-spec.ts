@@ -1,7 +1,12 @@
 import * as bcrypt from 'bcrypt';
-import type { DataSource } from 'typeorm';
-import { createDataSourceForCli } from '../src/database/data-source';
+import { DataSource } from 'typeorm';
+import {
+  buildDataSourceOptions,
+  createDataSourceForCli,
+  resolveDatabaseConfig,
+} from '../src/database/data-source';
 import { User } from '../src/database/entities/user.entity';
+import { UserRole } from '../src/database/entities/user-role.enum';
 import { seedAdmin } from '../src/database/seeds/seed-admin';
 import {
   DEMO_ACCOUNTS,
@@ -63,6 +68,38 @@ describe('Seeds (e2e)', () => {
     process.env.NODE_ENV = 'production';
     await expect(seedDemoAccounts(ds)).rejects.toThrow('production');
     expect(await ds.getRepository(User).count()).toBe(0);
+  });
+
+  maybe('never logs query values such as password hashes', async () => {
+    const logged: string[] = [];
+    const spies = (['log', 'info', 'warn', 'error'] as const).map((method) =>
+      jest
+        .spyOn(console, method)
+        .mockImplementation((...args) => void logged.push(args.join(' '))),
+    );
+    const loud = new DataSource(
+      buildDataSourceOptions({
+        ...resolveDatabaseConfig(process.env),
+        logging: true,
+      }),
+    );
+    try {
+      await loud.initialize();
+      const save = () =>
+        loud.getRepository(User).insert({
+          name: 'Logged',
+          email: 'logged@example.com',
+          passwordHash: 'hash-value-123',
+          role: UserRole.DEVELOPER,
+        });
+      await save();
+      await expect(save()).rejects.toThrow();
+    } finally {
+      await loud.destroy();
+      spies.forEach((spy) => spy.mockRestore());
+    }
+    expect(logged.join()).toContain('INSERT INTO');
+    expect(logged.join()).not.toContain('hash-value-123');
   });
 
   maybe('creates the administrator from the environment, once', async () => {

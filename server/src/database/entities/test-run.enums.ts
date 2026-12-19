@@ -29,4 +29,6 @@ export enum EvidenceKind {
   SCREENSHOT = 'SCREENSHOT',
   TRACE = 'TRACE',
   LOG = 'LOG',
+  /** The raw output of a performance run. */
+  METRICS = 'METRICS',
 }

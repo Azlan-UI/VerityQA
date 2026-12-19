@@ -60,6 +60,15 @@ export class Environment extends BaseEntity {
   @Column({ type: 'timestamptz', name: 'verified_at', nullable: true })
   verifiedAt!: Date | null;
 
+  /** What the owner puts in a file on the target to prove control of it. */
+  @Column({
+    type: 'varchar',
+    length: 32,
+    name: 'verification_token',
+    default: () => `replace(gen_random_uuid()::text, '-', '')`,
+  })
+  verificationToken!: string;
+
   /** AES-256-GCM ciphertext of the test account; never selected by default. */
   @Column({
     type: 'text',

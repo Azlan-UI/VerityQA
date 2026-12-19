@@ -1,6 +1,6 @@
-# VerityQA — Core ERD (Phases 1–9)
+# VerityQA — Core ERD (Phases 1–10)
 
-**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery, requirements, test cases and test runs: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`, `PlanningRun`, `TestCase`, `TestRun`, `TestResult`, `EvidenceArtifact`. This document covers the current persisted schema slice; future modules will extend it.
+**Status:** Entities implemented for auth, projects, audit logging, connections, API imports, discovery, requirements, test cases, test runs and performance runs: `User`, `Project`, `AuditLog`, `ApplicationConnection`, `Environment`, `ApiEndpoint`, `DiscoveryRun`, `DiscoveredPage`, `Requirement`, `PlanningRun`, `TestCase`, `TestRun`, `TestResult`, `EvidenceArtifact`, `PerformanceRun`. This document covers the current persisted schema slice; future modules will extend it.
 
 ## Entities
 
@@ -128,6 +128,7 @@ One deployment of a connection, with its own base URL.
 | `status` | `environment_status_enum` | No | - | `ENABLED` or `DISABLED`. The API creates production environments disabled. |
 | `verification_status` | `verification_status_enum` | No | `UNVERIFIED` | Ownership verification, required before performance runs (Phase 10). |
 | `verified_at` | `timestamptz` | Yes | `NULL` | Last successful verification. |
+| `verification_token` | `varchar(32)` | No | random | What the owner puts in a file on the target. |
 | `credentials_encrypted` | `text` | Yes | `NULL` | AES-256-GCM ciphertext of the test account; `select: false`. |
 
 **Relationships:** `Project` 1 — * `ApplicationConnection` 1 — * `Environment`.
@@ -304,14 +305,40 @@ One test in one run, created together with the run.
 | Column | Type | Nullable | Default | Notes |
 |---|---|---:|---|---|
 | `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
-| `test_result_id` | `uuid` | No | - | FK to `test_results.id`, `ON DELETE CASCADE`. |
-| `kind` | `evidence_kind_enum` | No | - | `SCREENSHOT`, `TRACE` or `LOG`. |
+| `test_result_id` | `uuid` | Yes | - | FK to `test_results.id`, `ON DELETE CASCADE`. |
+| `performance_run_id` | `uuid` | Yes | - | FK to `performance_runs.id`, `ON DELETE CASCADE`. |
+| `kind` | `evidence_kind_enum` | No | - | `SCREENSHOT`, `TRACE`, `LOG` or `METRICS`. |
 | `storage_path` | `varchar(255)` | No | - | Unique; relative to the storage folder. `select: false`. |
 | `content_type` | `varchar(100)` | No | - | |
 | `size_bytes` | `integer` | No | - | |
 | `sha256` | `char(64)` | No | - | |
 
+`CHK_evidence_artifacts_owner` requires exactly one of the two owners.
+
 **Relationships:** `ApplicationConnection` and `Environment` 1 — * `TestRun` 1 — * `TestResult` 1 — * `EvidenceArtifact`; `TestCase` 1 — * `TestResult`.
+
+### PerformanceRun (`performance_runs`)
+
+One k6 run against one verified environment. A rerun is a new row. Kept apart from `test_runs` because it has no test cases and stores measurements instead.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id`, `created_at`, `updated_at` | | No | | As in the other tables. |
+| `connection_id`, `project_id` | `uuid` | No | - | Composite FK to `application_connections (id, project_id)`, `ON DELETE CASCADE`. |
+| `environment_id` | `uuid` | Yes | - | FK to `environments.id`, `ON DELETE SET NULL`. |
+| `base_url` | `varchar(2048)` | No | - | The environment's base URL when the run was created. |
+| `type` | `performance_type_enum` | No | - | `LOAD`, `STRESS`, `SPIKE`, `SOAK` or `CAPACITY`. |
+| `status` | `performance_run_status_enum` | No | `QUEUED` | `QUEUED`, `RUNNING`, `PASSED`, `FAILED`, `CANCELLED` or `ERROR`. |
+| `config_json` | `jsonb` | No | - | Users, rate, times, pass mark and the requests. No secrets. |
+| `results_json` | `jsonb` | Yes | `NULL` | Totals, results per step and endpoint, timeline, and the limits of the load generator. |
+| `ai_analysis_json` | `jsonb` | Yes | `NULL` | The AI model's opinion. Never changes `status`. |
+| `error_summary` | `varchar(500)` | Yes | `NULL` | Safe to show. |
+| `started_at`, `completed_at` | `timestamptz` | Yes | `NULL` | |
+| `created_by_id` | `uuid` | Yes | - | FK to `users.id`, `ON DELETE SET NULL`. |
+
+`UQ_performance_runs_active_environment` allows one active run per environment.
+
+**Relationships:** `ApplicationConnection` and `Environment` 1 — * `PerformanceRun` 1 — * `EvidenceArtifact`.
 
 ## Migrations
 
@@ -325,6 +352,7 @@ One test in one run, created together with the run.
 - `1764067579000-CreateRequirements.ts` - creates `requirements` and its enums.
 - `1764067580000-CreateTestCases.ts` - creates `planning_runs` and `test_cases` and their enums.
 - `1764067581000-CreateTestRuns.ts` - creates `test_runs`, `test_results` and `evidence_artifacts` and their enums.
+- `1764067582000-CreatePerformanceRuns.ts` - creates `performance_runs` and its enums, lets evidence belong to a performance run, and gives every environment a verification token.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

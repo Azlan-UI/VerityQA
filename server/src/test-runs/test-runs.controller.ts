@@ -22,6 +22,7 @@ const FILE_NAMES: Record<EvidenceKind, string> = {
   [EvidenceKind.SCREENSHOT]: 'screenshot.png',
   [EvidenceKind.TRACE]: 'trace.zip',
   [EvidenceKind.LOG]: 'log.txt',
+  [EvidenceKind.METRICS]: 'metrics.json.gz',
 };
 
 // JwtAuthGuard is global; the service checks project ownership.

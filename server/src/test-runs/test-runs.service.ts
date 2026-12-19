@@ -63,7 +63,10 @@ export type TestRunView = Omit<
   TestRun,
   'connection' | 'environment' | 'createdBy'
 >;
-export type EvidenceView = Omit<EvidenceArtifact, 'testResult' | 'storagePath'>;
+export type EvidenceView = Omit<
+  EvidenceArtifact,
+  'testResult' | 'performanceRun' | 'storagePath'
+>;
 export type TestResultView = Omit<
   TestResult,
   'testRun' | 'testCase' | 'evidence'
@@ -198,7 +201,7 @@ export class TestRunsService {
       .where('artifact.id = :id', { id })
       .getOne();
     const missing = 'This evidence does not exist or was deleted';
-    const { projectId } = artifact?.testResult.testRun ?? {};
+    const { projectId } = artifact?.testResult?.testRun ?? {};
     const found = await this.owned(artifact, projectId, user, missing);
     const content = await this.store.read(found.storagePath);
     if (!content) throw new NotFoundException(missing);

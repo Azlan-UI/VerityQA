@@ -22,3 +22,5 @@ export * from './test-run.enums';
 export * from './test-run.entity';
 export * from './test-result.entity';
 export * from './evidence-artifact.entity';
+export * from './performance-run.enums';
+export * from './performance-run.entity';

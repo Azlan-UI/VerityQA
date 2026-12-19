@@ -3,7 +3,7 @@ import { Environment } from '../database/entities/environment.entity';
 
 export type EnvironmentView = Omit<
   Environment,
-  'connection' | 'credentialsEncrypted'
+  'connection' | 'credentialsEncrypted' | 'verificationToken'
 > & { hasCredentials: boolean };
 
 export type ConnectionView = Omit<

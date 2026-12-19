@@ -22,7 +22,7 @@ quality-assurance platform. Implemented so far (Phases 0–6):
   missing modules and waits for approval.
 - **Test cases:** drafted by a local AI model, from fixed templates or by hand.
   Only cases a developer has approved can run.
-- **Test runs (API):** the worker runs approved tests in a headless browser or as
+- **Test runs:** the worker runs approved tests in a headless browser or as
   API requests, checks accessibility, and keeps screenshots, logs and traces without
   passwords. The AI model can suggest why a test failed.
 - **Audit:** transactional, sanitized audit records and an ADMIN-only audit-log

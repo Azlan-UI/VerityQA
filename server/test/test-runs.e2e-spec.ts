@@ -364,7 +364,15 @@ describe('Test runs (e2e)', () => {
       expect(log).toContain('blocked: tracker.example.org');
       expect(log).toContain('result: PASSED');
       const trace = unzipSync((await read(results[1], 'TRACE'))!);
-      expect(Object.keys(trace)).toContain('trace.trace');
+      const frames = Buffer.from(trace['trace.trace'])
+        .toString()
+        .split('\n')
+        .map((line) => JSON.parse(line) as { type: string; file?: string })
+        .filter(({ type }) => type === 'screencast-frame');
+      expect(frames.length).toBeGreaterThan(0);
+      expect(Object.keys(trace)).toEqual(
+        expect.arrayContaining(frames.map(({ file }) => file)),
+      );
       const answer = await download(
         results[0].evidence.find((item) => String(item.kind) === 'SCREENSHOT')!
           .id,

@@ -7,7 +7,7 @@ import { JobsModule } from '../jobs/jobs.module';
 import { ProjectsModule } from '../projects/projects.module';
 import { AiPlanningController } from './ai-planning.controller';
 import { AiPlanningService } from './ai-planning.service';
-import { OllamaClient } from './ollama.client';
+import { OllamaModule } from '../ollama/ollama.module';
 
 /** The API half of planning. It checks the model's status, but never asks it. */
 @Module({
@@ -16,9 +16,10 @@ import { OllamaClient } from './ollama.client';
     JobsModule.forPlanning(),
     AuditModule,
     EvidenceModule,
+    OllamaModule,
     ProjectsModule,
   ],
   controllers: [AiPlanningController],
-  providers: [AiPlanningService, OllamaClient],
+  providers: [AiPlanningService],
 })
 export class AiPlanningModule {}

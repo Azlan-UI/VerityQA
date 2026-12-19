@@ -7,7 +7,8 @@ import {
 } from '../database/entities/requirement.enums';
 import { TEST_CASE_TYPES } from '../test-cases/plan-rules';
 import { checkDraft } from './draft-checks';
-import { buildBundle, redactText } from './evidence-bundle';
+import { redactText } from '../common/redact-text';
+import { buildBundle } from './evidence-bundle';
 import { PLANNING_LIMITS } from './planning-limits';
 import { buildSchema, isPlannable } from './planning-prompt';
 import { buildTemplates } from './templates';

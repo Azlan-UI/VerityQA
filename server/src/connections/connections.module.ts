@@ -6,17 +6,18 @@ import { ApplicationConnection } from '../database/entities/application-connecti
 import { ProjectsModule } from '../projects/projects.module';
 import { ConnectionsController } from './connections.controller';
 import { ConnectionsService } from './connections.service';
-import { CredentialsCipher } from './credentials-cipher';
+import { CredentialsModule } from './credentials.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([ApplicationConnection]),
     AuditModule,
+    CredentialsModule,
     ProjectsModule,
     TargetSafetyModule,
   ],
   controllers: [ConnectionsController],
-  providers: [ConnectionsService, CredentialsCipher],
+  providers: [ConnectionsService],
   exports: [ConnectionsService],
 })
 export class ConnectionsModule {}

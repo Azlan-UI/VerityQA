@@ -9,7 +9,7 @@ import type { TestCaseDraft } from '../test-cases/draft-writer';
 import { TEST_CASE_TYPES } from '../test-cases/plan-rules';
 import { checkDraft, type RefusedDraft } from './draft-checks';
 import { buildBundle } from './evidence-bundle';
-import { OllamaClient } from './ollama.client';
+import { OllamaClient } from '../ollama/ollama.client';
 import { PLANNING_LIMITS } from './planning-limits';
 import {
   buildPrompt,

@@ -8,11 +8,8 @@ import {
   StepAction,
   TestCasePriority,
 } from '../database/entities/test-case.enums';
-import {
-  describeResponse,
-  type EvidenceBundle,
-  redactText,
-} from './evidence-bundle';
+import { redactText } from '../common/redact-text';
+import { describeResponse, type EvidenceBundle } from './evidence-bundle';
 
 export interface PlanningTask {
   description: string;

@@ -16,6 +16,7 @@ import { DiscoveryModule } from './discovery/discovery.module';
 import { RequirementsModule } from './requirements/requirements.module';
 import { TestCasesModule } from './test-cases/test-cases.module';
 import { AiPlanningModule } from './ai-planning/ai-planning.module';
+import { TestRunsModule } from './test-runs/test-runs.module';
 import { JobsModule } from './jobs/jobs.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { RolesGuard } from './auth/guards/roles.guard';
@@ -40,6 +41,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
     RequirementsModule,
     TestCasesModule,
     AiPlanningModule,
+    TestRunsModule,
   ],
   controllers: [AppController],
   providers: [

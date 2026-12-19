@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import http from 'node:http';
 import net from 'node:net';
 import type { Duplex } from 'node:stream';
-import { TargetGuardService } from '../../common/target-safety/target-guard.service';
+import { TargetGuardService } from './target-guard.service';
 
 const CONNECT_TIMEOUT_MS = 15_000;
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -27,11 +27,13 @@ export class TargetConnector {
 export interface ProxyOptions {
   allowedHosts: string[];
   maxDownloadBytes: number;
+  /** Refuses requests that could change data. */
+  readOnly: boolean;
   onLimit: () => void;
 }
 
 /**
- * The crawler browser's only way to the network. Every connection is checked
+ * The only way to the network for a browser or client that contacts a target. Every connection is checked
  * against the allowed hosts and then made to the address that was checked, so
  * redirects and changed DNS answers cannot reach anything else.
  */
@@ -52,7 +54,7 @@ export class GuardedProxy {
       void this.tunnel(req.url ?? '', client, head);
     });
     this.server.on('request', (req, res) => void this.forward(req, res));
-    // WebSockets and other upgrades are not needed to read a page.
+    // WebSockets and other upgrades are not supported.
     this.server.on('upgrade', (_req, socket: Duplex) => socket.destroy());
   }
 
@@ -103,9 +105,10 @@ export class GuardedProxy {
     req: http.IncomingMessage,
     res: http.ServerResponse,
   ): Promise<void> {
-    const upstream = READ_ONLY.has(req.method ?? '')
-      ? await this.open(req.url ?? '')
-      : null;
+    const upstream =
+      !this.options.readOnly || READ_ONLY.has(req.method ?? '')
+        ? await this.open(req.url ?? '')
+        : null;
     if (!upstream || res.destroyed) {
       upstream?.destroy();
       req.destroy();

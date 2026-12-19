@@ -58,12 +58,29 @@ Ollama is not started by the application, and nothing depends on it at startup.
    decides what the model may see: names and types, with secrets and email
    addresses removed.
 3. A JSON schema limits the answer to real pages, controls and methods, because a
-   small model chooses from a list far better than it copies. `draft-checks.ts` then checks it again and
-   never trusts it: known evidence, allowed actions, discovered paths only.
+   small model chooses from a list far better than it copies. `draft-checks.ts` then
+   checks it again and never trusts it: known evidence, allowed actions, discovered
+   paths only.
 4. Drafts that pass are saved as `DRAFT`. Only a developer can approve them.
 
 `plan-rules.ts` defines what any test may do. The same rules apply to people,
 templates and the model. Templates need neither Ollama, Redis nor the worker.
+
+### Test runs
+
+1. The API checks the choice, then stores a `TestRun` with one `TestResult` per
+   test. Each result holds a snapshot of the approved test.
+2. The worker re-checks the target and decrypts the test account in memory.
+3. `TestRunner` carries out one test at a time. `BrowserDriver` uses Playwright,
+   `ApiDriver` sends plain requests, and `accessibility.ts` runs axe-core. Both
+   drivers know a fixed list of actions and reach the network only through
+   `GuardedProxy`.
+4. `Redactor` cleans everything before it is stored. `ArtifactStore` writes
+   evidence to `ARTIFACTS_DIR`, and only the API reads it, after an ownership check.
+   `ArtifactCleaner` deletes evidence after 30 days.
+5. If the worker stops, the next one continues after the last finished test.
+
+`FailureAnalyst` asks the model about a failure only when a developer wants it.
 
 ### Discovery
 
@@ -87,7 +104,7 @@ templates and the model. Templates need neither Ollama, Redis nor the worker.
 | Authentication | JWT access tokens and bcrypt (Phase 2) |
 | Roles | `ADMIN` and `DEVELOPER` enforced by backend guards |
 | Discovery | Crawlee + Playwright, same-origin and read-only |
-| API execution | Newman plus a controlled HTTP runner |
+| API execution | A controlled HTTP runner; Newman for Postman collections is not built yet (spec §20 item 38) |
 | Performance testing | k6 in an isolated worker; template-generated scripts; verified targets only |
 | Jobs | BullMQ with Redis |
 | AI | Local Ollama serving `qwen3.5:4b` |
@@ -147,10 +164,7 @@ The product target is:
 connect -> discover -> plan -> approve -> execute -> report
 ```
 
-Later phases add project ownership, connections and SSRF checks, imports,
-read-only discovery, local AI drafts with developer approval, isolated
-execution, evidence-backed results and immutable run history. None of these
-workflows are present in the foundation.
+Everything up to `execute` is built. Performance tests and reports follow.
 
 ## Security invariants
 

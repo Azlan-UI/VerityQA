@@ -33,7 +33,7 @@ import { ProjectsService } from '../projects/projects.service';
 import { saveDrafts } from '../test-cases/draft-writer';
 import { TEST_CASE_TYPES } from '../test-cases/plan-rules';
 import { ListPlanningRunsQueryDto } from './dto/planning.dto';
-import { type AiStatus, OllamaClient } from './ollama.client';
+import { type AiStatus, OllamaClient } from '../ollama/ollama.client';
 import { PLANNING_LIMITS } from './planning-limits';
 import { buildTemplates } from './templates';
 
@@ -87,7 +87,7 @@ export class AiPlanningService {
 
     const run = await this.createRun(projectId, requirementId, user);
     try {
-      await addJob(this.queue, 'plan', { runId: run.id });
+      await addJob(this.queue, 'plan', run.id, { runId: run.id });
     } catch (error) {
       this.logger.error(`Could not queue run ${run.id}: ${String(error)}`);
       const message = 'The job queue is not available. Try again later.';

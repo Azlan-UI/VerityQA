@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { Job, Queue } from 'bullmq';
 import { PLANNING_QUEUE, type PlanningJob } from '../jobs/queues';
+import { OllamaError } from '../ollama/ollama.client';
 import { PlanningRecorder } from './planning-recorder.service';
 import { PlanningError } from './planning.error';
 import { TestPlanner } from './test-planner.service';
@@ -73,7 +74,9 @@ export class PlanningProcessor
       await this.recorder.finish(runId, summary);
       this.logger.log(`Planning run ${runId} made ${summary.created} drafts`);
     } catch (error) {
-      if (!(error instanceof PlanningError)) throw error;
+      if (!(error instanceof PlanningError || error instanceof OllamaError)) {
+        throw error;
+      }
       await this.recorder.fail(runId, error.message);
     } finally {
       clearInterval(timer);

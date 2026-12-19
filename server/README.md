@@ -36,3 +36,6 @@ Relevant foundation variables:
 The root `.env.example` documents the database, Redis and authentication settings.
 `OLLAMA_BASE_URL` and `OLLAMA_MODEL` choose the local AI server and model. The
 tests use a stand-in server, so they never need Ollama. Never commit a populated `.env`.
+
+`ARTIFACTS_DIR` is the private folder for test evidence, `server/artifacts` by
+default. The API and the worker must use the same one.

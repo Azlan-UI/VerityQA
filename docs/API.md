@@ -365,6 +365,74 @@ Stops the model. Drafts already saved are kept. `409` if the run has ended.
 
 The model only sees the requirement's text and the names and types found for its approved modules. Example values are never sent, and secrets and email addresses are removed. Its answer is untrusted: unknown evidence, pages, endpoints or actions are rejected and listed in `rejected`.
 
+## Test runs (protected, JWT required)
+
+### `POST /api/projects/:projectId/test-runs`
+Queues approved test cases to run against one environment.
+
+```json
+{
+  "connectionId": "uuid",
+  "environmentId": "uuid",
+  "testCaseIds?": ["uuid"],
+  "modules?": ["Shopping Cart"],
+  "types?": ["FUNCTIONAL"],
+  "confirmProduction?": true
+}
+```
+
+Choose tests one by one with `testCaseIds`, or by `modules` and `types`. Without any of them, all approved tests run. `202` with the run and `leftOut: [{ title, reason }]`, the approved tests that match but cannot run on this connection. `testCaseIds` never leaves tests out: one that cannot run gives `409`.
+
+- `400`: more than 50 tests, or a production environment without `confirmProduction: true`. Every production run needs it.
+- `409`: no approved test matches, the environment is disabled, or a run is already active for it.
+- `503`: the job queue is not available.
+
+A run has `id, projectId, connectionId, environmentId, baseUrl, status, scopeJson, configJson, totalTests, summaryJson, errorSummary, startedAt, completedAt, createdById`.
+
+| Run status | Meaning |
+| --- | --- |
+| `QUEUED`, `PREPARING`, `RUNNING` | Active. |
+| `PASSED` | Every test passed. |
+| `PARTIAL` | Some tests passed and others did not. |
+| `FAILED` | At least one test failed and none passed. |
+| `CANCELLED` | Stopped by the developer. |
+| `ERROR` | The run stopped for a technical reason, or no test could be completed. |
+
+### `GET /api/projects/:projectId/test-runs`
+Newest first. Query: `status?`, `page?=1`, `limit?=20` (max 100).
+
+### `GET /api/test-runs/:id`
+One run. `summaryJson` counts `passed`, `failed`, `blocked`, `skipped` and `inconclusive` once the run has ended.
+
+### `GET /api/test-runs/:id/results`
+An array with every test of the run, in order. `status` is `null` until the test has ended.
+
+| Result status | Meaning |
+| --- | --- |
+| `PASSED` | Every check held. |
+| `FAILED` | A check was wrong. |
+| `BLOCKED` | The test could not start: its first step failed, or a value such as the test account is missing. |
+| `INCONCLUSIVE` | The test started but could not finish. |
+| `SKIPPED` | The run ended before this test. |
+
+`snapshotJson` is the test as it was approved, so later edits do not change old results. `metricsJson` has `steps: [{ ok, durationMs, detail }]` and `checks: [{ ok, detail }]` in the same order. `evidence` lists `{ id, kind, contentType, sizeBytes, sha256, createdAt }`, where `kind` is `SCREENSHOT`, `TRACE` or `LOG`. `attempts` above 1 means a retry after a technical problem; a failed check is never retried.
+
+### `POST /api/test-runs/:id/cancel`
+Stops the current test and skips the rest. Results so far are kept. `409` if the run has ended.
+
+### `POST /api/test-results/:id/analysis`
+Asks the local AI model what may be behind a `FAILED` or `INCONCLUSIVE` result. `202`; `409` for other results or while one is waiting. Read the answer from `aiAnalysisJson`: `status` (`QUEUED`, `COMPLETED`, `FAILED`), `model`, `observed`, `possibleCauses`, `severity`, `nextSteps`, `error`. It is an opinion and never changes the result.
+
+### `GET /api/evidence/:id`
+Downloads one evidence file. `404` once it was deleted, 30 days after the test. Open a trace with `npx playwright show-trace trace.zip`.
+
+How tests behave:
+
+- A test can take 60 seconds and a run 15 minutes. One run is carried out at a time.
+- Every browser test starts with a fresh profile. Only the connection's allowed hosts can be reached.
+- Redirects are not followed in API tests, so they can be checked. Cookies last for the test. If a request that uses the test account returns a token (such as `accessToken`), the requests after it send it as a bearer token.
+- Passwords, tokens and cookies are removed from logs, traces and results. A trace starts only after the test account was typed, and no picture is kept if a page shows the password.
+
 ## Health
 
 ### `GET /api/health/db` (public)
@@ -372,4 +440,4 @@ DB readiness. `200 { "status": "ok", "database": { "ready": true } }`; `503 { "s
 
 ## Not implemented
 
-Test runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.
+Performance runs, reports, and the admin audit review UI are not implemented yet. Centralized backend audit logging and `GET /api/admin/audit-logs` are implemented. No placeholder business endpoints exposed.

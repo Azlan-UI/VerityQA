@@ -58,6 +58,10 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
   '',
 )
 const TOKEN_KEY = 'verityqa_access_token'
+const SERVER_DOWN = "VerityQA's server is not answering. Check that it is running, then try again."
+
+/** Sent to the window after a project was created, changed or archived. */
+export const PROJECTS_CHANGED = 'projects:changed'
 
 export class ApiError extends Error {
   readonly status?: number
@@ -122,7 +126,10 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
     if (token) headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers })
+  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers }).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new ApiError(SERVER_DOWN)
+  })
   if (!response.ok) {
     const data = parse(await response.text())
     if (response.status === 401 && auth) {
@@ -130,7 +137,8 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
       window.dispatchEvent(new Event('auth:unauthorized'))
     }
     throw new ApiError(
-      getMessage(data, `Request failed with status ${response.status}`),
+      // Without the API, the development server or a proxy answers with an empty 502.
+      getMessage(data, [502, 504].includes(response.status) ? SERVER_DOWN : `Request failed with status ${response.status}`),
       response.status,
       data,
     )
@@ -174,6 +182,12 @@ export interface ListProjectsParams {
   limit?: number
 }
 
+async function changeProject<T>(path: string, init: RequestInit): Promise<T> {
+  const result = await request<T>(path, init)
+  window.dispatchEvent(new Event(PROJECTS_CHANGED))
+  return result
+}
+
 export const projectsApi = {
   list(params: ListProjectsParams = {}) {
     const q = new URLSearchParams()
@@ -188,7 +202,7 @@ export const projectsApi = {
     return request<Project>(`/projects/${id}`)
   },
   create(payload: { name: string; description?: string; status?: ProjectStatus }) {
-    return request<Project>('/projects', {
+    return changeProject<Project>('/projects', {
       method: 'POST',
       body: JSON.stringify(payload),
     })
@@ -197,13 +211,13 @@ export const projectsApi = {
     id: string,
     payload: { name?: string; description?: string | null; status?: ProjectStatus },
   ) {
-    return request<Project>(`/projects/${id}`, {
+    return changeProject<Project>(`/projects/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(payload),
     })
   },
   remove(id: string) {
-    return request<{ message: string }>(`/projects/${id}`, { method: 'DELETE' })
+    return changeProject<{ message: string }>(`/projects/${id}`, { method: 'DELETE' })
   },
 }
 

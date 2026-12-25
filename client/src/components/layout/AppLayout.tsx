@@ -1,6 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { ProjectNav } from './ProjectNav'
 
 export function AppLayout() {
   const { user, logout } = useAuth()
@@ -50,6 +51,8 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+
+        <ProjectNav />
 
         <p className="sidebar-note">
           Authenticated workspace. Access is enforced by backend roles and ownership checks.

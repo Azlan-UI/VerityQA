@@ -9,6 +9,7 @@
 } from 'react'
 import type { User } from '../types/api'
 import {
+  ApiError,
   authApi,
   clearStoredToken,
   getStoredToken,
@@ -63,8 +64,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!mounted) return
         setToken(current)
         setUser(me)
-      } catch {
-        if (mounted) clearAuth()
+      } catch (error) {
+        // Without an answer from the server, the sign-in may still be valid.
+        const refused = error instanceof ApiError && (error.status === 401 || error.status === 403)
+        if (mounted && refused) clearAuth()
       } finally {
         if (mounted) setLoading(false)
       }

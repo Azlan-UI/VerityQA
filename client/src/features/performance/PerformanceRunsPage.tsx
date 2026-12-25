@@ -54,7 +54,6 @@ export function PerformanceRunsPage() {
         description="See how your API behaves when many users call it at once, and at which load it becomes too slow."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {runs && <button className="button" onClick={() => setStarting(true)}>New performance test</button>}
           </div>
         }

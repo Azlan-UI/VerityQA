@@ -53,7 +53,6 @@ export function RequirementsPage() {
         description="Describe what you want tested. VerityQA compares it with what it found and checks that the scope is complete."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {projectName && <button className="button" onClick={() => setCreating(true)}>New requirement</button>}
           </div>
         }

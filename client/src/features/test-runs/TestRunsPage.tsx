@@ -78,7 +78,6 @@ export function TestRunsPage() {
         description="Run approved tests against an environment and see what happened."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {!!approved && <button className="button" onClick={() => setStarting(true)}>Run tests</button>}
           </div>
         }

@@ -5,6 +5,7 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
+import { PROJECT_SECTIONS } from './sections'
 
 export function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>()
@@ -83,19 +84,10 @@ export function ProjectDetailsPage() {
       <PageHeader
         eyebrow="Project"
         title={project?.name ?? 'Project'}
-        description="Project details and settings. All changes are authorized by the backend."
+        description="Work through the steps below, or open any part of the project from the menu."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to="/projects">Back to projects</Link>
             {project && <button className="button button--secondary" onClick={() => setEditing(true)}>Edit</button>}
-            {project && <Link className="button" to={`/projects/${project.id}/connections`}>Connections</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/api-endpoints`}>API endpoints</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/discovery`}>Discovery</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/requirements`}>Requirements</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/test-cases`}>Test cases</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/test-runs`}>Test runs</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/performance-runs`}>Performance</Link>}
-            {project && <Link className="button" to={`/projects/${project.id}/report`}>Report</Link>}
           </div>
         }
       />
@@ -105,43 +97,57 @@ export function ProjectDetailsPage() {
       {!project ? (
         <div className="card"><p className="muted">Project not found.</p></div>
       ) : (
-        <div className="detail-grid">
-          <article className="card">
-            <div className="card-heading">
-              <h2 className="card__title">Details</h2>
-              <StatusBadge tone={project.status === 'ACTIVE' ? 'success' : 'neutral'}>{project.status}</StatusBadge>
-            </div>
-            <dl className="detail-list">
-              <div><dt>Name</dt><dd>{project.name}</dd></div>
-              <div><dt>Description</dt><dd>{project.description || <span className="muted">No description</span>}</dd></div>
-              <div><dt>Project ID</dt><dd><code>{project.id}</code></dd></div>
-              <div><dt>Created</dt><dd>{new Date(project.createdAt).toLocaleString()}</dd></div>
-              <div><dt>Updated</dt><dd>{new Date(project.updatedAt).toLocaleString()}</dd></div>
-            </dl>
-            <div className="row-actions" style={{ marginTop: 16 }}>
-              <button className="button button--danger" onClick={() => void onArchive()} disabled={project.status === 'ARCHIVED'}>Archive project</button>
-            </div>
-          </article>
-
-          {editing && (
-            <article className="card">
-              <h2 className="card__title">Edit project</h2>
-              <form className="form-grid" onSubmit={onSave}>
-                <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} /></label>
-                <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} /></label>
-                <label className="field"><span>Status</span>
-                  <select className="input" value={form.status} disabled={locked} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
-                    <option value="ACTIVE">ACTIVE</option>
-                    <option value="ARCHIVED">ARCHIVED</option>
-                  </select>
-                </label>
-                <div className="dialog-actions">
-                  <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
-                  <button type="submit" className="button" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
-                </div>
-              </form>
-            </article>
+        <div className="stack">
+          {!editing && (
+            <ol className="card-grid section-list">
+              {PROJECT_SECTIONS.map(({ path, label, hint }, index) => (
+                <li key={path}>
+                  <Link className="card section-card" to={`/projects/${project.id}/${path}`}>
+                    <strong>{index + 1}. {label}</strong>
+                    <span>{hint}</span>
+                  </Link>
+                </li>
+              ))}
+            </ol>
           )}
+          <div className="detail-grid">
+            <article className="card">
+              <div className="card-heading">
+                <h2 className="card__title">Details</h2>
+                <StatusBadge tone={project.status === 'ACTIVE' ? 'success' : 'neutral'}>{project.status}</StatusBadge>
+              </div>
+              <dl className="detail-list">
+                <div><dt>Name</dt><dd>{project.name}</dd></div>
+                <div><dt>Description</dt><dd>{project.description || <span className="muted">No description</span>}</dd></div>
+                <div><dt>Project ID</dt><dd><code>{project.id}</code></dd></div>
+                <div><dt>Created</dt><dd>{new Date(project.createdAt).toLocaleString()}</dd></div>
+                <div><dt>Updated</dt><dd>{new Date(project.updatedAt).toLocaleString()}</dd></div>
+              </dl>
+              <div className="row-actions" style={{ marginTop: 16 }}>
+                <button className="button button--danger" onClick={() => void onArchive()} disabled={project.status === 'ARCHIVED'}>Archive project</button>
+              </div>
+            </article>
+
+            {editing && (
+              <article className="card">
+                <h2 className="card__title">Edit project</h2>
+                <form className="form-grid" onSubmit={onSave}>
+                  <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} /></label>
+                  <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} /></label>
+                  <label className="field"><span>Status</span>
+                    <select className="input" value={form.status} disabled={locked} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="ARCHIVED">ARCHIVED</option>
+                    </select>
+                  </label>
+                  <div className="dialog-actions">
+                    <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
+                    <button type="submit" className="button" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+                  </div>
+                </form>
+              </article>
+            )}
+          </div>
         </div>
       )}
     </section>

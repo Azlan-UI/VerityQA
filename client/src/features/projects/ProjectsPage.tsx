@@ -1,5 +1,5 @@
 ﻿import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
@@ -16,6 +16,7 @@ const emptyForm: ProjectFormState = { name: '', description: '', status: 'ACTIVE
 
 export function ProjectsPage() {
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [items, setItems] = useState<Project[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -78,8 +79,9 @@ export function ProjectsPage() {
         await projectsApi.update(editing.id, payload)
         setNotice('Project updated.')
       } else {
-        await projectsApi.create(payload)
-        setNotice('Project created.')
+        const { id } = await projectsApi.create(payload)
+        void navigate(`/projects/${id}`)
+        return
       }
       setDialogOpen(false)
       setEditing(null)
@@ -148,6 +150,12 @@ export function ProjectsPage() {
       <div className="card table-card">
         {loading ? (
           <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading projects...</span></div>
+        ) : error && items.length === 0 ? (
+          <div className="empty-state">
+            <h2 className="card__title">Your projects could not be loaded</h2>
+            <p className="muted">They are still saved. Try again when the server is running.</p>
+            <button className="button" onClick={() => void load()}>Try again</button>
+          </div>
         ) : empty ? (
           <div className="empty-state">
             <h2 className="card__title">No projects found</h2>
@@ -178,6 +186,7 @@ export function ProjectsPage() {
                       <td>{new Date(p.updatedAt).toLocaleString()}</td>
                       <td>
                         <div className="row-actions">
+                          <Link className="button button--sm" aria-label={`Open ${p.name}`} to={`/projects/${p.id}`}>Open</Link>
                           <button className="button button--secondary button--sm" onClick={() => openEdit(p)}>Edit</button>
                           <button className="button button--danger button--sm" onClick={() => setConfirmDelete(p)} disabled={p.status === 'ARCHIVED'}>Archive</button>
                         </div>

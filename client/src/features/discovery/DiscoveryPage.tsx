@@ -131,7 +131,6 @@ export function DiscoveryPage() {
         description="Finds a website's pages, forms and API calls without changing anything on it."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {canStart && <button className="button" onClick={() => setStarting(true)}>Start discovery</button>}
           </div>
         }

@@ -1,9 +1,11 @@
 import { Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import net from 'node:net';
 import { AppModule } from '../src/app.module';
 import { TargetConnector } from '../src/common/target-safety/guarded-proxy';
 import { HostResolver } from '../src/common/target-safety/host-resolver';
+import { redisConnection } from '../src/jobs/jobs.module';
 import { WorkerModule } from '../src/jobs/worker.module';
 import { configureApp } from '../src/setup-app';
 import { SHOP_HOST, startShop } from './shop';
@@ -38,6 +40,25 @@ class DemoConnector extends TargetConnector {
   }
 }
 
+/** Without Redis the worker would wait for ever, and the API would never start. */
+async function assertRedisRuns(config: ConfigService): Promise<void> {
+  const { host, port } = redisConnection(config);
+  const socket = net.connect({ host, port, timeout: 5000 });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      socket.once('connect', resolve);
+      socket.once('timeout', () => reject(new Error('timeout')));
+      socket.once('error', reject);
+    });
+  } catch {
+    throw new Error(
+      `Redis does not answer on ${host}:${port}. Start Docker Desktop, wait until its Redis container runs, then start the demo again`,
+    );
+  } finally {
+    socket.destroy();
+  }
+}
+
 async function main(): Promise<void> {
   if (process.env.NODE_ENV === 'production') {
     throw new Error('The demo must not run in production');
@@ -54,6 +75,7 @@ async function main(): Promise<void> {
 
   const api = (await build(AppModule)).createNestApplication();
   configureApp(api);
+  await assertRedisRuns(api.get(ConfigService));
   const worker = await build(WorkerModule);
   await worker.init();
   const port = Number(process.env.PORT ?? 3000);

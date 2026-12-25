@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { FormDialog } from '../../components/common/FormDialog'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
@@ -109,10 +109,9 @@ export function ConnectionsPage() {
       <PageHeader
         eyebrow={projectName || 'Project'}
         title="Connections"
-        description="The websites and APIs this project tests, and the environments they run in."
+        description="The websites and APIs this project tests. For an unrelated website, create another project, so that its tests and results stay separate."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {data && <button className="button" onClick={newConnection}>New connection</button>}
           </div>
         }

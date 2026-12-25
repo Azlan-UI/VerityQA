@@ -2,7 +2,7 @@
 import { useAuth } from '../../context/AuthContext'
 
 export function ProtectedRoute() {
-  const { isAuthenticated, loading } = useAuth()
+  const { isAuthenticated, loading, token } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -11,6 +11,16 @@ export function ProtectedRoute() {
         <div className="spinner" aria-hidden="true" />
         <span>Loading session...</span>
       </div>
+    )
+  }
+
+  if (!isAuthenticated && token) {
+    return (
+      <main className="page-loading">
+        <h1>VerityQA's server is not answering</h1>
+        <p>You are still signed in and your projects are saved. Check that the server is running, then try again.</p>
+        <button type="button" className="button" onClick={() => window.location.reload()}>Try again</button>
+      </main>
     )
   }
 

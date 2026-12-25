@@ -77,7 +77,6 @@ export function ApiEndpointsPage() {
         description="API operations imported from files or observed during website discovery."
         actions={
           <div className="row-actions">
-            <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             {active.length > 0 && <button className="button" onClick={() => setImporting(true)}>Import file</button>}
           </div>
         }

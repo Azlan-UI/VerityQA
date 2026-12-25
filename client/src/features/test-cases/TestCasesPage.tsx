@@ -72,10 +72,8 @@ export function TestCasesPage() {
         description="Review each test before it can run. Draft them from a requirement, or write your own."
         actions={
           <div className="row-actions">
-            {requirement ? (
+            {requirement && (
               <Link className="button button--secondary" to={`/projects/${projectId}/requirements/${requirement.id}`}>Back to requirement</Link>
-            ) : (
-              <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
             )}
             {canCreate && <button className="button" onClick={() => setCreating(true)}>New test case</button>}
           </div>

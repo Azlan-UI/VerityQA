@@ -24,11 +24,10 @@ export function ReportPage() {
   const { data, error } = useLoad(load)
   const [exportError, setExportError] = useState<string | null>(null)
 
-  const back = <Link className="button button--secondary" to={`/projects/${projectId}`}>Back to project</Link>
   if (!data) {
     return (
       <section>
-        <PageHeader eyebrow="Report" title="Project report" description="" actions={back} />
+        <PageHeader eyebrow="Report" title="Project report" description="" />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -52,7 +51,6 @@ export function ReportPage() {
         }
         actions={
           <div className="row-actions">
-            {back}
             {environment && (
               <ExportButtons
                 name={`report-${summary.projectName.replace(/[^\p{L}\p{N}]+/gu, '-')}`}

@@ -5,6 +5,7 @@ import type {
   AiStatus,
   AuditLog,
   SystemStatus,
+  UserRole,
   UserStatus,
   PlanningRun,
   StartedTestRun,
@@ -593,8 +594,18 @@ export const adminApi = {
   setUserStatus(id: string, status: UserStatus) {
     return request<Account>(`/admin/users/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
   },
+  /** Never the account of the administrator who asks. */
+  disableUsers(role: UserRole | 'ALL') {
+    return request<{ disabled: number }>('/admin/users/disable', { method: 'POST', body: JSON.stringify({ role }) })
+  },
+  deleteUser(id: string) {
+    return request<{ message: string }>(`/admin/users/${id}`, { method: 'DELETE' })
+  },
   projects(params: { search: string; status: string; page: number; limit: number }) {
     return request<Paginated<AdminProject>>(`/admin/projects?${toQuery(params)}`)
+  },
+  setProjectStatus(id: string, status: ProjectStatus) {
+    return request<Project>(`/admin/projects/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) })
   },
   auditLogs(params: {
     actorId: string

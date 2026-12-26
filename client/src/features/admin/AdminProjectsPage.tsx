@@ -4,14 +4,17 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Pagination } from '../../components/common/Pagination'
 import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useAuth } from '../../context/AuthContext'
 import { useList } from '../../hooks/useLoad'
-import { adminApi, projectsApi } from '../../lib/apiClient'
+import { adminApi } from '../../lib/apiClient'
 import type { AdminProject } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
 
 const LIMIT = 20
 
+/** Only the owner can open a project, so the others have no link. */
 export function AdminProjectsPage() {
+  const { user: me } = useAuth()
   const [filters, setFilters] = useState({ search: '', status: '', page: 1 })
   const { data, error, reload } = useList(useCallback(() => adminApi.projects({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<AdminProject | null>(null)
@@ -20,8 +23,7 @@ export function AdminProjectsPage() {
   const filter = (change: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...change })
 
   async function changeStatus({ id, name, status }: AdminProject) {
-    if (status === 'ACTIVE') await projectsApi.remove(id)
-    else await projectsApi.update(id, { status: 'ACTIVE' })
+    await adminApi.setProjectStatus(id, status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE')
     setNotice(`${name} is ${status === 'ACTIVE' ? 'archived' : 'active again'}.`)
     setChanging(null)
     reload()
@@ -31,6 +33,7 @@ export function AdminProjectsPage() {
     <>
       {notice && <div className="alert alert--success" role="status">{notice}</div>}
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
+      <p className="muted">You can see and archive every project, but only its owner can open it, change it or run tests.</p>
       <div className="card table-card">
         <ListToolbar label="Search by project or owner" onSearch={(search) => filter({ search })}>
           <label className="field">
@@ -55,7 +58,7 @@ export function AdminProjectsPage() {
                     return (
                       <tr key={id}>
                         <td>
-                          <Link className="table-link" to={`/projects/${id}`}>{name}</Link>
+                          {owner.id === me?.id ? <Link className="table-link" to={`/projects/${id}`}>{name}</Link> : name}
                           {description && <div className="table-subtext">{description}</div>}
                         </td>
                         <td>

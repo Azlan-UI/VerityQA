@@ -1,13 +1,15 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { BrandMark } from '../visuals/CaseIcon'
 import { isMotionOn, setMotion } from '../../lib/motion'
+import { punchlineFor } from './punchlines'
 import { ProjectNav } from './ProjectNav'
 
 export function AppLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
   const [motionOn, setMotionOn] = useState(isMotionOn)
 
@@ -60,9 +62,7 @@ export function AppLayout() {
 
         <ProjectNav />
 
-        <p className="sidebar-note">
-          “Data! Data! Data! I can't make bricks without clay.”<br />Sherlock Holmes
-        </p>
+        <p className="sidebar-note" key={pathname}>{punchlineFor(pathname)}</p>
       </aside>
 
       <div className="app-body">
@@ -115,7 +115,7 @@ export function AppLayout() {
 
         <footer className="app-footer">
           <span>VerityQA</span>
-          <span>221B Quality Street</span>
+          <span>Ship with proof, not hope.</span>
         </footer>
       </div>
     </div>

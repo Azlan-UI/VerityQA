@@ -24,7 +24,7 @@ export function DashboardPage() {
         <PageHeader
           eyebrow="Dashboard"
           title={`Welcome${user?.name ? `, ${user.name}` : ''}`}
-          description="The state of your projects and their newest test runs."
+          description="Know what works, what broke and why, before your users tell you."
           actions={<Link className="button button--secondary" to="/projects">All projects</Link>}
         />
       </div>

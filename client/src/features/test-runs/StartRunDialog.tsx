@@ -90,6 +90,7 @@ export function StartRunDialog({ projectId, testCaseIds, environmentId, onClose 
               </option>
             ))}
           </select>
+          <span className="field-hint">Where the tests run. Its address is put in front of every path in a test.</span>
         </label>
       )}
       {!testCaseIds && (

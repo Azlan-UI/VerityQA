@@ -169,6 +169,7 @@ export function DiscoveryPage() {
                   </option>
                 ))}
               </select>
+              <span className="field-hint">Each run keeps its own results. Choose an earlier one to see what was found then.</span>
             </label>
           )}
           <RunCard key={run.id} run={run} onCancelled={() => setVersion((v) => v + 1)} />

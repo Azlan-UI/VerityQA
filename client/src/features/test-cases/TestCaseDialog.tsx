@@ -14,8 +14,8 @@ import type {
   TestStep,
   TestType,
 } from '../../types/api'
-import { MODULES, TEST_TYPES } from '../requirements/labels'
-import { CASE_TYPES, CHECKS, isApiCase, METHODS, PRIORITIES, STEPS } from './labels'
+import { MODULES, TEST_TYPES, TYPE_HINTS } from '../requirements/labels'
+import { CASE_TYPES, CHECKS, isApiCase, METHODS, PRIORITIES, PRIORITY_HINTS, STEPS } from './labels'
 
 interface TestCaseDialogProps {
   projectId: string
@@ -117,41 +117,50 @@ export function TestCaseDialog({ projectId, requirementId, modules = MODULES, te
       )}
       <label className="field"><span>Title</span>
         <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} maxLength={200} required />
+        <span className="field-hint">What the test proves, in one sentence, such as "A user can sign in".</span>
       </label>
       <label className="field"><span>Description (optional)</span>
         <textarea className="input" rows={2} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={2000} />
+        <span className="field-hint">Why this test matters, or anything a teammate should know.</span>
       </label>
       <div className="form-row">
         <label className="field"><span>Module</span>
           <select className="input" value={module} onChange={(e) => setModule(e.target.value as ApplicationModule)}>
             {modules.map((name) => <option key={name}>{name}</option>)}
           </select>
+          <span className="field-hint">The part of the site it tests. Choose the closest one.</span>
         </label>
         <label className="field"><span>Test type</span>
           <select className="input" value={type} onChange={(e) => setType(e.target.value as TestType)}>
             {CASE_TYPES.map((name) => <option key={name} value={name}>{TEST_TYPES[name]}</option>)}
           </select>
+          <span className="field-hint">{TYPE_HINTS[type]}</span>
         </label>
         <label className="field"><span>Priority</span>
           <select className="input" value={priority} onChange={(e) => setPriority(e.target.value as TestCasePriority)}>
             {Object.entries(PRIORITIES).map(([name, label]) => <option key={name} value={name}>{label}</option>)}
           </select>
+          <span className="field-hint">{PRIORITY_HINTS[priority]}</span>
         </label>
         <label className="field"><span>Runs as</span>
           <select className="input" value={api ? 'api' : 'browser'} onChange={(e) => switchKind(e.target.value === 'api')}>
             <option value="browser">Browser test</option>
             <option value="api">API test</option>
           </select>
+          <span className="field-hint">{api ? 'Sends requests straight to the API, without a page.' : 'Opens the site in a real browser and uses it like a person.'}</span>
         </label>
       </div>
       <label className="field"><span>Before the test (optional, one per line)</span>
         <textarea className="input" rows={2} value={preconditions} onChange={(e) => setPreconditions(e.target.value)} placeholder="The cart is empty" />
+        <span className="field-hint">What must already be true. This is a note for people and does not run.</span>
       </label>
 
       <RowList
         title="Steps"
         addLabel="Add step"
-        hint={api ? undefined : 'Use the names people see on the page, such as the text on a button.'}
+        hint={api
+          ? 'The requests to send, in order. Enter only the path, such as /api/products, and a JSON body if the request needs one.'
+          : 'What to do, in order. Start with Open page and a path such as /login. For the rest, use the names people see on the page, such as the text on a button.'}
         onAdd={() => setSteps((rows) => [...rows, row(newStep(api))])}
       >
         {steps.map((step, index) => {
@@ -187,7 +196,14 @@ export function TestCaseDialog({ projectId, requirementId, modules = MODULES, te
         })}
       </RowList>
 
-      <RowList title="Checks" addLabel="Add check" onAdd={() => setChecks((rows) => [...rows, row(newCheck(api))])}>
+      <RowList
+        title="Checks"
+        addLabel="Add check"
+        hint={api
+          ? 'What the last answer must contain. Status 200 means success, 401 not signed in, 404 not found. Name a field inside a list by its number, such as items.0.name.'
+          : 'What must be true after the last step. The test passes only if every check is.'}
+        onAdd={() => setChecks((rows) => [...rows, row(newCheck(api))])}
+      >
         {checks.map((check, index) => {
           const label = `Check ${index + 1}`
           return (
@@ -218,7 +234,7 @@ export function TestCaseDialog({ projectId, requirementId, modules = MODULES, te
       <RowList
         title="Input values (optional)"
         addLabel="Add value"
-        hint="Use a value in a step as {{name}}. For sign-ins, use {{account.username}} and {{account.password}} from the environment's test account, and never type a real password here."
+        hint="Values you use more than once. Use a value in a step as {{name}}. For sign-ins, use {{account.username}} and {{account.password}} from the environment's test account, and never type a real password here."
         onAdd={() => setInputs((rows) => [...rows, row({ name: '', value: '' })])}
       >
         {inputs.map((input, index) => (
@@ -232,6 +248,7 @@ export function TestCaseDialog({ projectId, requirementId, modules = MODULES, te
 
       <label className="field"><span>Expected result (optional)</span>
         <textarea className="input" rows={2} value={expectedResult} onChange={(e) => setExpectedResult(e.target.value)} maxLength={2000} />
+        <span className="field-hint">What should happen, in plain words. Only the checks decide whether the test passes.</span>
       </label>
     </FormDialog>
   )

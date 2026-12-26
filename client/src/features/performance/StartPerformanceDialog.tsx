@@ -182,7 +182,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
     void navigate(`/projects/${projectId}/performance-runs/${id}`)
   }
 
-  const numberField = (name: keyof typeof numbers, label: string, min: number, max: number, optional = false) => (
+  const numberField = (name: keyof typeof numbers, label: string, min: number, max: number, hint: string, optional = false) => (
     <label className="field"><span>{label}</span>
       <input
         className="input"
@@ -194,6 +194,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
         value={numbers[name]}
         onChange={(e) => setNumbers({ ...numbers, [name]: e.target.value })}
       />
+      <span className="field-hint">{hint}</span>
     </label>
   )
 
@@ -205,10 +206,12 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
       </div>
       <label className="field"><span>Address, with a value for every {'{…}'}</span>
         <input className="input endpoint-path" required maxLength={1000} value={row.url} onChange={(e) => onChange({ ...row, url: e.target.value })} />
+        <span className="field-hint">Replace each part in braces with a real value, such as /products/5.</span>
       </label>
       {row.method !== 'GET' && (
         <label className="field"><span>Body (JSON)</span>
           <textarea className="input endpoint-path" rows={3} maxLength={5000} value={row.body} onChange={(e) => onChange({ ...row, body: e.target.value })} />
+          <span className="field-hint">The data to send with every request. Leave it empty if the endpoint needs none.</span>
         </label>
       )}
     </div>
@@ -232,6 +235,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
               </option>
             ))}
           </select>
+          <span className="field-hint">The site that receives the load. You must have verified that you control it.</span>
         </label>
       )}
       {target && !isVerified(target) && (
@@ -247,16 +251,16 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
         <span className="field-hint">{LOAD_TYPES[type].meaning}</span>
       </label>
       <div className="form-row">
-        {numberField('virtualUsers', 'Users (up to 50)', 1, 50)}
-        {numberField('durationSeconds', 'Duration in seconds', type === 'SPIKE' ? 30 : 10, type === 'SOAK' ? MAX_SOAK_SECONDS : MAX_SECONDS)}
-        {type !== 'SPIKE' && numberField('rampUpSeconds', 'Ramp-up in seconds', 0, type === 'SOAK' ? MAX_SOAK_SECONDS : MAX_SECONDS)}
+        {numberField('virtualUsers', 'Users (up to 50)', 1, 50, 'How many people use the site at the same time. Start with 10.')}
+        {numberField('durationSeconds', 'Duration in seconds', type === 'SPIKE' ? 30 : 10, type === 'SOAK' ? MAX_SOAK_SECONDS : MAX_SECONDS, 'How long the test runs. 60 is one minute.')}
+        {type !== 'SPIKE' && numberField('rampUpSeconds', 'Ramp-up in seconds', 0, type === 'SOAK' ? MAX_SOAK_SECONDS : MAX_SECONDS, 'Time until all users are active. 0 starts them all at once.')}
       </div>
 
       <fieldset className="row-list">
         <legend>Pass mark</legend>
         <div className="form-row">
-          {numberField('p95Ms', '95% of requests within (ms)', 1, 10_000)}
-          {numberField('maxErrorPercent', 'Failed requests, at most (%)', 0.1, 100)}
+          {numberField('p95Ms', '95% of requests within (ms)', 1, 10_000, 'The slowest speed you accept. 1000 ms is one second.')}
+          {numberField('maxErrorPercent', 'Failed requests, at most (%)', 0.1, 100, 'The share of errors you accept. 1 means 1 in 100.')}
         </div>
       </fieldset>
 
@@ -316,9 +320,9 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
       <details>
         <summary>More settings</summary>
         <div className="form-row choice-groups">
-          {numberField('requestsPerSecond', 'Requests per second, at most', 1, 50)}
-          {numberField('thinkTimeMs', 'Pause after each answer (ms)', 0, 60_000)}
-          {limitsRequests && numberField('requestsPerUser', 'Requests per user (empty: no limit)', 1, 10_000, true)}
+          {numberField('requestsPerSecond', 'Requests per second, at most', 1, 50, 'A safety limit for all users together.')}
+          {numberField('thinkTimeMs', 'Pause after each answer (ms)', 0, 60_000, 'How long a user reads before the next request.')}
+          {limitsRequests && numberField('requestsPerUser', 'Requests per user (empty: no limit)', 1, 10_000, 'Each user stops after this many.', true)}
         </div>
       </details>
 

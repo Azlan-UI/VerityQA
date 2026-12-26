@@ -45,9 +45,11 @@ export function StartDiscoveryDialog({ projectId, targets, onClose, onDone }: St
             </option>
           ))}
         </select>
+        <span className="field-hint">The site to look through. Only enabled environments are listed.</span>
       </label>
       <label className="field"><span>Maximum pages</span>
         <input className="input" type="number" min={1} max={50} value={maxPages} onChange={(e) => setMaxPages(e.target.value)} required />
+        <span className="field-hint">When to stop, from 1 to 50. Start with 10 for a quick look.</span>
       </label>
       <label className="field"><span>Maximum depth</span>
         <input className="input" type="number" min={0} max={3} value={maxDepth} onChange={(e) => setMaxDepth(e.target.value)} required />

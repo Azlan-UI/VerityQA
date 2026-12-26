@@ -30,6 +30,7 @@ export function ImportDialog({ projectId, connections, onClose, onDone }: Import
             <option key={connection.id} value={connection.id}>{connection.name}</option>
           ))}
         </select>
+        <span className="field-hint">The website or API that these endpoints belong to.</span>
       </label>
       <label className="field"><span>File</span>
         <input className="input" type="file" accept=".json,.yaml,.yml" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />

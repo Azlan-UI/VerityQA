@@ -212,13 +212,18 @@ export function ProjectsPage() {
           <div className="dialog card">
             <h2 className="card__title">{editing ? 'Edit project' : 'Create project'}</h2>
             <form className="form-grid" onSubmit={onSave}>
-              <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} /></label>
-              <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} /></label>
+              <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} />
+                <span className="field-hint">The website or app you are testing, such as "University website". Use one project for each.</span>
+              </label>
+              <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} />
+                <span className="field-hint">Optional. What the site does and what you want to test on it.</span>
+              </label>
               <label className="field"><span>Status</span>
                 <select className="input" value={form.status} disabled={!!editing?.archivedByAdmin && user?.role !== 'ADMIN'} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
                   <option value="ACTIVE">ACTIVE</option>
                   <option value="ARCHIVED">ARCHIVED</option>
                 </select>
+                <span className="field-hint">Active: you can work on it. Archived: kept for its history, but no longer in use.</span>
               </label>
               <div className="dialog-actions">
                 <button type="button" className="button button--secondary" onClick={() => setDialogOpen(false)}>Cancel</button>

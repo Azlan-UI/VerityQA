@@ -22,8 +22,12 @@ export function RunPicker({ runs, initialFrom, children }: RunPickerProps) {
   return (
     <>
       <div className="form-row">
-        <label className="field"><span>First run</span><select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>{options}</select></label>
-        <label className="field"><span>Second run</span><select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{options}</select></label>
+        <label className="field"><span>First run</span><select className="input" value={from} onChange={(e) => setFrom(e.target.value)}>{options}</select>
+          <span className="field-hint">The older run, to compare with.</span>
+        </label>
+        <label className="field"><span>Second run</span><select className="input" value={to} onChange={(e) => setTo(e.target.value)}>{options}</select>
+          <span className="field-hint">The newer run, to see what changed.</span>
+        </label>
       </div>
       {from === to ? <p className="muted">Choose two different runs.</p> : children(from, to)}
     </>

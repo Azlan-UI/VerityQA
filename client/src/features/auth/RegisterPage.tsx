@@ -39,10 +39,12 @@ export function RegisterPage() {
           <label className="field">
             <span>Name</span>
             <input className="input" value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={120} autoComplete="name" />
+            <span className="field-hint">Your full name, as others should see it.</span>
           </label>
           <label className="field">
             <span>Email</span>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            <span className="field-hint">You sign in with this address.</span>
           </label>
           <label className="field">
             <span>Password</span>

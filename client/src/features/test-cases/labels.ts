@@ -27,6 +27,12 @@ export const AUTHORS: Record<TestCaseAuthor, string> = {
 
 export const PRIORITIES: Record<TestCasePriority, string> = { HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' }
 
+export const PRIORITY_HINTS: Record<TestCasePriority, string> = {
+  HIGH: 'Users are stuck if this breaks.',
+  MEDIUM: 'Important, but users can go on without it.',
+  LOW: 'A small problem if this breaks.',
+}
+
 const PERFORMANCE: TestType[] = ['LOAD', 'STRESS', 'SPIKE', 'SOAK', 'CAPACITY']
 /** Performance tests are set up separately. */
 export const CASE_TYPES = (Object.keys(TEST_TYPES) as TestType[]).filter((type) => !PERFORMANCE.includes(type))

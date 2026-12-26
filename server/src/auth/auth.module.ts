@@ -9,12 +9,20 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { User } from '../database/entities/user.entity';
 import { getJwtSecret, JWT_ALGORITHM } from './jwt-secret';
 import { SessionRevocation } from './session-revocation.service';
+import { createRemoteJWKSet } from 'jose';
+import { MailModule } from '../mail/mail.module';
+import { PendingRegistration } from '../database/entities/pending-registration.entity';
+import { GOOGLE_KEYS, GoogleIdentityService } from './google-identity.service';
+import { RegistrationService } from './registration.service';
+
+const GOOGLE_KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 
 @Module({
   imports: [
     ConfigModule,
+    MailModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
-    TypeOrmModule.forFeature([User]),
+    TypeOrmModule.forFeature([User, PendingRegistration]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -29,7 +37,17 @@ import { SessionRevocation } from './session-revocation.service';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, SessionRevocation],
+  providers: [
+    AuthService,
+    JwtStrategy,
+    SessionRevocation,
+    RegistrationService,
+    GoogleIdentityService,
+    {
+      provide: GOOGLE_KEYS,
+      useFactory: () => createRemoteJWKSet(new URL(GOOGLE_KEYS_URL)),
+    },
+  ],
   exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}

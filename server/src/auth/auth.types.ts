@@ -18,6 +18,17 @@ export interface AuthResponse {
   user: AuthUser;
 }
 
+/** The address must be confirmed before there is an account. */
+export interface PendingRegistrationResponse {
+  registrationId: string;
+  message: string;
+}
+
+/** What the sign-in pages may offer. */
+export interface SignInOptions {
+  googleClientId: string | null;
+}
+
 export interface AuthMessageResponse {
   message: string;
 }

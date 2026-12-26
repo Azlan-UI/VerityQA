@@ -57,6 +57,9 @@ temp/
 *.db
 *.sqlite
 *.dump
+*.dump.part
+backups/
+.deploy/
 .cache/
 .eslintcache
 

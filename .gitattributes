@@ -1,0 +1,4 @@
+# These run inside Linux containers.
+*.sh text eol=lf
+Caddyfile text eol=lf
+Dockerfile text eol=lf

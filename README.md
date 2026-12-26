@@ -166,6 +166,31 @@ Without it, the rest of the app works and those jobs wait in the queue.
 `npm --prefix server run seed:admin` creates the administrator from `.env`. Anyone
 who registers becomes a `DEVELOPER`.
 
+### Deployment with Docker
+
+This runs the built client, two copies of the API behind a load balancer, the
+worker, PostgreSQL, Redis and a daily backup. It has its own database, apart from
+the development one. It needs `POSTGRES_PASSWORD`, `JWT_SECRET` and
+`CREDENTIALS_ENCRYPTION_KEY` in `.env`.
+
+```powershell
+npm run deploy
+```
+
+Open `http://localhost:8080`. The command saves the database, runs the migrations and
+starts the new version. If it is not healthy within two minutes, the command goes back to the
+version before it. The database is not taken back, so a migration must also work with
+the previous version.
+
+| Setting | Effect |
+| --- | --- |
+| `API_REPLICAS`, `WORKER_REPLICAS` | Number of copies. Copies keep nothing in memory that another copy needs. All copies on one computer share the evidence folder; several computers would need shared storage. |
+| `SITE_ADDRESS`, `PROD_CLIENT_ORIGIN` | A public address, such as `qa.example.com` and `https://qa.example.com`. The gateway then needs the ports 80 and 443 in `docker-compose.prod.yml`. |
+| `PROD_OTEL_ENDPOINT` | `http://jaeger:4318` with `docker compose -f docker-compose.prod.yml --profile tracing up -d jaeger` shows traces at `http://localhost:16686`. |
+
+The session cookie needs HTTPS, except on `localhost`. Backups are in `backups/` on the
+same disk; copy them somewhere else as well.
+
 ## Root commands
 
 | Command | Purpose |
@@ -184,6 +209,12 @@ who registers becomes a `DEVELOPER`.
 | `npm run test:postman` | Run the Postman suite against the running demo |
 | `npm run db:up` | Start PostgreSQL and Redis containers |
 | `npm run db:down` | Stop local containers |
+| `npm run db:backup` | Save the database in `backups/` |
+| `npm run db:backup:check` | Restore the newest copy into a temporary database, to prove that it works |
+| `npm run db:restore -- <file>` | Put a copy back |
+| `npm run deploy` | Build and start the Docker deployment |
+| `npm run deploy:rollback` | Start the version before the current one |
+| `npm run deploy:down` | Stop the deployment and keep its data |
 
 Package-specific commands and configuration are documented in
 `client/README.md` and `server/README.md`.
@@ -228,8 +259,9 @@ $env:NODE_ENV='test'; npm --prefix server run migration:run; Remove-Item Env:NOD
 ```
 
 CI runs the server job (lint, typecheck, build, unit tests, migrations, e2e
-against disposable PostgreSQL and Redis services, then the demo and the Postman suite) and the client job (lint, typecheck,
-build) on every pull request and on pushes to `main` and `feature/**`.
+against disposable PostgreSQL and Redis services, then the demo and the Postman suite),
+the client job (lint, typecheck, build) and the deployment job (builds the images, starts
+them, stops one copy of the API and checks that a broken version is rolled back) on every pull request and on pushes to `main` and `feature/**`.
 
 The Postman collection in `postman/` covers the 13 cases of `docs/PROJECT_SPEC.md`
 §16.1, from registration to the audit log. See `postman/README.md`.
@@ -244,6 +276,8 @@ postman/                Postman collection
 docs/                   Specification, plan, architecture and API notes
 .github/workflows/      Continuous integration
 docker-compose.yml      Local PostgreSQL and Redis
+docker-compose.prod.yml Deployment with a load balancer and backups
+scripts/                Backup and deployment
 .env.example            Environment template
 AGENTS.md               Engineering rules for contributors and AI tools
 ```

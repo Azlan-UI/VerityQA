@@ -165,3 +165,58 @@ jobs:
       - name: Build
         if: steps.present.outputs.yes == 'true'
         run: npm run build
+
+  deployment:
+    name: Deployment (images, load balancer, rollback)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DEPLOY_WAIT_SECONDS: '90'
+      SITE: http://localhost:8080
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Check for the client's image
+        id: present
+        run: |
+          if [ -f client/Dockerfile ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "No client/Dockerfile on this ref; skipping."; fi
+
+      - name: Create throwaway secrets
+        if: steps.present.outputs.yes == 'true'
+        run: |
+          {
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$(openssl rand -hex 32)"
+            echo "CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -base64 32)"
+          } > .env
+
+      - name: Build and start
+        if: steps.present.outputs.yes == 'true'
+        run: npm run deploy
+
+      - name: Sign up with the cookie, then lose one copy of the API
+        if: steps.present.outputs.yes == 'true'
+        run: |
+          curl -fsS -c "$RUNNER_TEMP/cookies" -H "Origin: $SITE" -H 'Content-Type: application/json' -o /dev/null \
+            -d '{"name":"CI","email":"ci@example.com","password":"Password123!"}' "$SITE/api/auth/register"
+          # curl sends Secure cookies to localhost, like browsers do.
+          curl -fsS -b "$RUNNER_TEMP/cookies" -o /dev/null "$SITE/api/users/me"
+          docker kill verityqa-prod-api-1
+          for _ in $(seq 40); do curl -fsS -b "$RUNNER_TEMP/cookies" -o /dev/null "$SITE/api/projects"; done
+          docker start verityqa-prod-api-1
+
+      - name: A broken version is rolled back
+        if: steps.present.outputs.yes == 'true'
+        run: |
+          good="$(jq -r .current .deploy/state.json)"
+          for name in worker gateway; do docker tag "verityqa-$name:$good" "verityqa-$name:broken"; done
+          printf 'FROM verityqa-api:%s\nCMD ["node","-e","process.exit(1)"]\n' "$good" | docker build -q -t verityqa-api:broken -
+          if npm run deploy -- --tag broken; then echo "The broken version was accepted"; exit 1; fi
+          test "$(jq -r .current .deploy/state.json)" = "$good"
+          curl -fsS "$SITE/api/health/db"
+          ls backups/*-deploy.dump
+
+      - name: Show the logs
+        if: failure() && steps.present.outputs.yes == 'true'
+        run: TAG=none docker compose -f docker-compose.prod.yml logs --tail 60

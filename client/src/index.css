@@ -783,7 +783,7 @@ code, .endpoint-path, .code-block { font-variant-ligatures:none; }
   .app-shell { display:block; }
   .app-content { max-width:none; padding:0; }
   .dashboard-hero { min-height:0; padding:0; border:0; background:none; box-shadow:none; }
-  .card { background:none; box-shadow:none; }
+  .card, .house, .house__rooms, .bay, .room__plate { background:none; box-shadow:none; }
   .pass-ring__track { stroke:var(--border); }
   .status-badge, .alert { color:var(--text); background:none; border-color:var(--muted); }
   .field, .row-list legend { color:var(--muted); }

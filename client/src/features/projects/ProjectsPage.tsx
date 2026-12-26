@@ -128,7 +128,7 @@ export function ProjectsPage() {
       <PageHeader
         eyebrow="Projects"
         title="Projects"
-        description="Manage your testing workspaces. Access is scoped by backend ownership and roles."
+        description="Each project tests one product. Only you can open yours."
         actions={<button className="button" onClick={openCreate}>New project</button>}
       />
 

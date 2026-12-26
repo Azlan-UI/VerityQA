@@ -20,10 +20,10 @@ export function AuthLayout({ title, description, footer, children, entering }: A
       <BakerStreet entering={entering} />
       <div className="auth-stage">
         <div className="brand"><BrandMark /><p className="brand-name">VerityQA</p></div>
-        <blockquote className="auth-quote">
-          <p>It is a capital mistake to theorise before one has data.</p>
-          <footer>Sherlock Holmes, A Scandal in Bohemia</footer>
-        </blockquote>
+        <div className="auth-pitch">
+          <p>Find the bugs before your users do.</p>
+          <p className="auth-pitch__more">Connect your website or API. VerityQA explores it, drafts the tests, runs what you approve and shows you the proof.</p>
+        </div>
       </div>
       <div className="auth-card card">
         <h1 className="auth-card__title">{title}</h1>

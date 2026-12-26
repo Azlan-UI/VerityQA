@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
 import { Loading } from '../../components/common/Loading'
 import { useList } from '../../hooks/useLoad'
@@ -91,9 +91,9 @@ export function AuditLogPage() {
                   {data.items.map(({ id, createdAt, actor, action, entityType, project, safeMetadata }) => (
                     <tr key={id}>
                       <td>{new Date(createdAt).toLocaleString()}</td>
-                      <td>{actor ? <>{actor.name}<div className="table-subtext">{actor.email}</div></> : 'Removed user'}</td>
+                      <td>{actor ? <>{actor.name}<div className="table-subtext">{actor.email}</div></> : 'Deleted account'}</td>
                       <td>{safeMetadata?.archived ? 'Archived' : ACTIONS[action]}<div className="table-subtext">{ENTITIES[entityType] ?? entityType}</div></td>
-                      <td>{project ? <Link className="table-link" to={`/projects/${project.id}`}>{project.name}</Link> : '-'}</td>
+                      <td>{project?.name ?? '-'}</td>
                       <td><Details values={safeMetadata} /></td>
                     </tr>
                   ))}

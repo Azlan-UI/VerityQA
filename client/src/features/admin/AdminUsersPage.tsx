@@ -6,17 +6,27 @@ import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { useList } from '../../hooks/useLoad'
-import { adminApi } from '../../lib/apiClient'
-import type { Account } from '../../types/api'
+import { adminApi, ApiError } from '../../lib/apiClient'
+import type { Account, UserRole } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
 
 const LIMIT = 20
+
+/** Whose accounts are disabled at once. */
+const GROUPS: { role: UserRole | 'ALL'; label: string }[] = [
+  { role: 'DEVELOPER', label: 'all developers' },
+  { role: 'ADMIN', label: 'all other administrators' },
+  { role: 'ALL', label: 'everyone except you' },
+]
 
 export function AdminUsersPage() {
   const { user: me } = useAuth()
   const [filters, setFilters] = useState({ search: '', role: '', status: '', page: 1 })
   const { data, error, reload } = useList(useCallback(() => adminApi.users({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<Account | null>(null)
+  const [deleting, setDeleting] = useState<Account | null>(null)
+  const [confirmation, setConfirmation] = useState('')
+  const [group, setGroup] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   const filter = (change: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...change })
@@ -26,6 +36,27 @@ export function AdminUsersPage() {
     setNotice(status === 'ACTIVE' ? `${name} can sign in again.` : `The account of ${name} is disabled.`)
     setChanging(null)
     reload()
+  }
+
+  async function disableGroup(role: UserRole | 'ALL') {
+    const { disabled } = await adminApi.disableUsers(role)
+    setNotice(disabled === 0 ? 'No active account was left to disable.' : `${disabled} ${disabled === 1 ? 'account is' : 'accounts are'} disabled.`)
+    setGroup(null)
+    reload()
+  }
+
+  async function remove({ id, name }: Account) {
+    await adminApi.deleteUser(id)
+    setNotice(`The account of ${name} is deleted.`)
+    setDeleting(null)
+    // The last account of the last page may be gone.
+    if (data?.items.length === 1 && filters.page > 1) filter({ page: filters.page - 1 })
+    else reload()
+  }
+
+  function askToDelete(account: Account) {
+    setConfirmation('')
+    setDeleting(account)
   }
 
   return (
@@ -50,6 +81,7 @@ export function AdminUsersPage() {
               <option value="DISABLED">Disabled</option>
             </select>
           </label>
+          <button className="button button--danger" onClick={() => setGroup(0)}>Disable many</button>
         </ListToolbar>
         {!data && !error && <Loading label="Loading users..." shape="table" />}
         {data?.total === 0 && <p className="muted">No users match.</p>}
@@ -64,7 +96,7 @@ export function AdminUsersPage() {
                     return (
                       <tr key={id}>
                         <td>{name}<div className="table-subtext">{email}</div></td>
-                        <td>{role === 'ADMIN' ? 'Administrator' : 'Developer'}</td>
+                        <td>{role === 'ADMIN' ? 'Admin' : 'Developer'}</td>
                         <td>{projectCount}</td>
                         <td>{new Date(createdAt).toLocaleDateString()}</td>
                         <td><StatusBadge tone={status === 'ACTIVE' ? 'success' : 'danger'}>{status === 'ACTIVE' ? 'Active' : 'Disabled'}</StatusBadge></td>
@@ -74,12 +106,17 @@ export function AdminUsersPage() {
                             {id === me?.id ? (
                               <span className="muted">You</span>
                             ) : (
-                              <button
-                                className={`button button--sm ${status === 'ACTIVE' ? 'button--danger' : 'button--secondary'}`}
-                                onClick={() => setChanging(account)}
-                              >
-                                {status === 'ACTIVE' ? 'Disable' : 'Enable'}
-                              </button>
+                              <>
+                                <button
+                                  className={`button button--sm ${status === 'ACTIVE' ? 'button--danger' : 'button--secondary'}`}
+                                  onClick={() => setChanging(account)}
+                                >
+                                  {status === 'ACTIVE' ? 'Disable' : 'Enable'}
+                                </button>
+                                {status === 'DISABLED' && (
+                                  <button className="button button--danger button--sm" onClick={() => askToDelete(account)}>Delete</button>
+                                )}
+                              </>
                             )}
                           </div>
                         </td>
@@ -106,6 +143,45 @@ export function AdminUsersPage() {
               ? 'They are signed out and cannot sign in again. Everything that runs for their projects is stopped. Their projects and results are kept.'
               : 'They can sign in again and use their projects. Runs that were stopped do not start again.'}
           </p>
+        </FormDialog>
+      )}
+      {group !== null && (
+        <FormDialog
+          title="Disable many accounts"
+          submitLabel="Disable accounts"
+          danger
+          onSubmit={() => disableGroup(GROUPS[group].role)}
+          onClose={() => setGroup(null)}
+        >
+          <label className="field">
+            <span>Whose accounts</span>
+            <select className="input" value={group} onChange={(e) => setGroup(Number(e.target.value))}>
+              {GROUPS.map(({ label }, index) => <option key={label} value={index}>{label[0].toUpperCase() + label.slice(1)}</option>)}
+            </select>
+          </label>
+          <p className="muted">
+            They are signed out, and everything that runs for their projects is stopped. Nothing is deleted. You can only enable them again one by one.
+          </p>
+        </FormDialog>
+      )}
+      {deleting && (
+        <FormDialog
+          title={`Delete ${deleting.name} for good?`}
+          submitLabel="Delete account"
+          danger
+          onSubmit={async () => {
+            if (confirmation.trim().toLowerCase() !== deleting.email) throw new ApiError('Type the email address of the account exactly.')
+            await remove(deleting)
+          }}
+          onClose={() => setDeleting(null)}
+        >
+          <p className="muted">
+            This also deletes {deleting.projectCount === 1 ? '1 project' : `${deleting.projectCount} projects`} with all tests, results and evidence. It cannot be undone. The audit log keeps what this account did, without its name.
+          </p>
+          <label className="field">
+            <span>Type {deleting.email} to confirm</span>
+            <input className="input" autoComplete="off" required value={confirmation} onChange={(e) => setConfirmation(e.target.value)} />
+          </label>
         </FormDialog>
       )}
     </>

@@ -14,6 +14,7 @@ export { resolveDatabaseConfig, type DatabaseConnectionConfig };
 
 export function buildDataSourceOptions(
   config: DatabaseConnectionConfig,
+  statementTimeoutMs?: number,
 ): DataSourceOptions {
   const isTs = __filename.endsWith('.ts');
   const root = process.cwd();
@@ -37,6 +38,11 @@ export function buildDataSourceOptions(
     ],
     migrationsTableName: 'typeorm_migrations',
     migrationsRun: false,
+    poolSize: config.poolSize,
+    extra: {
+      connectionTimeoutMillis: 5000,
+      statement_timeout: statementTimeoutMs,
+    },
   };
 }
 
@@ -49,11 +55,11 @@ export function createDataSourceOptionsFromEnv(
 export function createDataSourceOptionsFromConfigService(
   configService: ConfigService,
 ): DataSourceOptions {
-  const db = configService.get<DatabaseConnectionConfig>('database');
-  if (db) {
-    return buildDataSourceOptions(db);
-  }
-  return createDataSourceOptionsFromEnv(process.env);
+  const db =
+    configService.get<DatabaseConnectionConfig>('database') ??
+    resolveDatabaseConfig(process.env);
+  // Only the running application is limited: a migration may take long.
+  return buildDataSourceOptions(db, db.statementTimeoutMs);
 }
 
 export function redactDatabaseTarget(

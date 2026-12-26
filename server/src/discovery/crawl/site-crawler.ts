@@ -8,6 +8,7 @@ import {
 } from '@crawlee/playwright';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { type Page, request as httpClient } from 'playwright';
+import { browserOptions } from '../../common/browser-options';
 import { cleanText, redactUrl } from '../../common/evidence-cleaner';
 import {
   GuardedProxy,
@@ -239,12 +240,8 @@ export class SiteCrawler {
         launchContext: {
           useIncognitoPages: true,
           launchOptions: {
+            ...browserOptions(),
             proxy: { server: proxy.url, bypass: '<-loopback>' },
-            args: [
-              // The browser itself must not look up or contact anything.
-              '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-              '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-            ],
           },
         },
         browserPoolOptions: {

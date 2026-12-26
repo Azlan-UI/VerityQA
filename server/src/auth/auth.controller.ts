@@ -4,15 +4,20 @@
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { SignInRateLimit } from '../common/http/rate-limit.guard';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import type { AuthMessageResponse, AuthResponse } from './auth.types';
-import { clearSessionCookie, setSessionCookie } from './session-cookie';
+import {
+  clearSessionCookie,
+  readSessionToken,
+  setSessionCookie,
+} from './session-cookie';
 import { Public } from './decorators/public.decorator';
 
 @Controller('auth')
@@ -47,8 +52,11 @@ export class AuthController {
   @Public()
   @HttpCode(HttpStatus.OK)
   @Post('logout')
-  logout(@Res({ passthrough: true }) res: Response): AuthMessageResponse {
+  logout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthMessageResponse> {
     clearSessionCookie(res);
-    return this.authService.logout();
+    return this.authService.logout(readSessionToken(req));
   }
 }

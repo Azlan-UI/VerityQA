@@ -242,7 +242,17 @@ All of it is built, performance tests included.
 - Passwords use bcrypt; hashes never appear in responses, and neither they nor tokens in logs.
 - The browser's session is in an `HttpOnly`, `SameSite=Strict` cookie, and changes made
   with it must come from an allowed origin.
+- Signing out ends the session on the server too. A sign-in takes as long for an unknown
+  email as for a wrong password, so it does not tell who has an account.
 - Requests are limited per address, more strictly for signing in.
+- The gateway's Content-Security-Policy runs only the site's own scripts and styles. The
+  API's answers may not be run, framed or stored for somebody else.
+- Outside a deployment, the API listens on this computer only (`API_HOST`).
+- `server/test/route-access.e2e-spec.ts` asks every route without a session, as a developer
+  and as a stranger to the project, so a new route without protection fails the tests.
+- Browsers that open tested sites get none of the worker's secrets. They use Chromium's
+  sandbox, except on Linux, where the worker's container is the wall. Containers run
+  without administrator rights of the system.
 - Secrets, authorization headers, cookies and API keys are redacted from logs,
   artifacts, AI prompts and audit metadata.
 - SSRF controls validate schemes, hosts, DNS results and redirects before any

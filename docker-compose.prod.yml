@@ -6,6 +6,9 @@ x-server: &server
   image: verityqa-api:${TAG:-latest}
   restart: unless-stopped
   init: true
+  # Nothing in here needs a right of the system administrator.
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
   environment: &server-env
     NODE_ENV: production
     LOG_FORMAT: json
@@ -31,6 +34,10 @@ services:
     image: verityqa-gateway:${TAG:-latest}
     build: ./client
     restart: unless-stopped
+    cap_drop: [ALL]
+    # For the ports 80 and 443.
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:-:80}
     ports:

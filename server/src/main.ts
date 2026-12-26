@@ -5,7 +5,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { createLogger } from './common/create-logger';
 import { REQUEST_TIMEOUT_MS } from './common/http/timeout.interceptor';
-import { configureApp } from './setup-app';
+import { configureApp, listenAddress } from './setup-app';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -16,7 +16,7 @@ async function bootstrap(): Promise<void> {
   app.enableShutdownHooks();
 
   const port = Number(process.env.PORT ?? 3000);
-  const server = await app.listen(port);
+  const server = await app.listen(port, listenAddress());
   // Also limits how long a client may take to send its request.
   server.requestTimeout = REQUEST_TIMEOUT_MS;
 

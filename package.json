@@ -4,7 +4,7 @@
   "private": true,
   "description": "VerityQA full-stack testing and quality-assurance platform",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=24.9.0"
   },
   "scripts": {
     "install:all": "npm --prefix client ci && npm --prefix server ci",

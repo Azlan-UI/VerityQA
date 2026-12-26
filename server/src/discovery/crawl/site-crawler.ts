@@ -3,6 +3,8 @@ import {
   Configuration,
   log as crawleeLog,
   LogLevel,
+  MemoryStorageBackend,
+  playwrightBrowserPool,
   PlaywrightCrawler,
   type PlaywrightCrawlingContext,
 } from '@crawlee/playwright';
@@ -29,6 +31,7 @@ import { inspectPage } from './page-inspector';
 const SETTLE_MS = 5000;
 const MAX_SITEMAP_BYTES = 2 * 1024 * 1024;
 const MAX_BLOCKED_HOSTS = 50;
+const SERVER_ERRORS = Array.from({ length: 100 }, (_, i) => 500 + i);
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 export type CrawledPage = Pick<
@@ -169,7 +172,7 @@ export class SiteCrawler {
 
       const requested = new URL(request.url);
       const landed = new URL(page.url());
-      const depth = request.userData.depth as number;
+      const depth = depthOf(request);
       const httpStatus = response?.status() ?? null;
       const base = { ...describe(requested, depth), httpStatus };
 
@@ -226,77 +229,81 @@ export class SiteCrawler {
     };
 
     crawleeLog.setLevel(LogLevel.OFF);
-    const crawler = new PlaywrightCrawler(
-      {
-        minConcurrency: 1,
-        maxConcurrency: 1,
-        maxRequestRetries: limits.pageRetries,
-        navigationTimeoutSecs: limits.pageTimeoutMs / 1000,
-        requestHandlerTimeoutSecs: limits.pageTimeoutMs / 1000,
-        // Sessions would treat 401 and 403 pages as failures to retry.
-        useSessionPool: false,
-        persistCookiesPerSession: false,
-        headless: true,
-        launchContext: {
-          useIncognitoPages: true,
-          launchOptions: {
-            ...browserOptions(),
-            proxy: { server: proxy.url, bypass: '<-loopback>' },
-          },
-        },
-        browserPoolOptions: {
-          useFingerprints: false,
-          prePageCreateHooks: [
-            (_id, _controller, options) => {
-              if (!options) return;
-              options.serviceWorkers = 'block';
-              options.acceptDownloads = false;
-            },
-          ],
-        },
-        preNavigationHooks: [
-          async ({ page, request }, gotoOptions) => {
-            gotoOptions.waitUntil = 'domcontentloaded';
-            await prepare(page, request.url);
-            const wait = nextOpening - Date.now();
-            nextOpening = Math.max(nextOpening, Date.now());
-            nextOpening += limits.requestIntervalMs;
-            if (wait > 0) {
-              await sleep(wait, undefined, { signal: stopped }).catch(
-                () => undefined,
-              );
-            }
-          },
-        ],
-        requestHandler: visit,
-        errorHandler: ({ page, request }) => {
-          const failed = page && failedAt.get(page);
-          // Retrying cannot change where the site redirects to.
-          if (failed && !scope.contains(failed)) request.noRetry = true;
-        },
-        failedRequestHandler: async ({ page, request }, error) => {
-          const requested = new URL(request.url);
-          const failed = page && failedAt.get(page);
-          const base = describe(requested, request.userData.depth as number);
-          if (failed && !scope.contains(failed)) {
-            await save({
-              ...base,
-              status: DiscoveredPageStatus.REDIRECTED,
-              detail: `Redirects to another site: ${failed.origin}`,
-            });
-            return;
-          }
-          await save({
-            ...base,
-            status: DiscoveredPageStatus.INACCESSIBLE,
-            detail:
-              proxy.blocked.get(requested.hostname) ??
-              loadError(error, limits.pageTimeoutMs),
-          });
+    const browserPool = playwrightBrowserPool({
+      headless: true,
+      useFingerprints: false,
+      launchContext: {
+        useIncognitoPages: true,
+        launchOptions: {
+          ...browserOptions(),
+          proxy: { server: proxy.url, bypass: '<-loopback>' },
         },
       },
-      new Configuration({ persistStorage: false, purgeOnStart: false }),
-    );
+      prePageCreateHooks: [
+        (_id, _controller, options) => {
+          if (!options) return;
+          options.serviceWorkers = 'block';
+          options.acceptDownloads = false;
+        },
+      ],
+    });
+    const crawler = new PlaywrightCrawler({
+      minConcurrency: 1,
+      maxConcurrency: 1,
+      maxRequestRetries: limits.pageRetries,
+      navigationTimeoutSecs: limits.pageTimeoutMs / 1000,
+      requestHandlerTimeoutSecs: limits.pageTimeoutMs / 1000,
+      // The status of a page that refuses or fails is recorded, not retried.
+      blockedStatusCodes: [],
+      ignoreHttpErrorStatusCodes: SERVER_ERRORS,
+      saveResponseCookies: false,
+      browserPool,
+      configuration: new Configuration({
+        persistStorage: false,
+        purgeOnStart: false,
+      }),
+      storageBackend: new MemoryStorageBackend(),
+      preNavigationHooks: [
+        async ({ page, request, gotoOptions }) => {
+          gotoOptions.waitUntil = 'domcontentloaded';
+          await prepare(page, request.url);
+          const wait = nextOpening - Date.now();
+          nextOpening = Math.max(nextOpening, Date.now());
+          nextOpening += limits.requestIntervalMs;
+          if (wait > 0) {
+            await sleep(wait, undefined, { signal: stopped }).catch(
+              () => undefined,
+            );
+          }
+        },
+      ],
+      requestHandler: visit,
+      errorHandler: ({ page, request }) => {
+        const failed = page && failedAt.get(page);
+        // Retrying cannot change where the site redirects to.
+        if (failed && !scope.contains(failed)) request.noRetry = true;
+      },
+      failedRequestHandler: async ({ page, request }, error) => {
+        const requested = new URL(request.url);
+        const failed = page && failedAt.get(page);
+        const base = describe(requested, depthOf(request));
+        if (failed && !scope.contains(failed)) {
+          await save({
+            ...base,
+            status: DiscoveredPageStatus.REDIRECTED,
+            detail: `Redirects to another site: ${failed.origin}`,
+          });
+          return;
+        }
+        await save({
+          ...base,
+          status: DiscoveredPageStatus.INACCESSIBLE,
+          detail:
+            proxy.blocked.get(requested.hostname) ??
+            loadError(error, limits.pageTimeoutMs),
+        });
+      },
+    });
 
     const halt = () => {
       crawler.stop();
@@ -317,9 +324,12 @@ export class SiteCrawler {
     } finally {
       clearTimeout(timer);
       stopped.removeEventListener('abort', halt);
-      await crawler.teardown().catch((error: unknown) => {
-        this.logger.warn(`Browser did not close cleanly: ${String(error)}`);
-      });
+      await crawler
+        .destroy()
+        .finally(() => browserPool.destroy())
+        .catch((error: unknown) => {
+          this.logger.warn(`Browser did not close cleanly: ${String(error)}`);
+        });
       await proxy.close();
     }
 
@@ -355,6 +365,10 @@ export class SiteCrawler {
     }
   }
 }
+
+/** Set when a page is added, so it is always there. */
+const depthOf = (request: { userData: unknown }) =>
+  (request.userData as { depth: number }).depth;
 
 const describe = (url: URL, depth: number) => ({
   url: redactUrl(url),

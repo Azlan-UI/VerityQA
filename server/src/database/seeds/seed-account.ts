@@ -27,6 +27,8 @@ export async function seedAccount(
         Number.isFinite(rounds) ? rounds : 12,
       ),
       status: UserStatus.ACTIVE,
+      // Whoever runs the seed answers for the address.
+      emailVerifiedAt: new Date(),
     }),
   );
   return true;

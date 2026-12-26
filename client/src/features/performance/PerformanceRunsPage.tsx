@@ -116,7 +116,7 @@ export function PerformanceRunsPage() {
                         {run.bestStep ? countUsers(run.bestStep.users) : 'None'}
                         {run.bestStep && <div className="table-subtext">{formatRate(run.bestStep.requestsPerSecond)}</div>}
                       </td>
-                      <td><StatusBadge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].label}</StatusBadge></td>
+                      <td><StatusBadge tone={RUN_STATUS[run.status].tone} live={run.status === 'RUNNING'}>{RUN_STATUS[run.status].label}</StatusBadge></td>
                     </tr>
                   ))}
                 </tbody>

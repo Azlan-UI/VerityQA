@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { CountUp } from '../../components/visuals/CountUp'
+import { PassRing } from '../../components/visuals/PassRing'
 import type { EndpointHealth, ReportSummary } from '../../types/api'
 import { formatMs, LOAD_TYPES, RUN_STATUS } from '../performance/labels'
 import { countTests, RESULT_STATUS } from '../test-runs/labels'
@@ -25,13 +27,16 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
           <h2 className="card__title">Current state</h2>
           <StatusBadge tone={quality.tone}>{quality.label}</StatusBadge>
         </div>
-        <dl className="detail-list detail-list--columns figures">
-          <div><dt>Approved tests</dt><dd>{tests.approved}</dd></div>
-          <div><dt>Passed</dt><dd>{tests.passed}</dd></div>
-          <div><dt>Failed</dt><dd>{tests.failed}</dd></div>
-          <div><dt>Blocked or inconclusive</dt><dd>{tests.blocked + tests.inconclusive}</dd></div>
-          <div><dt>Not run</dt><dd>{tests.notRun}</dd></div>
-        </dl>
+        <div className="state-overview">
+          <PassRing tests={tests} large />
+          <dl className="detail-list detail-list--columns figures">
+            <div><dt>Approved tests</dt><dd><CountUp value={tests.approved} /></dd></div>
+            <div><dt>Passed</dt><dd><CountUp value={tests.passed} /></dd></div>
+            <div><dt>Failed</dt><dd><CountUp value={tests.failed} /></dd></div>
+            <div><dt>Blocked or inconclusive</dt><dd><CountUp value={tests.blocked + tests.inconclusive} /></dd></div>
+            <div><dt>Not run</dt><dd><CountUp value={tests.notRun} /></dd></div>
+          </dl>
+        </div>
         <p className="field-hint">
           Every approved test counts once, with its newest result in this environment. A test counts as not run if it was approved again after its last run.
         </p>

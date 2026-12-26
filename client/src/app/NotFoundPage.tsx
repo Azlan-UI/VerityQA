@@ -9,7 +9,7 @@ export function NotFoundPage() {
         title="Page not found"
         description="There is nothing at this address."
       />
-      <div className="card placeholder">
+      <div className="card empty-state">
         <p>The link may be old, or the address may have a typing error.</p>
         <Link className="button" to="/">
           Return to dashboard

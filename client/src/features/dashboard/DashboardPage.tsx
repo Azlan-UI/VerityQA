@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { CountUp } from '../../components/visuals/CountUp'
+import { PassRing } from '../../components/visuals/PassRing'
+import { StudyScene } from '../../components/visuals/StudyScene'
 import { useAuth } from '../../context/AuthContext'
 import { useLoad } from '../../hooks/useLoad'
 import { reportsApi } from '../../lib/apiClient'
@@ -15,12 +18,15 @@ export function DashboardPage() {
 
   return (
     <section>
-      <PageHeader
-        eyebrow="Dashboard"
-        title={`Welcome${user?.name ? `, ${user.name}` : ''}`}
-        description="The state of your projects and their newest test runs."
-        actions={<Link className="button button--secondary" to="/projects">All projects</Link>}
-      />
+      <div className="dashboard-hero">
+        <StudyScene />
+        <PageHeader
+          eyebrow="Dashboard"
+          title={`Welcome${user?.name ? `, ${user.name}` : ''}`}
+          description="The state of your projects and their newest test runs."
+          actions={<Link className="button button--secondary" to="/projects">All projects</Link>}
+        />
+      </div>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!data && !error && <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading dashboard...</span></div>}
       {data &&
@@ -32,6 +38,7 @@ export function DashboardPage() {
           </div>
         ) : (
           <div className="stack">
+            <Totals projects={data.projects} />
             <div className="card-grid">
               {data.projects.map((project) => <ProjectCard key={project.id} project={project} />)}
             </div>
@@ -39,6 +46,27 @@ export function DashboardPage() {
           </div>
         ))}
     </section>
+  )
+}
+
+function Totals({ projects }: { projects: ReportOverview['projects'] }) {
+  const sum = (count: (tests: ReportOverview['projects'][number]['tests']) => number) =>
+    projects.reduce((total, { tests }) => total + count(tests), 0)
+  const figures = [
+    { label: 'Projects', value: projects.length },
+    { label: 'Approved tests', value: sum(({ approved }) => approved) },
+    { label: 'Passed', value: sum(({ passed }) => passed), tone: 'success' },
+    { label: 'Failed', value: sum(({ failed }) => failed), tone: 'danger' },
+  ]
+  return (
+    <dl className="totals">
+      {figures.map(({ label, value, tone }) => (
+        <div key={label} className={tone && value > 0 ? `totals__item totals__item--${tone}` : 'totals__item'}>
+          <dt>{label}</dt>
+          <dd><CountUp value={value} /></dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 
@@ -51,17 +79,22 @@ function ProjectCard({ project: { id, name, tests, lastRunAt } }: { project: Rep
     tests.notRun && `${tests.notRun} not run`,
   ].filter(Boolean)
   return (
-    <article className="card">
+    <article className="card project-card">
       <div className="card-heading">
         <h2 className="card__title"><Link className="table-link" to={`/projects/${id}`}>{name}</Link></h2>
         <StatusBadge tone={quality.tone}>{quality.label}</StatusBadge>
       </div>
-      {tests.approved > 0 && (
-        <p className="muted">
-          {tests.passed} of {countTests(tests.approved)} passed{open.length > 0 && `, ${open.join(', ')}`}
-        </p>
-      )}
-      <p className="muted">{lastRunAt ? `Last tested ${new Date(lastRunAt).toLocaleString()}` : 'Not tested yet'}</p>
+      <div className="project-card__state">
+        <PassRing tests={tests} />
+        <div>
+          {tests.approved > 0 && (
+            <p>
+              {tests.passed} of {countTests(tests.approved)} passed{open.length > 0 && `, ${open.join(', ')}`}
+            </p>
+          )}
+          <p className="field-hint">{lastRunAt ? `Last tested ${new Date(lastRunAt).toLocaleString()}` : 'Not tested yet'}</p>
+        </div>
+      </div>
       {lastRunAt && <Link className="button button--secondary button--sm" to={`/projects/${id}/report`}>Open report</Link>}
     </article>
   )

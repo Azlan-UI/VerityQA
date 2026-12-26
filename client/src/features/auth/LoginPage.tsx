@@ -2,6 +2,7 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../lib/apiClient'
+import { AuthLayout } from './AuthLayout'
 
 export function LoginPage() {
   const { login, isAuthenticated } = useAuth()
@@ -31,29 +32,27 @@ export function LoginPage() {
   }
 
   return (
-    <div className="auth-shell">
-      <div className="auth-card card">
-        <p className="page-header__eyebrow">VerityQA</p>
-        <h1 className="card__title">Sign in</h1>
-        <p className="muted">Access your developer workspace.</p>
-        {error && <div className="alert alert--danger" role="alert">{error}</div>}
-        <form className="form-grid" onSubmit={onSubmit}>
-          <label className="field">
-            <span>Email</span>
-            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-            <span className="field-hint">The email address you registered with.</span>
-          </label>
-          <label className="field">
-            <span>Password</span>
-            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-            <span className="field-hint">Your VerityQA password, not the one of a site you test.</span>
-          </label>
-          <button className="button" type="submit" disabled={submitting}>
-            {submitting ? 'Signing in...' : 'Sign in'}
-          </button>
-        </form>
-        <p className="muted auth-footer">Need an account? <Link to="/register">Create one</Link></p>
-      </div>
-    </div>
+    <AuthLayout
+      title="Sign in"
+      description="Access your developer workspace."
+      footer={<>Need an account? <Link to="/register">Create one</Link></>}
+    >
+      {error && <div className="alert alert--danger" role="alert">{error}</div>}
+      <form className="form-grid" onSubmit={onSubmit}>
+        <label className="field">
+          <span>Email</span>
+          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+          <span className="field-hint">The email address you registered with.</span>
+        </label>
+        <label className="field">
+          <span>Password</span>
+          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <span className="field-hint">Your VerityQA password, not the one of a site you test.</span>
+        </label>
+        <button className="button" type="submit" disabled={submitting}>
+          {submitting ? 'Signing in...' : 'Sign in'}
+        </button>
+      </form>
+    </AuthLayout>
   )
 }

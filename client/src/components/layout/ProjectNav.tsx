@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { NavLink, useMatch, useNavigate } from 'react-router-dom'
 import { PROJECT_SECTIONS } from '../../features/projects/sections'
+import { CaseIcon } from '../visuals/CaseIcon'
 import { useLoad } from '../../hooks/useLoad'
 import { PROJECTS_CHANGED, projectsApi } from '../../lib/apiClient'
 
@@ -44,9 +45,9 @@ export function ProjectNav() {
       {error && <button type="button" className="button button--secondary button--sm" onClick={reload}>Load projects again</button>}
       {projectId && (
         <nav className="primary-nav" aria-label="Project">
-          <NavLink to={`/projects/${projectId}`} end className={linkClass}>Overview</NavLink>
+          <NavLink to={`/projects/${projectId}`} end className={linkClass}><CaseIcon name="overview" />Overview</NavLink>
           {PROJECT_SECTIONS.map(({ path, label }) => (
-            <NavLink key={path} to={`/projects/${projectId}/${path}`} className={linkClass}>{label}</NavLink>
+            <NavLink key={path} to={`/projects/${projectId}/${path}`} className={linkClass}><CaseIcon name={path} />{label}</NavLink>
           ))}
         </nav>
       )}

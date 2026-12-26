@@ -151,7 +151,7 @@ function RunDetails({ runId }: { runId: string }) {
         <article className="card stack">
           <div className="card-heading">
             <h2 className="card__title">Result</h2>
-            <StatusBadge tone={badge.tone}>{badge.label}</StatusBadge>
+            <StatusBadge tone={badge.tone} live={active}>{badge.label}</StatusBadge>
           </div>
           {active && (
             <div>

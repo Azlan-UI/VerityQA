@@ -5,6 +5,7 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
+import { CaseIcon } from '../../components/visuals/CaseIcon'
 import { PROJECT_SECTIONS } from './sections'
 
 export function ProjectDetailsPage() {
@@ -103,7 +104,7 @@ export function ProjectDetailsPage() {
               {PROJECT_SECTIONS.map(({ path, label, hint }, index) => (
                 <li key={path}>
                   <Link className="card section-card" to={`/projects/${project.id}/${path}`}>
-                    <strong>{index + 1}. {label}</strong>
+                    <strong><CaseIcon name={path} />{index + 1}. {label}</strong>
                     <span>{hint}</span>
                   </Link>
                 </li>

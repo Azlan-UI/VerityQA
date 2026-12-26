@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
+import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, projectsApi, requirementsApi } from '../../lib/apiClient'
 import type { Paginated, Requirement, RequirementStatus } from '../../types/api'
@@ -14,7 +16,6 @@ export function RequirementsPage() {
   const navigate = useNavigate()
   const [projectName, setProjectName] = useState('')
   const [list, setList] = useState<Paginated<Requirement> | null>(null)
-  const [searchInput, setSearchInput] = useState('')
   const [filters, setFilters] = useState({ search: '', status: '' as RequirementStatus | '', page: 1 })
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -36,10 +37,7 @@ export function RequirementsPage() {
     }
   }, [projectId, filters])
 
-  function onSearch(e: FormEvent) {
-    e.preventDefault()
-    setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 }))
-  }
+  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
 
   const filtered = Boolean(filters.search || filters.status)
   const totalPages = list ? Math.max(1, Math.ceil(list.total / PAGE_SIZE)) : 1
@@ -60,7 +58,7 @@ export function RequirementsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!list && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading requirements...</span></div>
+        <Loading label="Loading requirements..." shape="table" />
       )}
 
       {list && list.total === 0 && !filtered && (
@@ -74,11 +72,8 @@ export function RequirementsPage() {
 
       {list && (list.total > 0 || filtered) && (
         <div className="card table-card">
-          <form className="toolbar" onSubmit={onSearch}>
-            <label className="field toolbar__search">
-              <span className="sr-only">Search requirements</span>
-              <input className="input" placeholder="Search requirements" maxLength={200} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-            </label>
+          <div className="toolbar">
+            <SearchField label="Search requirements" onSearch={onSearch} />
             <label className="field">
               <span className="sr-only">Status filter</span>
               <select className="input" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as RequirementStatus | '', page: 1 }))}>
@@ -88,8 +83,7 @@ export function RequirementsPage() {
                 <option value="ARCHIVED">Archived</option>
               </select>
             </label>
-            <button type="submit" className="button button--secondary">Search</button>
-          </form>
+          </div>
           {list.items.length === 0 ? (
             <p className="muted">No requirements match these filters.</p>
           ) : (

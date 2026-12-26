@@ -692,4 +692,6 @@ export interface SystemStatus {
   worker: { ready: boolean | null }
   ai: AiStatus
   queues: { name: string; waiting: number; active: number; hasWorker: boolean }[]
+  /** This hour and the one before, the slowest first. Null without Redis. */
+  latency: { route: string; requests: number; errors: number; p95Ms: number | null }[] | null
 }

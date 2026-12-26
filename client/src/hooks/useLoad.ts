@@ -3,11 +3,16 @@ import { ApiError } from '../lib/apiClient'
 
 type Loaded<T> = { load: () => Promise<T>; data: T | null; error: string | null }
 
+/** The newest data, also while the answer to other filters is on its way. */
+export function useList<T>(load: () => Promise<T>) {
+  return useLoad(load, true)
+}
+
 /**
  * Loads once for each `load`, which must come from useCallback. Late answers are dropped.
  * `reload` asks again and keeps the old data until the answer is there.
  */
-export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: string | null; reload: () => void } {
+export function useLoad<T>(load: () => Promise<T>, keepOld = false): { data: T | null; error: string | null; reload: () => void } {
   const [version, setVersion] = useState(0)
   const [loaded, setLoaded] = useState<Loaded<T> | null>(null)
 
@@ -28,6 +33,6 @@ export function useLoad<T>(load: () => Promise<T>): { data: T | null; error: str
   }, [load, version])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
-  const { data, error } = loaded?.load === load ? loaded : { data: null, error: null }
+  const { data, error } = loaded && (keepOld || loaded.load === load) ? loaded : { data: null, error: null }
   return { data, error, reload }
 }

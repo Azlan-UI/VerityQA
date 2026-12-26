@@ -2,8 +2,9 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormDialog } from '../../components/common/FormDialog'
 import { Pagination } from '../../components/common/Pagination'
+import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
-import { useLoad } from '../../hooks/useLoad'
+import { useList } from '../../hooks/useLoad'
 import { adminApi, projectsApi } from '../../lib/apiClient'
 import type { AdminProject } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
@@ -12,7 +13,7 @@ const LIMIT = 20
 
 export function AdminProjectsPage() {
   const [filters, setFilters] = useState({ search: '', status: '', page: 1 })
-  const { data, error, reload } = useLoad(useCallback(() => adminApi.projects({ ...filters, limit: LIMIT }), [filters]))
+  const { data, error, reload } = useList(useCallback(() => adminApi.projects({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<AdminProject | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -41,7 +42,7 @@ export function AdminProjectsPage() {
             </select>
           </label>
         </ListToolbar>
-        {!data && !error && <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading projects...</span></div>}
+        {!data && !error && <Loading label="Loading projects..." shape="table" />}
         {data?.total === 0 && <p className="muted">No projects match.</p>}
         {data && data.total > 0 && (
           <>

@@ -1,10 +1,12 @@
 import { useEffect } from 'react'
+import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useLoad } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
 import type { AdminSummary, SystemStatus } from '../../types/api'
 
 const POLL_MS = 10_000
+const SLOWEST = 10
 
 const RUN_KINDS = { DISCOVERY: 'Discovery', PLANNING: 'AI planning', TEST: 'Test runs', PERFORMANCE: 'Performance tests' }
 
@@ -35,7 +37,7 @@ export function AdminOverviewPage() {
     <div className="stack">
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!error && (!system.data || !summary.data) && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Checking the system...</span></div>
+        <Loading label="Checking the system..." />
       )}
       {system.data && <Services status={system.data} />}
       {summary.data && <Counts summary={summary.data} />}
@@ -43,7 +45,7 @@ export function AdminOverviewPage() {
   )
 }
 
-function Services({ status: { checkedAt, database, redis, worker, ai, queues } }: { status: SystemStatus }) {
+function Services({ status: { checkedAt, database, redis, worker, ai, queues, latency } }: { status: SystemStatus }) {
   const services = [
     { name: 'Database', ready: database.ready, help: 'PostgreSQL does not answer.' },
     { name: 'Job queue', ready: redis.ready, help: 'Redis does not answer, so nothing can be started.' },
@@ -78,7 +80,7 @@ function Services({ status: { checkedAt, database, redis, worker, ai, queues } }
       {queues.length > 0 && (
         <article className="card">
           <h2 className="card__title">Jobs</h2>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
             <table className="data-table">
               <thead><tr><th>Queue</th><th>Waiting</th><th>Running</th><th>Worker</th></tr></thead>
               <tbody>
@@ -93,6 +95,27 @@ function Services({ status: { checkedAt, database, redis, worker, ai, queues } }
               </tbody>
             </table>
           </div>
+        </article>
+      )}
+      {latency && latency.length > 0 && (
+        <article className="card">
+          <h2 className="card__title">Response times</h2>
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
+            <table className="data-table">
+              <thead><tr><th>Endpoint</th><th>95% answered within</th><th>Requests</th><th>Errors</th></tr></thead>
+              <tbody>
+                {latency.slice(0, SLOWEST).map(({ route, requests, errors, p95Ms }) => (
+                  <tr key={route}>
+                    <td className="endpoint-path">{route}</td>
+                    <td>{p95Ms === null ? 'More than 30 s' : `${p95Ms} ms`}</td>
+                    <td>{requests}</td>
+                    <td>{errors}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">The slowest endpoints of VerityQA itself, in this hour and the one before.</p>
         </article>
       )}
     </>
@@ -113,7 +136,7 @@ function Counts({ summary: { users, projects, runs } }: { summary: AdminSummary 
       </article>
       <article className="card">
         <h2 className="card__title">Runs</h2>
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
           <table className="data-table">
             <thead><tr><th>Kind</th><th>Total</th><th>Last 7 days</th><th>Active now</th><th>Technical problems, 24 hours</th></tr></thead>
             <tbody>

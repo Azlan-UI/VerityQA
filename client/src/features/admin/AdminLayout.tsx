@@ -24,7 +24,7 @@ export function AdminLayout() {
       />
       <nav className="tabs" aria-label="Administration">
         {SECTIONS.map(({ to, label }) => (
-          <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? 'nav-link nav-link--active' : 'nav-link')}>
+          <NavLink viewTransition key={to} to={to} end className={({ isActive }) => (isActive ? 'nav-link nav-link--active' : 'nav-link')}>
             {label}
           </NavLink>
         ))}

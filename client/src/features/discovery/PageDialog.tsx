@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, discoveryApi } from '../../lib/apiClient'
 import type { DiscoveredPage, DiscoveredPageDetails, PageField } from '../../types/api'
@@ -63,7 +64,7 @@ export function PageDialog({ page, onClose }: { page: DiscoveredPage; onClose: (
       <p className="muted endpoint-path">{page.url}</p>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!details && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading page...</span></div>
+        <Loading label="Loading page..." />
       )}
       {details && (
         <div className="stack">

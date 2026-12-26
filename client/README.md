@@ -25,7 +25,8 @@ address, create `client/.env` (ignored by Git) with:
 
 - `VITE_API_BASE_URL` - full API base URL, for example
   `http://localhost:3000/api`. Without it, the client calls `/api` on its own
-  address.
+  address. It must belong to the same site (such as `api.example.com` for
+  `www.example.com`), because the session cookie is not sent to other sites.
 
 The server's root `.env` is not read here: its `NODE_ENV=development` would turn
 production builds into development builds, and its secrets have no place in a
@@ -39,3 +40,17 @@ secrets in them.
 - `src/components` - the layout, charts and parts that several features share.
 - `src/context`, `src/hooks`, `src/lib` - the signed-in user, data loading and the
   API client.
+
+## Behaviour that all pages share
+
+- The session is in a cookie that scripts cannot read. The client only remembers that
+  somebody signed in.
+- Each `POST` has an `Idempotency-Key`, so it is sent once more after a lost connection
+  without being done twice.
+- `Loading` shows the shape of what is coming, and `SearchField` searches when typing
+  pauses.
+
+## Gateway
+
+`Dockerfile` builds the client into a Caddy image, which also balances the load between the
+copies of the API. `npm run deploy` in the root folder uses it.

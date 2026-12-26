@@ -60,7 +60,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
         ))}
       </div>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
-      {opened?.kind === 'SCREENSHOT' && <img className="evidence-image" src={opened.url} alt={`The page at the end of "${title}"`} />}
+      {opened?.kind === 'SCREENSHOT' && <img className="evidence-image" loading="lazy" decoding="async" src={opened.url} alt={`The page at the end of "${title}"`} />}
       {opened?.kind === 'LOG' && <pre className="code-block">{opened.text}</pre>}
     </div>
   )

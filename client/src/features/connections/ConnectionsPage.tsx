@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { FormDialog } from '../../components/common/FormDialog'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, connectionsApi, projectsApi } from '../../lib/apiClient'
@@ -120,7 +121,7 @@ export function ConnectionsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!data && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading connections...</span></div>
+        <Loading label="Loading connections..." shape="cards" />
       )}
 
       {data?.total === 0 && (

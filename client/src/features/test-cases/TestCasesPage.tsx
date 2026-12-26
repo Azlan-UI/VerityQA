@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
+import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, projectsApi, requirementsApi, testCasesApi } from '../../lib/apiClient'
 import type { Paginated, Requirement, TestCase } from '../../types/api'
@@ -26,7 +28,6 @@ export function TestCasesPage() {
   const [projectName, setProjectName] = useState('')
   const [requirement, setRequirement] = useState<Requirement | null>(null)
   const [list, setList] = useState<Paginated<TestCase> | null>(null)
-  const [searchInput, setSearchInput] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
@@ -53,10 +54,7 @@ export function TestCasesPage() {
     }
   }, [projectId, requirementId, filters])
 
-  function onSearch(e: FormEvent) {
-    e.preventDefault()
-    setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 }))
-  }
+  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
 
   const { page, ...conditions } = filters
   const filtered = Object.values(conditions).some(Boolean)
@@ -88,7 +86,7 @@ export function TestCasesPage() {
       )}
 
       {!list && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading test cases...</span></div>
+        <Loading label="Loading test cases..." shape="table" />
       )}
 
       {list && list.total === 0 && !filtered && (
@@ -104,11 +102,8 @@ export function TestCasesPage() {
 
       {list && (list.total > 0 || filtered) && (
         <div className="card table-card">
-          <form className="toolbar" onSubmit={onSearch}>
-            <label className="field toolbar__search">
-              <span className="sr-only">Search test cases</span>
-              <input className="input" placeholder="Search test cases" maxLength={200} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-            </label>
+          <div className="toolbar">
+            <SearchField label="Search test cases" onSearch={onSearch} />
             {FILTERS.map(({ name, label, options }) => (
               <label className="field" key={name}>
                 <span className="sr-only">{label}</span>
@@ -117,8 +112,7 @@ export function TestCasesPage() {
                 </select>
               </label>
             ))}
-            <button type="submit" className="button button--secondary">Search</button>
-          </form>
+          </div>
           {list.items.length === 0 ? (
             <p className="muted">No test cases match these filters.</p>
           ) : (

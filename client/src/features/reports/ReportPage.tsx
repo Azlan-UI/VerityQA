@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ExportButtons } from '../../components/common/ExportButtons'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { useLoad } from '../../hooks/useLoad'
 import { reportsApi } from '../../lib/apiClient'
@@ -31,7 +32,7 @@ export function ReportPage() {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading report...</span></div>
+          <Loading label="Loading report..." />
         )}
       </section>
     )

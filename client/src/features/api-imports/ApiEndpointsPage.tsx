@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
+import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, apiImportsApi, connectionsApi, projectsApi } from '../../lib/apiClient'
 import type { ApiEndpoint, ApiImportResult, Connection, HttpMethod, PaginatedApiEndpoints } from '../../types/api'
@@ -16,7 +18,6 @@ export function ApiEndpointsPage() {
   const [projectName, setProjectName] = useState('')
   const [connections, setConnections] = useState<Connection[] | null>(null)
   const [data, setData] = useState<PaginatedApiEndpoints | null>(null)
-  const [searchInput, setSearchInput] = useState('')
   const [filters, setFilters] = useState({ search: '', method: '' as HttpMethod | '', connectionId: '', page: 1 })
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -57,10 +58,7 @@ export function ApiEndpointsPage() {
     }
   }, [projectId, filters, version])
 
-  function onSearch(e: FormEvent) {
-    e.preventDefault()
-    setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 }))
-  }
+  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
 
   const active = connections?.filter((connection) => connection.status === 'ACTIVE') ?? []
   const nameOf = (id: string) => connections?.find((connection) => connection.id === id)?.name ?? 'Unknown'
@@ -100,7 +98,7 @@ export function ApiEndpointsPage() {
       )}
 
       {!loaded && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading endpoints...</span></div>
+        <Loading label="Loading endpoints..." shape="table" />
       )}
 
       {loaded && data.total === 0 && !filtered && (
@@ -123,11 +121,8 @@ export function ApiEndpointsPage() {
       {loaded && (data.total > 0 || filtered) && (
         <>
           <div className="card toolbar-card">
-            <form className="toolbar" onSubmit={onSearch}>
-              <label className="field toolbar__search">
-                <span className="sr-only">Search endpoints</span>
-                <input className="input" placeholder="Search by path or description" maxLength={200} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-              </label>
+            <div className="toolbar">
+              <SearchField label="Search by path or description" onSearch={onSearch} />
               <label className="field">
                 <span className="sr-only">Method filter</span>
                 <select className="input" value={filters.method} onChange={(e) => setFilters((f) => ({ ...f, method: e.target.value as HttpMethod | '', page: 1 }))}>
@@ -142,8 +137,7 @@ export function ApiEndpointsPage() {
                   {connections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name}</option>)}
                 </select>
               </label>
-              <button type="submit" className="button button--secondary">Search</button>
-            </form>
+            </div>
           </div>
 
           <div className="card table-card">

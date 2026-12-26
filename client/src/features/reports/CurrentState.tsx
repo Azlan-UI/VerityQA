@@ -48,7 +48,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
             <h2 className="card__title">Needs attention</h2>
             <button className="button button--sm" onClick={() => setRerunning(true)}>Run {countTests(problems.length)} again</button>
           </div>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
             <table className="data-table">
               <thead><tr><th>Test</th><th>Result</th><th>Tested</th></tr></thead>
               <tbody>
@@ -71,7 +71,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
       {modules.length > 0 && (
         <article className="card">
           <h2 className="card__title">By module</h2>
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
             <table className="data-table">
               <thead><tr><th>Module</th><th>Approved</th><th>Passed</th><th>Failed</th><th>Blocked or inconclusive</th><th>Not run</th><th>State</th></tr></thead>
               <tbody>
@@ -135,7 +135,7 @@ function Endpoints({ projectId, endpoints, total }: { projectId: string; endpoin
           : `Only endpoints with a result are listed.${total > 0 ? ` The project knows ${total} in total.` : ''}`}
       </p>
       {endpoints.length > 0 && (
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
           <table className="data-table">
             <thead><tr><th>Endpoint</th><th>Tests</th><th>95% within</th><th>Failed under load</th></tr></thead>
             <tbody>

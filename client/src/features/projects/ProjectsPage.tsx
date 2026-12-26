@@ -1,6 +1,8 @@
-﻿import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+﻿import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
+import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
@@ -22,7 +24,6 @@ export function ProjectsPage() {
   const [page, setPage] = useState(1)
   const [limit] = useState(10)
   const [search, setSearch] = useState('')
-  const [searchInput, setSearchInput] = useState('')
   const [status, setStatus] = useState<ProjectStatus | ''>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -33,20 +34,25 @@ export function ProjectsPage() {
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<Project | null>(null)
 
+  const latest = useRef(0)
+
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
   const load = useCallback(async () => {
     setLoading(true)
     setError(null)
+    const request = ++latest.current
     try {
       const res = await projectsApi.list({ search, status, page, limit })
+      // An answer to an earlier search may arrive last.
+      if (request !== latest.current) return
       setItems(res.items)
       setTotal(res.total)
     } catch (err) {
+      if (request !== latest.current) return
       setError(err instanceof ApiError ? err.message : 'Failed to load projects.')
-    } finally {
-      setLoading(false)
     }
+    setLoading(false)
   }, [search, status, page, limit])
 
   useEffect(() => {
@@ -93,22 +99,22 @@ export function ProjectsPage() {
     }
   }
 
+  /** Shows the project as archived at once, and takes it back if the server refuses. */
   async function onArchive(p: Project) {
+    const show = (project: Project) => setItems((all) => all.map((item) => (item.id === p.id ? project : item)))
     setError(null)
+    setNotice(null)
+    setConfirmDelete(null)
+    show({ ...p, status: 'ARCHIVED' })
     try {
       const res = await projectsApi.remove(p.id)
       setNotice(res.message || 'Project archived.')
-      setConfirmDelete(null)
-      await load()
     } catch (err) {
+      show(p)
       setError(err instanceof ApiError ? err.message : 'Failed to archive project.')
+      return
     }
-  }
-
-  function onSearchSubmit(e: FormEvent) {
-    e.preventDefault()
-    setPage(1)
-    setSearch(searchInput.trim())
+    await load()
   }
 
   const empty = !loading && !error && items.length === 0
@@ -130,11 +136,8 @@ export function ProjectsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       <div className="card toolbar-card">
-        <form className="toolbar" onSubmit={onSearchSubmit}>
-          <label className="field toolbar__search">
-            <span className="sr-only">Search projects</span>
-            <input className="input" placeholder="Search by name or description" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-          </label>
+        <div className="toolbar">
+          <SearchField label="Search by name or description" onSearch={(text) => { setPage(1); setSearch(text) }} />
           <label className="field">
             <span className="sr-only">Status filter</span>
             <select className="input" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value as ProjectStatus | '') }}>
@@ -143,13 +146,12 @@ export function ProjectsPage() {
               <option value="ARCHIVED">Archived</option>
             </select>
           </label>
-          <button className="button button--secondary" type="submit">Search</button>
-        </form>
+        </div>
       </div>
 
       <div className="card table-card">
-        {loading ? (
-          <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading projects...</span></div>
+        {loading && items.length === 0 ? (
+          <Loading label="Loading projects..." shape="table" />
         ) : error && items.length === 0 ? (
           <div className="empty-state">
             <h2 className="card__title">Your projects could not be loaded</h2>

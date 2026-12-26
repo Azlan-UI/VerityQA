@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Pagination } from '../../components/common/Pagination'
-import { useLoad } from '../../hooks/useLoad'
+import { Loading } from '../../components/common/Loading'
+import { useList } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
 
 const LIMIT = 20
@@ -29,7 +30,7 @@ export function AuditLogPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const actorId = searchParams.get('actorId') ?? ''
   const [filters, setFilters] = useState({ action: '', entityType: '', from: '', to: '', page: 1 })
-  const { data, error } = useLoad(
+  const { data, error } = useList(
     useCallback(() => {
       const { from, to, ...rest } = filters
       return adminApi.auditLogs({
@@ -79,7 +80,7 @@ export function AuditLogPage() {
           {actorId && <button className="button button--secondary" onClick={showEveryone}>Show all users</button>}
         </div>
         {actorId && <p className="muted">Only what {data?.items[0]?.actor?.name ?? 'one user'} did.</p>}
-        {!data && !error && <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading the audit log...</span></div>}
+        {!data && !error && <Loading label="Loading the audit log..." shape="table" />}
         {data?.total === 0 && <p className="muted">Nothing was recorded for this selection.</p>}
         {data && data.total > 0 && (
           <>

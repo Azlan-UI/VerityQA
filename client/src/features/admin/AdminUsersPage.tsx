@@ -2,9 +2,10 @@ import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FormDialog } from '../../components/common/FormDialog'
 import { Pagination } from '../../components/common/Pagination'
+import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
-import { useLoad } from '../../hooks/useLoad'
+import { useList } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
 import type { Account } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
@@ -14,7 +15,7 @@ const LIMIT = 20
 export function AdminUsersPage() {
   const { user: me } = useAuth()
   const [filters, setFilters] = useState({ search: '', role: '', status: '', page: 1 })
-  const { data, error, reload } = useLoad(useCallback(() => adminApi.users({ ...filters, limit: LIMIT }), [filters]))
+  const { data, error, reload } = useList(useCallback(() => adminApi.users({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<Account | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
@@ -50,7 +51,7 @@ export function AdminUsersPage() {
             </select>
           </label>
         </ListToolbar>
-        {!data && !error && <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading users...</span></div>}
+        {!data && !error && <Loading label="Loading users..." shape="table" />}
         {data?.total === 0 && <p className="muted">No users match.</p>}
         {data && data.total > 0 && (
           <>

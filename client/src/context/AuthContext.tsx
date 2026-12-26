@@ -11,14 +11,14 @@ import type { User } from '../types/api'
 import {
   ApiError,
   authApi,
-  clearStoredToken,
-  getStoredToken,
-  setStoredToken,
+  hasSession,
+  rememberSession,
 } from '../lib/apiClient'
 
 interface AuthContextValue {
   user: User | null
-  token: string | null
+  /** Signed in earlier, and the server has not said otherwise. */
+  mayBeSignedIn: boolean
   loading: boolean
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
@@ -31,39 +31,36 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
-  const [token, setToken] = useState<string | null>(() => getStoredToken())
+  const [mayBeSignedIn, setMayBeSignedIn] = useState(hasSession)
   const [loading, setLoading] = useState(true)
 
   const clearAuth = useCallback(() => {
-    clearStoredToken()
-    setToken(null)
+    rememberSession(false)
+    setMayBeSignedIn(false)
     setUser(null)
   }, [])
 
+  const setAuth = useCallback((signedIn: User) => {
+    rememberSession(true)
+    setMayBeSignedIn(true)
+    setUser(signedIn)
+  }, [])
+
   const refreshUser = useCallback(async () => {
-    const current = getStoredToken()
-    if (!current) {
-      clearAuth()
-      return
-    }
-    const me = await authApi.me()
-    setUser(me)
-    setToken(current)
-  }, [clearAuth])
+    setAuth(await authApi.me())
+  }, [setAuth])
 
   useEffect(() => {
     let mounted = true
     ;(async () => {
       try {
-        const current = getStoredToken()
-        if (!current) {
+        if (!hasSession()) {
           if (mounted) clearAuth()
           return
         }
         const me = await authApi.me()
         if (!mounted) return
-        setToken(current)
-        setUser(me)
+        setAuth(me)
       } catch (error) {
         // Without an answer from the server, the sign-in may still be valid.
         const refused = error instanceof ApiError && (error.status === 401 || error.status === 403)
@@ -78,27 +75,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false
       window.removeEventListener('auth:unauthorized', onUnauthorized)
     }
-  }, [clearAuth])
+  }, [clearAuth, setAuth])
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await authApi.login({ email, password })
-    setStoredToken(res.accessToken)
-    setToken(res.accessToken)
-    setUser(res.user)
-  }, [])
+    setAuth(res.user)
+  }, [setAuth])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await authApi.register({ name, email, password })
-    setStoredToken(res.accessToken)
-    setToken(res.accessToken)
-    setUser(res.user)
-  }, [])
+    setAuth(res.user)
+  }, [setAuth])
 
   const logout = useCallback(async () => {
     try {
       await authApi.logout()
     } catch {
-      // stateless logout; always clear local auth
+      // Without the server the cookie stays until it expires.
     } finally {
       clearAuth()
     }
@@ -107,15 +100,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      token,
+      mayBeSignedIn,
       loading,
-      isAuthenticated: !!user && !!token,
+      isAuthenticated: !!user,
       login,
       register,
       logout,
       refreshUser,
     }),
-    [user, token, loading, login, register, logout, refreshUser],
+    [user, mayBeSignedIn, loading, login, register, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

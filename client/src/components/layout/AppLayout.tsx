@@ -45,7 +45,7 @@ export function AppLayout() {
 
         <nav className="primary-nav" aria-label="Primary navigation">
           {navItems.map((item) => (
-            <NavLink
+            <NavLink viewTransition
               key={item.to}
               to={item.to}
               end={item.end}

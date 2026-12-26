@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Loading } from '../../components/common/Loading'
 import { ApiError, apiImportsApi } from '../../lib/apiClient'
 import type { ApiEndpoint, ApiEndpointDetails } from '../../types/api'
 
@@ -60,7 +61,7 @@ export function EndpointDialog({ endpoint, connectionName, onClose }: EndpointDi
       <p className="muted">{endpoint.summary ?? 'No description'}</p>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!details && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading endpoint...</span></div>
+        <Loading label="Loading endpoint..." />
       )}
       {details && (
         <div className="stack">

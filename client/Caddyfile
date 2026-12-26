@@ -1,0 +1,44 @@
+{
+	admin off
+}
+
+# Serves the client and shares the API's requests between its copies.
+{$SITE_ADDRESS::80} {
+	handle /api/* {
+		reverse_proxy {
+			# Docker's DNS lists every running copy of the API.
+			dynamic a api 3000 {
+				refresh 5s
+			}
+			lb_policy least_conn
+			# A copy that does not answer is skipped, and the request goes to another.
+			lb_try_duration 5s
+			fail_duration 10s
+		}
+	}
+
+	# The name of a file in /assets changes with its content.
+	handle /assets/* {
+		root * /srv
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		header Cache-Control no-cache
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy same-origin
+		-Server
+	}
+}

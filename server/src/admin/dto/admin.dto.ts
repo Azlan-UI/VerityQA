@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -8,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { ProjectStatus } from '../../database/entities/project-status.enum';
 import { UserRole } from '../../database/entities/user-role.enum';
 import { UserStatus } from '../../database/entities/user-status.enum';
 
@@ -44,4 +46,15 @@ export class ListUsersQueryDto {
 export class UpdateUserStatusDto {
   @IsEnum(UserStatus)
   status!: UserStatus;
+}
+
+export class DisableUsersDto {
+  /** Must be said, so that an empty request cannot disable everyone. */
+  @IsIn([...Object.values(UserRole), 'ALL'])
+  role!: UserRole | 'ALL';
+}
+
+export class UpdateProjectStatusDto {
+  @IsEnum(ProjectStatus)
+  status!: ProjectStatus;
 }

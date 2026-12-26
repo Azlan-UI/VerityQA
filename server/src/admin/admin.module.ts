@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ArtifactsModule } from '../artifacts/artifacts.module';
 import { AuditModule } from '../audit/audit.module';
 import { HealthModule } from '../common/health/health.module';
 import { HttpModule } from '../common/http/http.module';
@@ -15,6 +16,7 @@ import { AdminController } from './admin.controller';
 @Module({
   imports: [
     TypeOrmModule.forFeature([Project, User]),
+    ArtifactsModule,
     AuditModule,
     HealthModule,
     HttpModule,

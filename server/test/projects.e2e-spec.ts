@@ -151,11 +151,18 @@ describe('Projects (e2e)', () => {
       .expect(404);
   });
 
-  maybe('admin can access projects', async () => {
+  maybe('is closed to administrators who do not own it', async () => {
+    const path = `/api/projects/${projectId}`;
+    const as = auth(tokenAdmin);
+    await request(server()).get(path).set(as).expect(404);
     await request(server())
-      .get(`/api/projects/${projectId}`)
-      .set(auth(tokenAdmin))
-      .expect(200);
+      .patch(path)
+      .set(as)
+      .send({ name: 'Taken' })
+      .expect(404);
+    await request(server()).delete(path).set(as).expect(404);
+    const list = await request(server()).get('/api/projects').set(as);
+    expect(list.body).toMatchObject({ total: 0, items: [] });
   });
 
   maybe('rejects invalid id/dto', async () => {

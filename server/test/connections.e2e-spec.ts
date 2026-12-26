@@ -155,7 +155,9 @@ describe('Connections (e2e)', () => {
         baseUrl: 'https://www.example.com',
       })
       .expect(404);
-    await call('get', path, admin).expect(200);
+    // Administrators are strangers here too.
+    await call('get', path, admin).expect(404);
+    await call('delete', path, admin).expect(404);
   });
 
   maybe('does not reach a connection through another project', async () => {

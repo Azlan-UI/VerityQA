@@ -36,12 +36,8 @@ export class ProjectsService {
     private readonly work: ProjectWork,
   ) {}
 
-  private canAccessAll(user: AuthUser): boolean {
-    return user.role === UserRole.ADMIN;
-  }
-
+  /** Only the owner. Administrators manage projects without opening them. */
   private assertCanAccess(project: Project, user: AuthUser): void {
-    if (this.canAccessAll(user)) return;
     if (project.ownerId !== user.id) {
       // 404 to avoid leaking existence across users
       throw new NotFoundException('Project not found');
@@ -76,11 +72,10 @@ export class ProjectsService {
   ): Promise<PaginatedProjects> {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const qb = this.projects.createQueryBuilder('project');
+    const qb = this.projects
+      .createQueryBuilder('project')
+      .where('project.ownerId = :ownerId', { ownerId: user.id });
 
-    if (!this.canAccessAll(user)) {
-      qb.andWhere('project.ownerId = :ownerId', { ownerId: user.id });
-    }
     if (query.status) {
       qb.andWhere('project.status = :status', { status: query.status });
     }
@@ -196,43 +191,65 @@ export class ProjectsService {
   }
 
   async remove(id: string, user: AuthUser): Promise<{ message: string }> {
-    return this.dataSource.transaction(async (manager) => {
-      const repo = manager.getRepository(Project);
+    await this.dataSource.transaction(async (manager) => {
       const project = await this.lock(manager, id, user);
-      const { status, archivedByAdmin } = project;
-      // Archive semantics: soft status change rather than hard delete by default
-      await this.changeStatus(manager, project, ProjectStatus.ARCHIVED, user);
-      if (
-        project.status === status &&
-        project.archivedByAdmin === archivedByAdmin
-      ) {
-        // Idempotent: archiving again changes nothing and is not re-audited.
-        return { message: 'Project archived' };
-      }
-      const saved = await repo.save(project);
-      await this.audit.record(manager, {
-        actorId: user.id,
-        projectId: saved.id,
-        action: AuditAction.DELETE,
-        entityType: 'Project',
-        entityId: saved.id,
-        safeMetadata: { archived: true, status: saved.status },
-      });
-      return { message: 'Project archived' };
+      await this.saveStatus(manager, project, ProjectStatus.ARCHIVED, user);
+    });
+    return { message: 'Project archived' };
+  }
+
+  /** For administrators: archives or restores a project of any owner. */
+  async setStatus(
+    id: string,
+    status: ProjectStatus,
+    admin: AuthUser,
+  ): Promise<Project> {
+    return this.dataSource.transaction(async (manager) => {
+      const project = await this.lock(manager, id);
+      return this.saveStatus(manager, project, status, admin);
     });
   }
 
+  /** The caller has locked the project. A repeated status is not audited. */
+  private async saveStatus(
+    manager: EntityManager,
+    project: Project,
+    status: ProjectStatus,
+    user: AuthUser,
+  ): Promise<Project> {
+    const before = { ...project };
+    await this.changeStatus(manager, project, status, user);
+    if (
+      project.status === before.status &&
+      project.archivedByAdmin === before.archivedByAdmin
+    ) {
+      return project;
+    }
+    const saved = await manager.save(project);
+    const archived = status === ProjectStatus.ARCHIVED;
+    await this.audit.record(manager, {
+      actorId: user.id,
+      projectId: saved.id,
+      action: archived ? AuditAction.DELETE : AuditAction.UPDATE,
+      entityType: 'Project',
+      entityId: saved.id,
+      safeMetadata: { archived, status: saved.status },
+    });
+    return saved;
+  }
+
+  /** Without a user, the caller has checked who may do this. */
   private async lock(
     manager: EntityManager,
     id: string,
-    user: AuthUser,
+    user?: AuthUser,
   ): Promise<Project> {
     const project = await manager.findOne(Project, {
       where: { id },
       lock: { mode: 'for_no_key_update' },
     });
     if (!project) throw new NotFoundException('Project not found');
-    this.assertCanAccess(project, user);
+    if (user) this.assertCanAccess(project, user);
     return project;
   }
 

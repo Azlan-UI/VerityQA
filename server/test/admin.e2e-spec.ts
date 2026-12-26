@@ -6,6 +6,7 @@ import { Worker } from 'bullmq';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import { DataSource, EntityTarget, ObjectLiteral } from 'typeorm';
+import { ArtifactStore } from '../src/artifacts/artifact-store';
 import { AppModule } from '../src/app.module';
 import type {
   AccountView,
@@ -20,7 +21,10 @@ import type { PaginatedAuditLogs } from '../src/audit/audit.service';
 import { DiscoveryRun } from '../src/database/entities/discovery-run.entity';
 import { PerformanceRun } from '../src/database/entities/performance-run.entity';
 import { PlanningRun } from '../src/database/entities/planning-run.entity';
+import { EvidenceArtifact } from '../src/database/entities/evidence-artifact.entity';
+import { Project } from '../src/database/entities/project.entity';
 import { TestRun } from '../src/database/entities/test-run.entity';
+import { EvidenceKind } from '../src/database/entities/test-run.enums';
 import { User } from '../src/database/entities/user.entity';
 import { UserRole } from '../src/database/entities/user-role.enum';
 import { UserStatus } from '../src/database/entities/user-status.enum';
@@ -137,6 +141,16 @@ describe('Administration (e2e)', () => {
     }
     return statuses;
   };
+  const addUser = async (name: string, role: UserRole) => {
+    const { id } = await ds.getRepository(User).save({
+      name,
+      email: emailOf(name),
+      passwordHash: await bcrypt.hash(PASSWORD, 4),
+      role,
+      status: UserStatus.ACTIVE,
+    });
+    return id;
+  };
   const CANCELLED = Array<string>(4).fill('CANCELLED');
 
   beforeAll(async () => {
@@ -149,16 +163,6 @@ describe('Administration (e2e)', () => {
     configureApp(app);
     await app.init();
     ds = app.get(DataSource);
-    const addUser = async (name: string, role: UserRole) => {
-      const { id } = await ds.getRepository(User).save({
-        name,
-        email: emailOf(name),
-        passwordHash: await bcrypt.hash(PASSWORD, 4),
-        role,
-        status: UserStatus.ACTIVE,
-      });
-      return id;
-    };
     adminId = await addUser('boss', UserRole.ADMIN);
     devId = await addUser('dev_one', UserRole.DEVELOPER);
     await addUser('devXone', UserRole.DEVELOPER);
@@ -246,8 +250,18 @@ describe('Administration (e2e)', () => {
     async () => {
       const { projectId, base, connectionId, environmentId } =
         await addBusyProject('Abusive');
-      await call('delete', base);
+      const setProject = (value: string, options: CallOptions = {}) =>
+        call('patch', `/admin/projects/${projectId}/status`, {
+          body: { status: value },
+          ...options,
+        });
+      await setProject('ARCHIVED', { as: dev, status: 403 });
+      await setProject('GONE', { status: 400 });
+      await setProject('ARCHIVED');
+      await setProject('ARCHIVED');
       expect(await readRunStatuses(projectId)).toEqual(CANCELLED);
+      const { total } = await readAudit('entityType=Project&action=DELETE');
+      expect(total).toBe(1);
 
       const restore = { body: { status: 'ACTIVE' } };
       const refused = await call<{ message: string }>('patch', base, {
@@ -259,23 +273,20 @@ describe('Administration (e2e)', () => {
       // Archiving it again as the owner must not remove the lock.
       await call('delete', base, { as: dev });
       await call('patch', base, { ...restore, as: dev, status: 403 });
-      // Nothing new can start, whoever asks.
       const target = { connectionId, environmentId };
-      for (const as of [dev, admin]) {
-        await call('post', `${base}/discovery-runs`, {
-          as,
-          body: { ...target, startPaths: ['/'] },
-          status: 409,
-        });
-        const { message } = await call<{ message: string }>(
-          'post',
-          `${base}/test-runs`,
-          { as, body: target, status: 409 },
-        );
-        expect(message).toContain('archived');
-      }
+      await call('post', `${base}/discovery-runs`, {
+        as: dev,
+        body: { ...target, startPaths: ['/'] },
+        status: 409,
+      });
+      const { message } = await call<{ message: string }>(
+        'post',
+        `${base}/test-runs`,
+        { as: dev, body: target, status: 409 },
+      );
+      expect(message).toContain('archived');
 
-      await call('patch', base, restore);
+      await setProject('ACTIVE');
       const found = await call<Paginated<AdminProjectView>>(
         'get',
         `/admin/projects?search=${emailOf('dev_one')}&status=ACTIVE`,
@@ -299,11 +310,49 @@ describe('Administration (e2e)', () => {
     const { projectId, base } = await addBusyProject('Own');
     await call('delete', base, { as: dev });
     expect(await readRunStatuses(projectId)).toEqual(CANCELLED);
-    // An administrator's edit that repeats the status does not lock it.
-    await call('patch', base, {
-      body: { description: 'Checked', status: 'ARCHIVED' },
-    });
     await call('patch', base, { as: dev, body: { status: 'ACTIVE' } });
+  });
+
+  maybe('keeps administrators out of the data of a project', async () => {
+    const { projectId, base, connectionId, environmentId } =
+      await addBusyProject('Private');
+    const target = { connectionId, environmentId };
+    for (const path of [
+      '',
+      '/connections',
+      '/discovery-runs',
+      '/discovered-pages',
+      '/api-endpoints',
+      '/modules',
+      '/requirements',
+      '/planning-runs',
+      '/test-cases',
+      '/test-runs',
+      '/performance-runs',
+      '/reports/summary',
+      '/reports/history',
+      '/reports/tests.csv',
+    ]) {
+      await call('get', `${base}${path}`, { status: 404 });
+    }
+    const [run] = await ds.getRepository(TestRun).findBy({ projectId });
+    const [load] = await ds.getRepository(PerformanceRun).findBy({ projectId });
+    await call('get', `/test-runs/${run.id}/results`, { status: 404 });
+    await call('get', `/performance-runs/${load.id}`, { status: 404 });
+    await call('post', `/test-runs/${run.id}/cancel`, { status: 404 });
+    await call('post', `/performance-runs/${load.id}/cancel`, { status: 404 });
+    await call('post', `${base}/test-runs`, { body: target, status: 404 });
+    await call('post', `${base}/discovery-runs`, {
+      body: { ...target, startPaths: ['/'] },
+      status: 404,
+    });
+    const { items } = await call<Paginated<AdminProjectView>>(
+      'get',
+      '/admin/projects?search=Private',
+    );
+    expect(items).toMatchObject([{ id: projectId, name: 'Private' }]);
+    await call('delete', base, { as: dev });
+    await ds.getRepository(Project).delete(projectId);
   });
 
   maybe('counts accounts, projects and runs', async () => {
@@ -323,6 +372,70 @@ describe('Administration (e2e)', () => {
         problemsLastDay: 0,
       });
     }
+  });
+
+  maybe('disables all accounts of a role, but never its own', async () => {
+    const otherAdmin = await addUser('deputy', UserRole.ADMIN);
+    const disable = (body: object, options: CallOptions = {}) =>
+      call<{ disabled: number }>('post', '/admin/users/disable', {
+        body,
+        ...options,
+      });
+    await disable({ role: 'ALL' }, { as: dev, status: 403 });
+    await disable({}, { status: 400 });
+    await disable({ role: 'EVERYONE' }, { status: 400 });
+
+    expect(await disable({ role: 'DEVELOPER' })).toEqual({ disabled: 2 });
+    await call('get', '/projects', { as: dev, status: 401 });
+    const left = () =>
+      call<Paginated<AccountView>>('get', '/admin/users?status=ACTIVE');
+    expect((await left()).total).toBe(2);
+    expect(await disable({ role: 'ALL' })).toEqual({ disabled: 1 });
+    expect((await left()).items).toMatchObject([{ id: adminId }]);
+    expect(await disable({ role: 'ALL' })).toEqual({ disabled: 0 });
+    const { items } = await readAudit('entityType=User&action=UPDATE&limit=3');
+    expect(items.map(({ entityId }) => entityId)).toContain(otherAdmin);
+  });
+
+  maybe('deletes a disabled account with everything it owns', async () => {
+    const remove = (id: string, options: CallOptions = {}) =>
+      call<{ message: string }>('delete', `/admin/users/${id}`, options);
+    expect((await remove(adminId, { status: 409 })).message).toContain('own');
+    await setStatus(devId, 'ACTIVE');
+    dev = await login(emailOf('dev_one'));
+    await remove(devId, { as: dev, status: 403 });
+    expect((await remove(devId, { status: 409 })).message).toContain('Disable');
+
+    const { projectId } = await addBusyProject('With evidence');
+    const [run] = await ds.getRepository(TestRun).findBy({ projectId });
+    const store = app.get(ArtifactStore, { strict: false });
+    const file = await store.save(run.id, 'txt', Buffer.from('evidence'));
+    const load = await ds
+      .getRepository(PerformanceRun)
+      .findOneByOrFail({ projectId });
+    await ds.getRepository(EvidenceArtifact).save({
+      ...file,
+      performanceRunId: load.id,
+      kind: EvidenceKind.METRICS,
+      contentType: 'text/plain',
+    });
+    await setStatus(devId, 'DISABLED');
+    await remove(devId);
+
+    expect(await store.read(file.storagePath)).toBeNull();
+    expect(await ds.getRepository(Project).countBy({ ownerId: devId })).toBe(0);
+    expect(await ds.getRepository(TestRun).count()).toBe(0);
+    await login(emailOf('dev_one'), 401);
+    await remove(devId, { status: 404 });
+
+    // What the account did stays on record, without a name.
+    const kept = await readAudit('entityType=Project&action=CREATE');
+    expect(kept.total).toBeGreaterThan(0);
+    expect(kept.items[0].actor).toBeNull();
+    const { items } = await readAudit('entityType=User&action=DELETE');
+    expect(items).toMatchObject([
+      { entityId: devId, safeMetadata: { name: 'dev_one', role: 'DEVELOPER' } },
+    ]);
   });
 
   maybe('shows whether the services and the worker are running', async () => {

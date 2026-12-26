@@ -117,7 +117,7 @@ Response `200`:
 }
 ```
 
-`project` is missing or `null` for actions outside a project.
+`project` is missing or `null` for actions outside a project. `actor` is `null` when the account was deleted.
 
 Security: audit metadata is sanitized; passwords, hashes, JWTs, refresh tokens, API keys, Authorization headers, cookies, and other sensitive credentials are never stored. Failed/unauthorized requests do not create success audit entries.
 
@@ -127,10 +127,19 @@ Query: `search?` (part of the name or email), `role?`, `status?`, `page?=1`, `li
 ### `PATCH /api/admin/users/:id/status` (ADMIN only)
 Body `{ "status": "ACTIVE"|"DISABLED" }`. `200` the account. A disabled user cannot sign in, an open session ends with its next request, and all active runs of the user's projects are cancelled. Projects and results are kept. Audited as `UPDATE` of `User`; setting the same status again changes nothing. `409` for the administrator's own account; `404` if the user does not exist.
 
-Accounts cannot be deleted, and roles cannot be changed through the API.
+### `POST /api/admin/users/disable` (ADMIN only)
+Body `{ "role": "ADMIN"|"DEVELOPER"|"ALL" }`. Disables all active accounts with this role, except the administrator's own. `200` `{ "disabled": number }`. Each account is audited and its runs are cancelled, as above.
+
+### `DELETE /api/admin/users/:id` (ADMIN only)
+Deletes a disabled account for good, with its projects, runs, results and evidence files. `200` `{ "message": "Account deleted" }`; `409` for an account that is not disabled and for the administrator's own; `404` if it does not exist. Audited as `DELETE` of `User`. What the account did stays in the audit log with `actor: null`.
+
+Roles cannot be changed through the API.
 
 ### `GET /api/admin/projects` (ADMIN only)
-Like `GET /api/projects`, with each project's `owner` (`id, name, email, status`). `search` also matches the owner. To archive or restore a project, use `DELETE` and `PATCH /api/projects/:id`.
+Like `GET /api/projects`, with each project's `owner` (`id, name, email, status`). `search` also matches the owner. This is all an administrator sees of someone else's project.
+
+### `PATCH /api/admin/projects/:id/status` (ADMIN only)
+Body `{ "status": "ACTIVE"|"ARCHIVED" }`. Archives or restores any project. `200` the project; `404` if it does not exist. Setting the same status again changes nothing.
 
 ### `GET /api/admin/summary` (ADMIN only)
 `users` (`active`, `disabled`), `projects` (`active`, `archived`) and, for each kind of run (`DISCOVERY`, `PLANNING`, `TEST`, `PERFORMANCE`): `total`, `lastWeek`, `active` (waiting or running) and `problemsLastDay` (runs that could not be carried out; failed tests do not count).
@@ -140,7 +149,7 @@ Like `GET /api/projects`, with each project's `owner` (`id, name, email, status`
 
 ## Projects (protected, JWT required)
 
-Ownership: DEVELOPER can access only own projects (cross-user access returns `404` to avoid existence leak). ADMIN can access projects across users.
+Ownership: everyone, administrators included, can access only their own projects and what belongs to them. Someone else's project returns `404` to avoid an existence leak. Administrators have `/api/admin/projects`.
 
 ### `POST /api/projects`
 Body: `{ "name": string(2-160), "description?": string(<=2000), "status?": "ACTIVE"|"ARCHIVED" }`
@@ -164,7 +173,7 @@ Archiving cancels all active runs of the project. Until it is restored, starting
 
 ## Connections and environments (protected, JWT required)
 
-All paths start with `/api/projects/:projectId/connections`. Access follows project ownership: another user's project returns `404`; ADMIN can access all. Every successful change is audited.
+All paths start with `/api/projects/:projectId/connections`. Access follows project ownership: another user's project returns `404`, for administrators too. Every successful change is audited.
 
 A connection is returned with its `environments`. An environment has `hasCredentials` but never the credentials themselves.
 

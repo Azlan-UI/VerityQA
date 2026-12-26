@@ -30,9 +30,10 @@ quality-assurance platform. All planned phases (0–13) are implemented:
   targets whose ownership was proven can be tested.
 - **Reports:** the current state of every approved test, API endpoint health,
   run history, comparison of two runs, CSV files and pages that print to PDF.
-- **Administration:** administrators can disable accounts, archive projects,
-  review the audit log, and see whether Redis, the worker and the AI model run.
-  They cannot delete anything or see the passwords of test accounts.
+- **Administration:** administrators can disable accounts one by one or by role,
+  delete disabled accounts, archive projects, review the audit log, and see
+  whether Redis, the worker and the AI model run. They cannot open or test
+  someone else's project, or see the passwords of test accounts.
 - **Audit:** transactional, sanitized audit records of important changes.
 
 ![The report of the demo project](docs/screenshots/report.png)

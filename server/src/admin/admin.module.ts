@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuditModule } from '../audit/audit.module';
 import { HealthModule } from '../common/health/health.module';
+import { HttpModule } from '../common/http/http.module';
 import { Project } from '../database/entities/project.entity';
 import { User } from '../database/entities/user.entity';
 import { JobsModule } from '../jobs/jobs.module';
@@ -16,6 +17,7 @@ import { AdminController } from './admin.controller';
     TypeOrmModule.forFeature([Project, User]),
     AuditModule,
     HealthModule,
+    HttpModule,
     JobsModule.forDiscovery(),
     JobsModule.forPlanning(),
     JobsModule.forTestRuns(),

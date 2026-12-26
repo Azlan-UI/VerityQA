@@ -3,6 +3,10 @@ import { Injectable } from '@nestjs/common';
 import type { Queue } from 'bullmq';
 import { DataSource } from 'typeorm';
 import { DatabaseHealthService } from '../common/health/database-health.service';
+import {
+  LatencyService,
+  type EndpointLatency,
+} from '../common/metrics/latency.service';
 import { withTimeout } from '../common/with-timeout';
 import {
   ANALYSIS_QUEUE,
@@ -32,6 +36,8 @@ export interface SystemStatus {
   ai: AiStatus;
   /** Empty without Redis. */
   queues: QueueStatus[];
+  /** This hour and the one before. Null without Redis. */
+  latency: EndpointLatency[] | null;
 }
 
 export interface RunCounts {
@@ -58,6 +64,7 @@ export class AdminSystemService {
     private readonly dataSource: DataSource,
     private readonly database: DatabaseHealthService,
     private readonly ollama: OllamaClient,
+    private readonly latency: LatencyService,
     @InjectQueue(DISCOVERY_QUEUE) discovery: Queue,
     @InjectQueue(PLANNING_QUEUE) planning: Queue,
     @InjectQueue(TEST_RUN_QUEUE) testRuns: Queue,
@@ -68,10 +75,11 @@ export class AdminSystemService {
   }
 
   async check(): Promise<SystemStatus> {
-    const [{ ready }, ai, queues] = await Promise.all([
+    const [{ ready }, ai, queues, latency] = await Promise.all([
       this.database.getReadiness(),
       this.ollama.status(),
       this.checkQueues(),
+      this.latency.summarize(),
     ]);
     return {
       checkedAt: new Date(),
@@ -80,6 +88,7 @@ export class AdminSystemService {
       worker: { ready: queues && queues.every(({ hasWorker }) => hasWorker) },
       ai,
       queues: queues ?? [],
+      latency,
     };
   }
 

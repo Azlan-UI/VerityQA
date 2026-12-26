@@ -5,6 +5,7 @@
     "description": "The VerityQA API from registration to the audit log. The numbers are the cases of docs/PROJECT_SPEC.md section 16.1. Run the whole collection in order; see postman/README.md.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "protocolProfileBehavior": { "disableCookies": true },
   "item": [
     {
       "name": "Foundation",

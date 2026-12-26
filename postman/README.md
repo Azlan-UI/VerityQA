@@ -31,3 +31,6 @@ use IDs from earlier ones. Never commit a password.
 Every run creates two accounts and an archived project with new names, so it can be
 repeated. `targetHost` and `targetPath` choose what is tested; by default the demo
 shop.
+
+The collection sends the token of each account itself and ignores the session cookie that
+browsers use. Otherwise a request without a token would still be signed in.

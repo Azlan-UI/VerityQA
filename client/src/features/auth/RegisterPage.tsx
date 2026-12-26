@@ -4,13 +4,15 @@ import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../lib/apiClient'
 import { letPlay } from '../../lib/motion'
 import { AuthLayout, WALK_IN } from './AuthLayout'
+import { ConfirmEmail } from './ConfirmEmail'
+import { GoogleButton } from './GoogleButton'
 import { PasswordField } from './PasswordField'
 import { checkPassword, correctEmail, suggestPassword } from './passwordRules'
 
 type Field = 'name' | 'email' | 'password' | 'repeat'
 
 export function RegisterPage() {
-  const { register, isAuthenticated } = useAuth()
+  const { register, confirmRegistration, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const form = useRef<HTMLFormElement>(null)
   const [values, setValues] = useState<Record<Field, string>>({ name: '', email: '', password: '', repeat: '' })
@@ -19,6 +21,7 @@ export function RegisterPage() {
   const [readable, setReadable] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [registrationId, setRegistrationId] = useState<string | null>(null)
   const [entering, setEntering] = useState(false)
 
   if (isAuthenticated && !submitting) return <Navigate to="/" replace />
@@ -47,6 +50,25 @@ export function RegisterPage() {
     setReadable(true)
   }
 
+  async function enter() {
+    setEntering(true)
+    await letPlay(WALK_IN)
+    navigate('/', { replace: true, viewTransition: true })
+  }
+
+  async function onConfirm(code: string) {
+    if (!registrationId) return
+    // Keeps this page until the door has opened.
+    setSubmitting(true)
+    try {
+      await confirmRegistration(registrationId, code)
+    } catch (err) {
+      setSubmitting(false)
+      throw err
+    }
+    await enter()
+  }
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
@@ -58,10 +80,13 @@ export function RegisterPage() {
     }
     setSubmitting(true)
     try {
-      await register(name, email, password)
-      setEntering(true)
-      await letPlay(WALK_IN)
-      navigate('/', { replace: true, viewTransition: true })
+      const pending = await register(name, email, password)
+      if (pending) {
+        setRegistrationId(pending)
+        setSubmitting(false)
+        return
+      }
+      await enter()
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         setTakenEmail(email.toLowerCase())
@@ -70,6 +95,19 @@ export function RegisterPage() {
       setError(err instanceof ApiError ? err.message : 'Unable to create account.')
       setSubmitting(false)
     }
+  }
+
+  if (registrationId) {
+    return (
+      <AuthLayout
+        entering={entering}
+        title="Check your email"
+        description="Enter the code we sent you to finish."
+        footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
+      >
+        <ConfirmEmail email={email} onConfirm={onConfirm} onBack={() => setRegistrationId(null)} />
+      </AuthLayout>
+    )
   }
 
   return (
@@ -118,6 +156,7 @@ export function RegisterPage() {
           {submitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
+      <GoogleButton disabled={submitting} />
     </AuthLayout>
   )
 }

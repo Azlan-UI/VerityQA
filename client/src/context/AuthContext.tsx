@@ -22,7 +22,10 @@ interface AuthContextValue {
   loading: boolean
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
-  register: (name: string, email: string, password: string) => Promise<void>
+  /** Returns the number of the sign-up if the address must be confirmed first. */
+  register: (name: string, email: string, password: string) => Promise<string | null>
+  confirmRegistration: (registrationId: string, code: string) => Promise<void>
+  loginWithGoogle: (credential: string, nonce: string) => Promise<void>
   logout: () => Promise<void>
   refreshUser: () => Promise<void>
 }
@@ -84,6 +87,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await authApi.register({ name, email, password })
+    if ('registrationId' in res) return res.registrationId
+    setAuth(res.user)
+    return null
+  }, [setAuth])
+
+  const confirmRegistration = useCallback(async (registrationId: string, code: string) => {
+    const res = await authApi.confirmRegistration({ registrationId, code })
+    setAuth(res.user)
+  }, [setAuth])
+
+  const loginWithGoogle = useCallback(async (credential: string, nonce: string) => {
+    const res = await authApi.google({ credential, nonce })
     setAuth(res.user)
   }, [setAuth])
 
@@ -105,10 +120,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: !!user,
       login,
       register,
+      confirmRegistration,
+      loginWithGoogle,
       logout,
       refreshUser,
     }),
-    [user, mayBeSignedIn, loading, login, register, logout, refreshUser],
+    [user, mayBeSignedIn, loading, login, register, confirmRegistration, loginWithGoogle, logout, refreshUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

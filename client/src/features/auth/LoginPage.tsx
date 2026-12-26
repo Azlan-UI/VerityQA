@@ -1,13 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError } from '../../lib/apiClient'
 import { letPlay } from '../../lib/motion'
 import { AuthLayout, WALK_IN } from './AuthLayout'
+import { GoogleButton } from './GoogleButton'
+import { takeGoogleReturn } from './googleSignIn'
 import { PasswordField } from './PasswordField'
 
 export function LoginPage() {
-  const { login, isAuthenticated } = useAuth()
+  const { login, loginWithGoogle, isAuthenticated } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -18,22 +20,33 @@ export function LoginPage() {
 
   const from = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname || '/'
 
-  // Whoever signs in here first walks through the door.
-  if (isAuthenticated && !submitting) return <Navigate to={from} replace />
-
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
+  const signIn = useCallback(async (work: () => Promise<void>, target: string) => {
     setError(null)
     setSubmitting(true)
     try {
-      await login(email.trim(), password)
+      await work()
       setEntering(true)
       await letPlay(WALK_IN)
-      navigate(from, { replace: true, viewTransition: true })
+      navigate(target, { replace: true, viewTransition: true })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to sign in.')
       setSubmitting(false)
     }
+  }, [navigate])
+
+  useEffect(() => {
+    const answer = takeGoogleReturn()
+    if (!answer) return
+    if ('error' in answer) setError(answer.error)
+    else void signIn(() => loginWithGoogle(answer.credential, answer.nonce), answer.from)
+  }, [signIn, loginWithGoogle])
+
+  // Whoever signs in here first walks through the door.
+  if (isAuthenticated && !submitting) return <Navigate to={from} replace />
+
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    void signIn(() => login(email.trim(), password), from)
   }
 
   return (
@@ -61,6 +74,7 @@ export function LoginPage() {
           {submitting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
+      <GoogleButton disabled={submitting} from={from} />
     </AuthLayout>
   )
 }

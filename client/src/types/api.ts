@@ -12,6 +12,12 @@ export interface User {
   updatedAt: string
 }
 
+/** The address must be confirmed before there is an account. */
+export interface PendingRegistration {
+  registrationId: string
+  message: string
+}
+
 export interface AuthResponse {
   accessToken: string
   tokenType: 'Bearer'

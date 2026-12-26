@@ -34,6 +34,7 @@ import type {
   ApiImportResult,
   ApiMessage,
   AuthResponse,
+  PendingRegistration,
   Connection,
   ConnectionKind,
   ConnectionStatus,
@@ -177,8 +178,25 @@ async function request<T>(path: string, init?: RequestInit, auth?: boolean): Pro
 
 export const authApi = {
   register(payload: { name: string; email: string; password: string }) {
-    return request<AuthResponse>(
+    return request<AuthResponse | PendingRegistration>(
       '/auth/register',
+      { method: 'POST', body: JSON.stringify(payload) },
+      false,
+    )
+  },
+  confirmRegistration(payload: { registrationId: string; code: string }) {
+    return request<AuthResponse>(
+      '/auth/register/confirm',
+      { method: 'POST', body: JSON.stringify(payload) },
+      false,
+    )
+  },
+  options() {
+    return request<{ googleClientId: string | null }>('/auth/options', undefined, false)
+  },
+  google(payload: { credential: string; nonce: string }) {
+    return request<AuthResponse>(
+      '/auth/google',
       { method: 'POST', body: JSON.stringify(payload) },
       false,
     )

@@ -2,17 +2,22 @@ import type { ReactNode } from 'react'
 import { BakerStreet } from '../../components/visuals/BakerStreet'
 import { BrandMark } from '../../components/visuals/CaseIcon'
 
+/** How long the door of 221B takes to open, in milliseconds (motion.css). */
+export const WALK_IN = 760
+
 interface AuthLayoutProps {
   title: string
   description: string
   footer: ReactNode
   children: ReactNode
+  /** The visitor is signed in and walks through the door. */
+  entering?: boolean
 }
 
-export function AuthLayout({ title, description, footer, children }: AuthLayoutProps) {
+export function AuthLayout({ title, description, footer, children, entering }: AuthLayoutProps) {
   return (
-    <main className="auth-shell">
-      <BakerStreet />
+    <main className={entering ? 'auth-shell auth-shell--enter' : 'auth-shell'}>
+      <BakerStreet entering={entering} />
       <div className="auth-stage">
         <div className="brand"><BrandMark /><p className="brand-name">VerityQA</p></div>
         <blockquote className="auth-quote">

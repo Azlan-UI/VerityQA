@@ -115,7 +115,7 @@ export function AppLayout() {
 
         <footer className="app-footer">
           <span>VerityQA</span>
-          <span>CS-301L semester project</span>
+          <span>221B Quality Street</span>
         </footer>
       </div>
     </div>

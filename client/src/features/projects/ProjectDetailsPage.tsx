@@ -1,12 +1,12 @@
-﻿import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState, type FormEvent } from 'react'
+import { useParams } from 'react-router-dom'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
-import { CaseIcon } from '../../components/visuals/CaseIcon'
+import { House } from '../../components/visuals/House'
 import { PROJECT_SECTIONS } from './sections'
 
 export function ProjectDetailsPage() {
@@ -86,7 +86,7 @@ export function ProjectDetailsPage() {
       <PageHeader
         eyebrow="Project"
         title={project?.name ?? 'Project'}
-        description="Work through the steps below, or open any part of the project from the menu."
+        description="Look through the windows for evidence, then use the doors to act on it. The numbers show the usual order."
         actions={
           <div className="row-actions">
             {project && <button className="button button--secondary" onClick={() => setEditing(true)}>Edit</button>}
@@ -101,16 +101,7 @@ export function ProjectDetailsPage() {
       ) : (
         <div className="stack">
           {!editing && (
-            <ol className="card-grid section-list">
-              {PROJECT_SECTIONS.map(({ path, label, hint }, index) => (
-                <li key={path}>
-                  <Link className="card section-card" to={`/projects/${project.id}/${path}`}>
-                    <strong><CaseIcon name={path} />{index + 1}. {label}</strong>
-                    <span>{hint}</span>
-                  </Link>
-                </li>
-              ))}
-            </ol>
+            <House rooms={PROJECT_SECTIONS} base={`/projects/${project.id}`} />
           )}
           <div className="detail-grid">
             <article className="card">

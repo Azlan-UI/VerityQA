@@ -24,11 +24,10 @@
 .page-header { animation:rise 280ms var(--ease-out) backwards; }
 .app-content > section > .card,
 .app-content > section > .stack > *,
-.app-content .card-grid > *,
-.section-list > li { animation:rise 300ms var(--ease-out) backwards; }
-.app-content > section > .stack > :nth-child(2), .card-grid > :nth-child(2), .section-list > :nth-child(2) { animation-delay:45ms; }
-.app-content > section > .stack > :nth-child(3), .card-grid > :nth-child(3), .section-list > :nth-child(3) { animation-delay:90ms; }
-.app-content > section > .stack > :nth-child(n+4), .card-grid > :nth-child(n+4), .section-list > :nth-child(n+4) { animation-delay:135ms; }
+.app-content .card-grid > * { animation:rise 300ms var(--ease-out) backwards; }
+.app-content > section > .stack > :nth-child(2), .card-grid > :nth-child(2) { animation-delay:45ms; }
+.app-content > section > .stack > :nth-child(3), .card-grid > :nth-child(3) { animation-delay:90ms; }
+.app-content > section > .stack > :nth-child(n+4), .card-grid > :nth-child(n+4) { animation-delay:135ms; }
 
 /* The page that is left fades out below the one that arrives. */
 .app-content { view-transition-name:page; }
@@ -68,9 +67,10 @@
 .status-badge { animation:stamp 240ms 180ms var(--ease-out) backwards; }
 @keyframes stamp { from { opacity:0; scale:1.5; rotate:-6deg; } }
 
-/* The thread on the case board runs from pin to pin. */
-.section-list > li::after { transform-origin:left; animation:thread 420ms 420ms ease-out backwards; }
-@keyframes thread { from { transform:scaleX(0); } }
+/* The house: its rooms light up in their order. */
+.bay .room__frame, .bay .room__plate { animation:rise 340ms calc(60ms + var(--bay) * 55ms) var(--ease-out) backwards; }
+.roof__smoke path { animation:smoke 6s ease-out infinite; }
+.roof__smoke path + path { animation-delay:3s; }
 
 /* Baker Street: the windows are checked one by one, and the lens stays on the problem. */
 .auth-stage > *, .auth-card { animation:rise 500ms var(--ease-out) backwards; }
@@ -85,6 +85,13 @@
   66% { transform:translate(951px,541px); }
 }
 .lamp-flame, .lamp-glow { animation:gaslight 3.2s ease-in-out infinite alternate; }
+/* The door of 221B opens, and the visitor walks in. */
+.baker-street--enter .front-door { animation:unlock 420ms ease-in-out both; }
+.baker-street--enter .street { animation:walk-in 760ms cubic-bezier(0.6,0,0.75,0.4) both; }
+.baker-street--enter .lens, .baker-street--enter .baker-street__detective, .auth-shell--enter .auth-stage, .auth-shell--enter .auth-card { animation:step-aside 260ms ease-in both; }
+@keyframes unlock { to { transform:scaleX(0.14) skewY(-5deg); } }
+@keyframes walk-in { 25% { transform:none; } to { transform:scale(5); } }
+@keyframes step-aside { to { opacity:0; } }
 .fog { animation:fog 26s ease-in-out infinite alternate; }
 .fog--back, .fog--far { animation-duration:38s; animation-direction:alternate-reverse; }
 @keyframes fog { from { transform:translateX(-160px); } to { transform:translateX(220px); } }

@@ -7,12 +7,13 @@ import { Project } from './project.entity';
 @Entity({ name: 'audit_logs' })
 export class AuditLog extends BaseEntity {
   @Index('IDX_audit_logs_actor_id')
-  @Column({ type: 'uuid', name: 'actor_id' })
-  actorId!: string;
+  @Column({ type: 'uuid', name: 'actor_id', nullable: true })
+  actorId!: string | null;
 
-  @ManyToOne(() => User, { nullable: false, onDelete: 'RESTRICT' })
+  /** Null when the account was deleted. */
+  @ManyToOne(() => User, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'actor_id' })
-  actor!: User;
+  actor!: User | null;
 
   @Index('IDX_audit_logs_project_id')
   @Column({ type: 'uuid', name: 'project_id', nullable: true })

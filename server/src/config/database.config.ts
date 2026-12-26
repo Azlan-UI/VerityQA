@@ -16,6 +16,10 @@ export interface DatabaseConnectionConfig {
   ssl: boolean;
   synchronize: false;
   logging: boolean;
+  /** Connections of one process. All processes share PostgreSQL's limit. */
+  poolSize: number;
+  /** PostgreSQL stops a statement of the API or the worker after this time. */
+  statementTimeoutMs: number;
 }
 
 /** @deprecated Use DatabaseConnectionConfig. */
@@ -27,6 +31,11 @@ function parsePort(value: string | undefined, fallback: number): number {
     return fallback;
   }
   return parsed;
+}
+
+function parsePositive(value: string | undefined, fallback: number): number {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
 
 function parseBoolean(value: string | undefined, fallback: boolean): boolean {
@@ -75,6 +84,11 @@ export function resolveDatabaseConfig(
     logging: parseBoolean(
       env.DATABASE_LOGGING ?? env.DB_LOGGING,
       nodeEnv === 'development',
+    ),
+    poolSize: parsePositive(env.DATABASE_POOL_SIZE, 10),
+    statementTimeoutMs: parsePositive(
+      env.DATABASE_STATEMENT_TIMEOUT_MS,
+      15_000,
     ),
   };
 }

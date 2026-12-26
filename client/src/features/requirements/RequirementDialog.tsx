@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { FormDialog } from '../../components/common/FormDialog'
 import { ApiError, requirementsApi } from '../../lib/apiClient'
 import type { ApplicationModule, ModuleEvidence, Requirement, RequirementDetails, TestType } from '../../types/api'
-import { evidenceSummary, TEST_TYPES } from './labels'
+import { evidenceSummary, TEST_TYPES, TYPE_HINTS } from './labels'
 
 interface RequirementDialogProps {
   projectId: string
@@ -70,7 +70,7 @@ export function RequirementDialog({ projectId, requirement, onClose, onDone }: R
       </label>
 
       <fieldset className="choices">
-        <legend>Modules</legend>
+        <legend>Modules: the parts of the site to test</legend>
         {loadError && <p className="muted">{loadError}</p>}
         {!known && !loadError && <p className="muted">Loading modules...</p>}
         {known?.map((item) => (
@@ -97,7 +97,7 @@ export function RequirementDialog({ projectId, requirement, onClose, onDone }: R
       )}
 
       <fieldset className="choices">
-        <legend>Test types</legend>
+        <legend>Test types: the questions the tests should answer</legend>
         {Object.entries(TEST_TYPES).map(([type, label]) => (
           <label className="checkbox" key={type}>
             <input
@@ -105,7 +105,7 @@ export function RequirementDialog({ projectId, requirement, onClose, onDone }: R
               checked={testTypes.includes(type as TestType)}
               onChange={() => setTestTypes((list) => toggle(list, type as TestType))}
             />
-            <span>{label}</span>
+            <span>{label}<span className="field-hint" style={{ display: 'block' }}>{TYPE_HINTS[type as TestType]}</span></span>
           </label>
         ))}
       </fieldset>

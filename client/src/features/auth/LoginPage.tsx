@@ -41,10 +41,12 @@ export function LoginPage() {
           <label className="field">
             <span>Email</span>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
+            <span className="field-hint">The email address you registered with.</span>
           </label>
           <label className="field">
             <span>Password</span>
             <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+            <span className="field-hint">Your VerityQA password, not the one of a site you test.</span>
           </label>
           <button className="button" type="submit" disabled={submitting}>
             {submitting ? 'Signing in...' : 'Sign in'}

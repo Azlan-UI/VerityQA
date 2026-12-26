@@ -1,12 +1,15 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { BrandMark } from '../visuals/CaseIcon'
+import { isMotionOn, setMotion } from '../../lib/motion'
 import { ProjectNav } from './ProjectNav'
 
 export function AppLayout() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [motionOn, setMotionOn] = useState(isMotionOn)
 
   const navItems = [
     { to: '/', label: 'Dashboard', end: true },
@@ -20,6 +23,11 @@ export function AppLayout() {
     navigate('/login', { replace: true })
   }
 
+  function toggleMotion() {
+    setMotion(!motionOn)
+    setMotionOn(!motionOn)
+  }
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-content">
@@ -28,12 +36,10 @@ export function AppLayout() {
 
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            V
-          </span>
+          <BrandMark />
           <div>
             <p className="brand-name">VerityQA</p>
-            <p className="brand-caption">Quality workspace</p>
+            <p className="brand-caption">221B Quality Street</p>
           </div>
         </div>
 
@@ -55,7 +61,7 @@ export function AppLayout() {
         <ProjectNav />
 
         <p className="sidebar-note">
-          Authenticated workspace. Access is enforced by backend roles and ownership checks.
+          “Data! Data! Data! I can't make bricks without clay.”<br />Sherlock Holmes
         </p>
       </aside>
 
@@ -75,6 +81,7 @@ export function AppLayout() {
               <button
                 type="button"
                 className="user-menu__button"
+                aria-label={`${user?.name ?? 'Account'} ${user?.role ?? ''}`}
                 aria-haspopup="menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}
@@ -90,7 +97,10 @@ export function AppLayout() {
               {menuOpen && (
                 <div className="user-menu__dropdown" role="menu">
                   <div className="user-menu__email">{user?.email}</div>
-                  <button type="button" className="user-menu__item" onClick={onLogout}>
+                  <button type="button" role="menuitemcheckbox" aria-checked={motionOn} className="user-menu__item user-menu__switch" onClick={toggleMotion}>
+                    Animations <span aria-hidden="true">{motionOn ? 'On' : 'Off'}</span>
+                  </button>
+                  <button type="button" role="menuitem" className="user-menu__item" onClick={onLogout}>
                     Sign out
                   </button>
                 </div>

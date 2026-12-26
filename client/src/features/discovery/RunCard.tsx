@@ -58,7 +58,7 @@ export function RunCard({ run, onCancelled }: RunCardProps) {
       <div className="card-heading">
         <h2 className="card__title endpoint-path">{run.baseUrl}</h2>
         <div className="row-actions">
-          <StatusBadge tone={STATUS[run.status].tone}>{STATUS[run.status].label}</StatusBadge>
+          <StatusBadge tone={STATUS[run.status].tone} live={run.status === 'RUNNING'}>{STATUS[run.status].label}</StatusBadge>
           {isActive(run) && (
             <button className="button button--secondary button--sm" onClick={() => void cancel()} disabled={cancelling}>
               {cancelling ? 'Cancelling...' : 'Cancel'}

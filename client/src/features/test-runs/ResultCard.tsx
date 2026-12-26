@@ -60,7 +60,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
     <details className="card result-card">
       <summary>
         <span className="result-card__title">{test.title}</span>
-        <StatusBadge tone={badge ? badge.tone : 'neutral'}>{badge ? badge.label : running ? 'Running' : 'Waiting'}</StatusBadge>
+        <StatusBadge tone={badge ? badge.tone : 'neutral'} live={!badge && running}>{badge ? badge.label : running ? 'Running' : 'Waiting'}</StatusBadge>
         {result.errorSummary && <span className="result-card__error">{result.errorSummary}</span>}
       </summary>
       <div className="stack result-card__body">

@@ -363,7 +363,7 @@ One k6 run against one verified environment. A rerun is a new row. Kept apart fr
 ## Controlled Admin Seed
 
 - Script: `server/src/database/seeds/seed-admin.ts` (`npm run seed:admin`).
-- Requires `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` env vars; skips if not set.
+- Requires `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` env vars; skips if not set. The password must follow the rules for new accounts.
 - Optional: `ADMIN_SEED_NAME`, `ADMIN_SEED_BCRYPT_ROUNDS`.
 - Creates an `ADMIN`/`ACTIVE` user only if email does not exist.
 - Password is hashed with `bcrypt` before storage. No reusable admin password is hardcoded in the repository.

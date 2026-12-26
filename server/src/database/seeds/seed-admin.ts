@@ -4,6 +4,7 @@ import { existsSync } from 'fs';
 import { join } from 'path';
 import { DataSource } from 'typeorm';
 import { createDataSourceForCli } from '../data-source';
+import { passwordProblem } from '../../auth/password-rules';
 import { UserRole } from '../entities/user-role.enum';
 import { seedAccount } from './seed-account';
 
@@ -28,6 +29,10 @@ export async function seedAdmin(dataSource?: DataSource): Promise<void> {
     );
     return;
   }
+
+  // The most powerful account gets the same rules as one that signs up.
+  const problem = passwordProblem(password, { name, email });
+  if (problem) throw new Error(`ADMIN_SEED_PASSWORD: ${problem}`);
 
   const ds = dataSource ?? createDataSourceForCli();
   const ownConnection = !dataSource;

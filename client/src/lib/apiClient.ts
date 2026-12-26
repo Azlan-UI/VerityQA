@@ -54,6 +54,7 @@ import type {
   RequirementStatus,
   User,
 } from '../types/api'
+import { markAwake, waitUntilAwake } from './serverWaking'
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
   /\/+$/,
@@ -144,6 +145,7 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
       credentials: 'include',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
+  await waitUntilAwake(`${API_BASE_URL}/health/db`)
   const mayRepeat = auth && (init.method === undefined || init.method === 'POST')
   const response = await attempt()
     .catch(async (error: unknown) => {
@@ -154,6 +156,7 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
     .catch((error: unknown) => {
       throw new ApiError(isTimeout(error) ? TOO_SLOW : SERVER_DOWN)
     })
+  if (![502, 503, 504].includes(response.status)) markAwake()
   if (!response.ok) {
     const data = parse(await response.text())
     if (response.status === 401 && auth) {

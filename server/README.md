@@ -32,6 +32,9 @@ setting to allow them. The demo replaces name lookup and connections for one
 reserved name, `demo-shop.test`, which leads to the shop. Every other target is
 checked as usual. The demo is not part of the build and refuses `NODE_ENV=production`.
 
+`npm run demo:shop` starts only the shop, as a public website for the online version. The
+text in `SHOP_OWNERSHIP_TOKEN` is its ownership file.
+
 The shop has two bugs on purpose: the cart's total ignores the quantity, and a field
 on the help page has no label. Its search handles about 25 requests a second.
 
@@ -55,4 +58,6 @@ the one on the `PATH`. Without k6, the e2e tests that need it are skipped, excep
 CI.
 
 `ARTIFACTS_DIR` is the private folder for test evidence, `server/artifacts` by
-default. The API and the worker must use the same one.
+default. The API and the worker must use the same one. On different computers they use a
+private bucket instead (`S3_BUCKET` and the other `S3_` settings), and `AI_ON_WORKER=true`
+makes the worker report whether its Ollama is ready. See `docs/DEPLOYMENT.md`.

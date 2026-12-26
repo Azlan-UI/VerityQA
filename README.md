@@ -57,6 +57,10 @@ your own `localhost` (`local-agent/`) is planned for later.
 The runtime must not depend on paid AI or paid testing services. See
 `AGENTS.md` and `docs/PROJECT_SPEC.md` for the complete constraints.
 
+> **New here?** [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) explains step by step how to run
+> VerityQA on your own computer, how group members connect their computer to the online
+> version, and how to put it online for free.
+
 ## Prerequisites
 
 - Node.js 24.9 or newer
@@ -179,6 +183,12 @@ Both are optional, free of charge, and set in `.env`; restart the server afterwa
   `SMTP_PASSWORD`. A Gmail account works with an
   [app password](https://myaccount.google.com/apppasswords).
 
+### Online for free
+
+`render.yaml` puts the website, the API and the job queue on Render, with the database on
+Neon and the evidence files on Backblaze B2. The worker runs on a team member's computer
+with `npm run online:worker`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
 ### Deployment with Docker
 
 This runs the built client, two copies of the API behind a load balancer, the
@@ -225,6 +235,11 @@ same disk; copy them somewhere else as well.
 | `npm run db:backup` | Save the database in `backups/` |
 | `npm run db:backup:check` | Restore the newest copy into a temporary database, to prove that it works |
 | `npm run db:restore -- <file>` | Put a copy back |
+| `npm run online:check` | Test the settings in `.env.online` and the programs of this computer |
+| `npm run online:worker` | Run the worker of the online version |
+| `npm run online:backup` | Save the online database in `backups/online/` |
+| `npm run online:admin` | Create the online administrator from `.env` |
+| `npm run online:move -- --yes` | Copy this computer's data to an empty online version |
 | `npm run deploy` | Build and start the Docker deployment |
 | `npm run deploy:rollback` | Start the version before the current one |
 | `npm run deploy:down` | Stop the deployment and keep its data |
@@ -290,13 +305,16 @@ docs/                   Specification, plan, architecture and API notes
 .github/workflows/      Continuous integration
 docker-compose.yml      Local PostgreSQL and Redis
 docker-compose.prod.yml Deployment with a load balancer and backups
+render.yaml             Free online version, without the worker
 scripts/                Backup and deployment
 .env.example            Environment template
+.env.online.example     Settings of a worker for the online version
 AGENTS.md               Engineering rules for contributors and AI tools
 ```
 
 ## Documentation
 
+- `docs/DEPLOYMENT.md` - running it locally, as a worker and online, step by step
 - `docs/DEMO.md` - demonstration walkthrough and acceptance checklist
 - `docs/PROJECT_SPEC.md` - source-of-truth product specification
 - `docs/IMPLEMENTATION_PLAN.md` - phased delivery plan and acceptance gates

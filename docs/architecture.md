@@ -81,7 +81,7 @@ templates and the model. Templates need neither Ollama, Redis nor the worker.
    drivers know a fixed list of actions and reach the network only through
    `GuardedProxy`.
 4. `Redactor` cleans everything before it is stored. `ArtifactStore` writes
-   evidence to `ARTIFACTS_DIR`, and only the API reads it, after an ownership check.
+   evidence to `ARTIFACTS_DIR` or a private bucket, and only the API reads it, after an ownership check.
    `ArtifactCleaner` deletes evidence after 30 days.
 5. If the worker stops, the next one continues after the last finished test.
 
@@ -226,6 +226,26 @@ backup container --> backups/ (daily, and before each deployment)
   when the new one does not become healthy.
 - **Logs** are JSON in production: one line per request with its ID, route, status, time and
   user ID, without query strings, bodies or addresses.
+
+### The free online version
+
+```text
+Browser --> Website (Render) --/api--> API (Render) --> PostgreSQL (Neon)
+                                        |      |
+                                        |      +--> evidence bucket (Backblaze B2) <--+
+                                        +--> Redis (Render) <-- worker, k6, Ollama ---+
+                                                                (a team member's computer)
+```
+
+- **The worker connects out** to the queue, the database and the bucket. Nothing on the
+  team's computers is reachable from the internet, Ollama included.
+- **Everything between computers is encrypted,** and the certificates are checked.
+- **The website passes `/api` on,** so the browser sees one address and the session cookie
+  stays `SameSite=Strict`.
+- **The queue may forget its jobs,** because the free Redis keeps nothing on disk. PostgreSQL
+  knows which runs wait, and `JobRecovery` queues them again when a worker or Redis starts.
+- **The API cannot ask Ollama,** so the worker writes its status to Redis every 10 seconds.
+- **A worker holds the keys of the online version.** Only group members run one.
 
 ## End-to-end flow
 

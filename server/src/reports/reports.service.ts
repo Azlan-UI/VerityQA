@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, IsNull, Not, Repository } from 'typeorm';
 import { AuthUser } from '../auth/auth.types';
+import { CacheService } from '../common/redis/cache.service';
 import { ApiEndpoint } from '../database/entities/api-endpoint.entity';
 import {
   PerformanceRun,
@@ -107,6 +108,10 @@ export interface PerformanceComparison {
 const PERFORMANCE_RUNS = 20;
 const OVERVIEW_PROJECTS = 6;
 const OVERVIEW_RUNS = 8;
+/** Short, because the worker changes runs without telling the cache. */
+const OVERVIEW_SECONDS = 10;
+
+export const overviewKey = (userId: string) => `overview:${userId}`;
 const NOT_ENDED = 'Only runs that have ended with a result can be compared';
 
 /** Reports only count stored results. They never change or guess them. */
@@ -123,6 +128,7 @@ export class ReportsService {
     private readonly endpoints: Repository<ApiEndpoint>,
     private readonly queries: ReportQueries,
     private readonly projects: ProjectsService,
+    private readonly cache: CacheService,
   ) {}
 
   async summarize(
@@ -193,7 +199,13 @@ export class ReportsService {
   }
 
   /** The dashboard: the user's own projects, also for an administrator. */
-  async findOverview(user: AuthUser): Promise<ReportOverview> {
+  findOverview(user: AuthUser): Promise<ReportOverview> {
+    return this.cache.remember(overviewKey(user.id), OVERVIEW_SECONDS, () =>
+      this.loadOverview(user),
+    );
+  }
+
+  private async loadOverview(user: AuthUser): Promise<ReportOverview> {
     const [projects, recentRuns] = await Promise.all([
       this.queries.findActiveProjects(user.id, OVERVIEW_PROJECTS),
       this.queries.findRecentRuns(user.id, OVERVIEW_RUNS),

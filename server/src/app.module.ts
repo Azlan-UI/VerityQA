@@ -4,6 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { DatabaseModule } from './database/database.module';
+import { HttpModule } from './common/http/http.module';
+import { RateLimitGuard } from './common/http/rate-limit.guard';
+import { RedisModule } from './common/redis/redis.module';
 import { HealthModule } from './common/health/health.module';
 import { AuthModule } from './auth/auth.module';
 import { UsersModule } from './users/users.module';
@@ -31,6 +34,8 @@ import { RolesGuard } from './auth/guards/roles.guard';
     }),
     DatabaseModule,
     JobsModule.forRoot(),
+    RedisModule,
+    HttpModule,
     HealthModule,
     AuditModule,
     AuthModule,
@@ -50,6 +55,7 @@ import { RolesGuard } from './auth/guards/roles.guard';
   controllers: [AppController],
   providers: [
     AppService,
+    { provide: APP_GUARD, useClass: RateLimitGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

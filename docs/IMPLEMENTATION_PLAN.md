@@ -467,6 +467,8 @@ A module is done only when all of the following are true:
 | 12 Administration | Implemented: accounts, project moderation, service and queue status, counts and the audit log, with screens; verified by unit and e2e tests, Postman cases 5 and 13, and a browser check. |
 | 13 Delivery | Implemented: local demo with its own target, demo accounts and project, Postman suite with all 13 cases, both run in CI; screenshots, setup guide and acceptance checklist in `docs/DEMO.md`. The viva sequence was rehearsed in a browser, `qwen3.5:4b` included. Open: the instructor's approval of a local demo (spec §20 item 10) and Newman for imported collections (item 38). `local-agent/` is a placeholder. |
 
+**Hardening (2026-12-26):** session cookie, request limits, repeated-request protection, time limits, Redis cache, compression, request log, response times, tracing, circuit breaker, backups, and a Docker deployment with a load balancer and automatic rollback; verified by e2e tests and by a CI job that deploys a broken version. Screens got skeletons, search while typing, page transitions and changes that show at once.
+
 **Pre-Phase-4 fixes (all done 2026-12-18):** e2e isolated to the test database and emptied after each suite (PR #5 and the backend fixes PR); JWT fallback secret removed; CI fixed (PRs #2, #3, #4); all three branches merged into `main` through reviewed PRs #1–#5; README, architecture and API docs refreshed. Also: health 503 no longer leaks DB details, project search escapes wildcards, repeated archives aren't re-audited, duplicate guards and the duplicate email index removed.
 
 **CS-301L gaps still open:** none in the software. See the checklist in `docs/DEMO.md`.

@@ -18,18 +18,28 @@ during development, so browser code uses relative URLs unless
 - DTO validation through NestJS `ValidationPipe` with `whitelist` and
   `forbidNonWhitelisted` enabled. Invalid payloads are rejected with HTTP 400.
 - CORS accepts only origins listed in `CLIENT_ORIGIN`.
-- Every route requires `Authorization: Bearer <token>` unless marked public.
+- Every route requires the session cookie or `Authorization: Bearer <token>` unless marked public.
   `JwtAuthGuard` and `RolesGuard` run globally; ADMIN-only routes return 403
   to developers. A developer requesting another user's project gets 404.
 - Errors use NestJS's shape: `{ "statusCode", "message", "error" }`.
 - IDs are UUIDs; timestamps are ISO-8601 UTC. List endpoints accept `page` and
   `limit` and return `{ items, total, page, limit }`.
+- Every answer has an `X-Request-Id`, which is also in the log.
+- Limits per address and minute: 600 requests, and 20 for signing in and registering.
+  Above them, `429` with `Retry-After` in seconds. Without Redis there is no limit.
+- A signed-in `POST` may have an `Idempotency-Key` (16 to 100 letters, digits, `-` or `_`).
+  Repeating the request within 24 hours returns the first answer with
+  `Idempotency-Replayed: true` and does nothing again. `409`: the first one is still
+  running. `422`: the key was used for a different request.
+- A request that takes longer than 30 seconds ends with `503`.
+- Answers are compressed with Brotli or gzip when the client accepts it.
 
 ## Authentication
 
-- Strategy: **stateless JWT access token** (`Bearer`), signed with `JWT_SECRET`, expiry `JWT_EXPIRES_IN` (default `1h`).
-- Protected routes require `Authorization: Bearer <token>`.
-- `POST /api/auth/logout` is stateless: it returns a success message instructing the client to discard the token. **JWTs are not revoked server-side until expiration** in this phase (no revocation/blacklist store yet).
+- Strategy: **stateless JWT access token**, signed with `JWT_SECRET`, expiry `JWT_EXPIRES_IN` (default `1h`).
+- Browsers get it in the cookie `verityqa_session` (`HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` in production), which scripts cannot read. A change that is sent with the cookie must come from an address in `CLIENT_ORIGIN`, otherwise `403`.
+- Other clients, such as Postman, send `Authorization: Bearer <token>` with the `accessToken` of the answer.
+- `POST /api/auth/logout` is stateless: it deletes the cookie and returns a message instructing other clients to discard the token. **JWTs are not revoked server-side until expiration** in this phase (no revocation/blacklist store yet).
 - Public registration always creates `DEVELOPER` role; client-supplied role is ignored.
 - Passwords hashed with bcrypt; `passwordHash` is never returned.
 
@@ -126,7 +136,7 @@ Like `GET /api/projects`, with each project's `owner` (`id, name, email, status`
 `users` (`active`, `disabled`), `projects` (`active`, `archived`) and, for each kind of run (`DISCOVERY`, `PLANNING`, `TEST`, `PERFORMANCE`): `total`, `lastWeek`, `active` (waiting or running) and `problemsLastDay` (runs that could not be carried out; failed tests do not count).
 
 ### `GET /api/admin/system` (ADMIN only)
-`{ checkedAt, database, redis, worker, ai, queues }`. `worker.ready` is `true` when every queue has a worker, and `null` when Redis does not answer. `ai` is the same as `GET /api/ai/status`. `queues` has `name`, `waiting`, `active` and `hasWorker`, and is empty without Redis. Addresses and connection details are not included.
+`{ checkedAt, database, redis, worker, ai, queues, latency }`. `worker.ready` is `true` when every queue has a worker, and `null` when Redis does not answer. `ai` is the same as `GET /api/ai/status`. `queues` has `name`, `waiting`, `active` and `hasWorker`, and is empty without Redis. `latency` lists `route`, `requests`, `errors` and `p95Ms` for this hour and the one before, the slowest first; `p95Ms` is the upper end of a range, so 95% of the answers came within it. It is `null` without Redis. Addresses and connection details are not included.
 
 ## Projects (protected, JWT required)
 

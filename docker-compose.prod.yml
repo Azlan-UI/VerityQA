@@ -1,0 +1,155 @@
+# The whole application behind a load balancer. Start it with "npm run deploy",
+# which goes back to the last version if the new one does not become healthy.
+name: verityqa-prod
+
+x-server: &server
+  image: verityqa-api:${TAG:-latest}
+  restart: unless-stopped
+  init: true
+  environment: &server-env
+    NODE_ENV: production
+    LOG_FORMAT: json
+    DATABASE_HOST: postgres
+    DATABASE_PORT: "5432"
+    DATABASE_USERNAME: ${POSTGRES_USER:-verityqa}
+    DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    DATABASE_NAME: ${POSTGRES_DB:-verityqa}
+    REDIS_HOST: redis
+    CREDENTIALS_ENCRYPTION_KEY: ${CREDENTIALS_ENCRYPTION_KEY:-}
+    OLLAMA_BASE_URL: ${PROD_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3.5:4b}
+    ARTIFACTS_DIR: /app/artifacts
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${PROD_OTEL_ENDPOINT:-}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    # Every copy of the API and the worker needs the same evidence files.
+    - artifacts:/app/artifacts
+
+services:
+  gateway:
+    image: verityqa-gateway:${TAG:-latest}
+    build: ./client
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${GATEWAY_PORT:-127.0.0.1:8080}:80"
+    volumes:
+      - gateway_data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *server
+    build:
+      context: ./server
+      target: api
+    environment:
+      <<: *server-env
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      CLIENT_ORIGIN: ${PROD_CLIENT_ORIGIN:-http://localhost:8080}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY: "1"
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-}
+      SIGN_IN_LIMIT_PER_MINUTE: ${SIGN_IN_LIMIT_PER_MINUTE:-}
+    deploy:
+      replicas: ${API_REPLICAS:-2}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    <<: *server
+    image: verityqa-worker:${TAG:-latest}
+    build:
+      context: ./server
+      target: worker
+    deploy:
+      replicas: ${WORKER_REPLICAS:-1}
+      resources:
+        limits:
+          memory: 2g
+    # Chromium needs more shared memory than Docker's 64 MB.
+    shm_size: 1g
+    # Time to put running jobs back into the queue.
+    stop_grace_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Run once by the deployment, before the new version starts.
+  migrate:
+    <<: *server
+    profiles: [migrate]
+    restart: "no"
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-verityqa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-verityqa}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # A copy of the database every day. Copies older than BACKUP_DAYS are deleted.
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-verityqa}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGDATABASE: ${POSTGRES_DB:-verityqa}
+      BACKUP_DAYS: ${BACKUP_DAYS:-14}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup-daily.sh:/backup-daily.sh:ro
+    command: ["sh", "/backup-daily.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Shows traces at http://localhost:16686. Start with "--profile tracing" and
+  # PROD_OTEL_ENDPOINT=http://jaeger:4318 in .env.
+  jaeger:
+    image: jaegertracing/jaeger:2.11.0
+    profiles: [tracing]
+    ports:
+      - "127.0.0.1:16686:16686"
+
+volumes:
+  postgres_data:
+  redis_data:
+  artifacts:
+  gateway_data:

@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { User } from '../../database/entities/user.entity';
 import { UserStatus } from '../../database/entities/user-status.enum';
 import { AuthUser } from '../auth.types';
+import { readSessionCookie } from '../session-cookie';
 import { getJwtSecret } from '../jwt-secret';
 
 export interface JwtPayload {
@@ -22,7 +23,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     @InjectRepository(User) private readonly users: Repository<User>,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        readSessionCookie,
+      ]),
       ignoreExpiration: false,
       secretOrKey: getJwtSecret(configService),
     });

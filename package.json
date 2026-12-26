@@ -20,6 +20,12 @@
     "test:e2e": "npm --prefix server run test:e2e",
     "test:postman": "npx --yes newman@6.2.1 run postman/VerityQA.postman_collection.json",
     "db:up": "docker compose up -d postgres redis",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "db:backup": "node scripts/backup.mjs backup",
+    "db:backup:check": "node scripts/backup.mjs check",
+    "db:restore": "node scripts/backup.mjs restore",
+    "deploy": "node scripts/deploy.mjs",
+    "deploy:rollback": "node scripts/deploy.mjs rollback",
+    "deploy:down": "node scripts/deploy.mjs down"
   }
 }

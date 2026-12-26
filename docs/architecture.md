@@ -135,6 +135,8 @@ with `ProjectsService.lockActive`, so no run can slip in while it is being archi
 | Jobs | BullMQ with Redis |
 | AI | Local Ollama serving `qwen3.5:4b` |
 | Delivery | Jest/Supertest, Postman, GitHub Actions, Docker Compose |
+| Gateway | Caddy: load balancer, HTTPS and the built client |
+| Tracing | OpenTelemetry, off unless a collector is configured |
 
 Prisma, paid model APIs, paid browser grids and other framework substitutions
 are not permitted.
@@ -198,6 +200,32 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   version or a downgrade removes. The one rated high, `@faker-js/faker`, runs only
   when Postman's dynamic variables are evaluated, which the import never does.
 
+## Running it for real
+
+```text
+Browser --> Caddy (static client, load balancer) --> API copy 1..n --> PostgreSQL
+                                                          |
+                                                          +--> Redis <-- worker copy 1..n
+backup container --> backups/ (daily, and before each deployment)
+```
+
+- **The API keeps no state.** The session is in the token; limits, repeated-request
+  answers, response times and the short cache are in Redis, runs in PostgreSQL and
+  evidence in the shared folder. A copy can be stopped at any moment, and Caddy sends the
+  request to another one.
+- **Redis is a helper for requests, not a condition.** If it does not answer, the limits,
+  the cache and the repeated-request check are skipped, and the API goes on.
+  Only starting jobs needs it.
+- **What is cached:** the dashboard numbers, for 10 seconds and per user. Everything else
+  is read fresh, because each request needs 1 to 6 short statements.
+- **Time limits:** 5 s to connect to PostgreSQL, 15 s for a statement, 30 s for a request.
+- **Circuit breaker:** after three failures in a row, Ollama is left alone for 10 seconds,
+  and its users get an answer at once instead of waiting.
+- **Rollback:** `scripts/deploy.mjs` keeps the last healthy version and starts it again
+  when the new one does not become healthy.
+- **Logs** are JSON in production: one line per request with its ID, route, status, time and
+  user ID, without query strings, bodies or addresses.
+
 ## End-to-end flow
 
 The product target is:
@@ -211,7 +239,10 @@ All of it is built, performance tests included.
 ## Security invariants
 
 - JWT identity and role guards, not UI hiding, enforce authorization.
-- Passwords use bcrypt; hashes and tokens never appear in responses or logs.
+- Passwords use bcrypt; hashes never appear in responses, and neither they nor tokens in logs.
+- The browser's session is in an `HttpOnly`, `SameSite=Strict` cookie, and changes made
+  with it must come from an allowed origin.
+- Requests are limited per address, more strictly for signing in.
 - Secrets, authorization headers, cookies and API keys are redacted from logs,
   artifacts, AI prompts and audit metadata.
 - SSRF controls validate schemes, hosts, DNS results and redirects before any

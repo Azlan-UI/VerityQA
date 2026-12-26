@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CircuitBreaker, CircuitOpenError } from '../common/circuit-breaker';
 import { isObject } from '../common/evidence-cleaner';
 
 /** A problem with the model whose message is safe to show. */
@@ -29,6 +30,7 @@ export interface ChatRequest {
 @Injectable()
 export class OllamaClient {
   private readonly baseUrl: string;
+  private readonly breaker = new CircuitBreaker(3, 10_000);
   readonly model: string;
 
   constructor(config: ConfigService) {
@@ -119,9 +121,17 @@ export class OllamaClient {
 
   private async send(path: string, init: RequestInit): Promise<Response> {
     try {
-      return await fetch(this.baseUrl + path, init);
+      // A cancelled run says nothing about Ollama; no answer in time does.
+      return await this.breaker.run(
+        () => fetch(this.baseUrl + path, init),
+        (error) =>
+          !init.signal?.aborted ||
+          (error instanceof Error && error.name === 'TimeoutError'),
+      );
     } catch (error) {
-      if (init.signal?.aborted) throw error;
+      if (init.signal?.aborted && !(error instanceof CircuitOpenError)) {
+        throw error;
+      }
       throw new OllamaError('Ollama is not running on the server.');
     }
   }

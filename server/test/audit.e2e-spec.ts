@@ -39,7 +39,10 @@ describe('Audit (e2e)', () => {
     process.env.POSTGRES_PASSWORD
   );
   const suffix = Date.now();
-  const dev = { email: `audit-dev-${suffix}@ex.com`, password: 'Gaslight-221b' };
+  const dev = {
+    email: `audit-dev-${suffix}@ex.com`,
+    password: 'Gaslight-221b',
+  };
   const dev2 = {
     email: `audit-dev2-${suffix}@ex.com`,
     password: 'Gaslight-221b',

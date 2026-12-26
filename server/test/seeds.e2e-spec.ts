@@ -56,7 +56,7 @@ describe('Seeds (e2e)', () => {
       DEMO_ACCOUNTS.map(({ email, role }) => `${email} ${role}`).sort(),
     );
     for (const { passwordHash } of users) {
-      expect(await bcrypt.compare('First-pass-1', passwordHash)).toBe(true);
+      expect(await bcrypt.compare('First-pass-1', passwordHash!)).toBe(true);
     }
   });
 

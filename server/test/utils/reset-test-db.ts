@@ -21,6 +21,6 @@ export async function resetTestDatabase(
     );
   }
   await dataSource.query(
-    'TRUNCATE TABLE "audit_logs", "projects", "users" RESTART IDENTITY CASCADE',
+    'TRUNCATE TABLE "audit_logs", "projects", "users", "pending_registrations" RESTART IDENTITY CASCADE',
   );
 }

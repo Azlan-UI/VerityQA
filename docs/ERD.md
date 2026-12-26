@@ -13,7 +13,10 @@ Represents a platform account. Authentication/project services are not implement
 | `id` | `uuid` | No | `gen_random_uuid()` | Primary key. PostgreSQL UUID generated via `pgcrypto`. |
 | `name` | `varchar(120)` | No | - | Display name. |
 | `email` | `varchar(255)` | No | - | Unique; normalized by application/seed before insert. Indexed by `UQ_users_email`. |
-| `password_hash` | `varchar(255)` | No | - | Password hash only; never plain password. `select: false` in TypeORM entity. |
+| `password_hash` | `varchar(255)` | Yes | - | Password hash only; never plain password. `select: false` in TypeORM entity. `NULL` for somebody who only signs in with Google. |
+| `google_id` | `varchar(255)` | Yes | - | Google's permanent number of the person (`sub`). Unique. `select: false`. |
+| `email_verified_at` | `timestamptz` | Yes | - | When the address was confirmed by a code or by Google. `NULL` for accounts from before, and without a mail server. |
+| `sessions_valid_from` | `timestamptz` | Yes | - | Sessions that began earlier have ended. |
 | `role` | `user_role_enum` | No | - | `ADMIN` or `DEVELOPER`. Matches backend role convention. |
 | `status` | `user_status_enum` | No | `ACTIVE` | `ACTIVE` or `DISABLED`. |
 | `created_at` | `timestamptz` | No | `now()` | UTC timestamp. |
@@ -22,6 +25,8 @@ Represents a platform account. Authentication/project services are not implement
 **Indexes/constraints**
 - `PK_users_id` primary key on `id`.
 - `UQ_users_email` unique constraint/index on `email`.
+- `UQ_users_google_id` unique constraint on `google_id`.
+- `CHK_users_can_sign_in`: a password hash or a Google number is set.
 - `IDX_users_role` index on `role`.
 - `IDX_users_status` index on `status`.
 
@@ -29,6 +34,19 @@ Represents a platform account. Authentication/project services are not implement
 - No public admin registration path is created by this task.
 - Passwords are stored only as hashes.
 - Roles/statuses are DB enums to keep values consistent with backend.
+
+### PendingRegistration (`pending_registrations`)
+
+A sign-up whose address is not confirmed yet. Rows are deleted after an hour, or once an account exists.
+
+| Column | Type | Nullable | Default | Notes |
+|---|---|---:|---|---|
+| `id` | `uuid` | No | `gen_random_uuid()` | Primary key; only the browser that signed up knows it. |
+| `name`, `email`, `password_hash` | as in `users` | No | - | Become the account. `email` is indexed, not unique. |
+| `code_hash` | `varchar(64)` | Yes | - | SHA-256 of the id and the code. `NULL` if the address already has an account. |
+| `attempts` | `integer` | No | `0` | Codes tried, at most 5. |
+| `expires_at` | `timestamptz` | No | - | 15 minutes after the sign-up. Indexed. |
+| `created_at`, `updated_at` | `timestamptz` | No | `now()` | UTC timestamps. |
 
 ### Project (`projects`)
 
@@ -357,6 +375,7 @@ One k6 run against one verified environment. A rerun is a new row. Kept apart fr
 - `1764067582000-CreatePerformanceRuns.ts` - creates `performance_runs` and its enums, lets evidence belong to a performance run, and gives every environment a verification token.
 - `1764067583000-AddProjectArchivedByAdmin.ts` - adds `projects.archived_by_admin`.
 - `1764067584000-KeepAuditLogsOfDeletedUsers.ts` - lets accounts be deleted while their audit records stay.
+- `1764067585000-AddGoogleAndEmailConfirmation.ts` - adds Google sign-in and confirmed addresses to `users`, and creates `pending_registrations`.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

@@ -71,7 +71,7 @@ Immutable-style record of successful important changes. No secrets are stored.
 | Column | Type | Nullable | Default | Notes |
 |---|---|---:|---|---|
 | `id` | `uuid` | No | `gen_random_uuid()` | Primary key. |
-| `actor_id` | `uuid` | No | - | FK to `users.id`; authenticated actor who performed the action. |
+| `actor_id` | `uuid` | Yes | - | FK to `users.id`; authenticated actor who performed the action. `NULL` after the account was deleted. |
 | `project_id` | `uuid` | Yes | `NULL` | FK to `projects.id`; nullable for non-project/global actions. |
 | `action` | `audit_action_enum` | No | - | `CREATE`, `UPDATE`, `DELETE`. |
 | `entity_type` | `varchar(64)` | No | - | Affected entity type, e.g. `Project`. |
@@ -82,7 +82,7 @@ Immutable-style record of successful important changes. No secrets are stored.
 
 **Indexes/constraints**
 - `PK_audit_logs_id` primary key on `id`.
-- `FK_audit_logs_actor_id_users_id` foreign key `actor_id -> users.id` with `ON DELETE RESTRICT`.
+- `FK_audit_logs_actor_id_users_id` foreign key `actor_id -> users.id` with `ON DELETE SET NULL`.
 - `FK_audit_logs_project_id_projects_id` foreign key `project_id -> projects.id` with `ON DELETE SET NULL`.
 - `IDX_audit_logs_actor_id`, `IDX_audit_logs_project_id`, `IDX_audit_logs_entity_type`, `IDX_audit_logs_entity_id`, `IDX_audit_logs_created_at`.
 
@@ -95,7 +95,7 @@ Immutable-style record of successful important changes. No secrets are stored.
 
 ### User 1 — * AuditLog (actor)
 
-- `AuditLog.actor` many-to-one `User`, non-nullable, `ON DELETE RESTRICT`.
+- `AuditLog.actor` many-to-one `User`, nullable, `ON DELETE SET NULL`: the record stays when an account is deleted.
 
 ### Project 1 — * AuditLog (optional)
 
@@ -356,6 +356,7 @@ One k6 run against one verified environment. A rerun is a new row. Kept apart fr
 - `1764067581000-CreateTestRuns.ts` - creates `test_runs`, `test_results` and `evidence_artifacts` and their enums.
 - `1764067582000-CreatePerformanceRuns.ts` - creates `performance_runs` and its enums, lets evidence belong to a performance run, and gives every environment a verification token.
 - `1764067583000-AddProjectArchivedByAdmin.ts` - adds `projects.archived_by_admin`.
+- `1764067584000-KeepAuditLogsOfDeletedUsers.ts` - lets accounts be deleted while their audit records stay.
 
 `synchronize` remains `false`; schema changes are applied through TypeORM migrations.
 

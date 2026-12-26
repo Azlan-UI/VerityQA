@@ -1,0 +1,126 @@
+# The online version on Render's free plan: website, API, job queue and demo shop.
+# The database is on Neon, the evidence files are on Backblaze B2, and the worker
+# runs on a team member's computer. Step by step: docs/DEPLOYMENT.md
+services:
+  - type: keyvalue
+    name: verityqa-queue
+    plan: free
+    region: singapore
+    # Workers connect from home, where addresses change. Connections from outside
+    # are encrypted and need the password in the address.
+    ipAllowList:
+      - source: 0.0.0.0/0
+        description: Workers on the team's computers
+    # A job must not be dropped to make room.
+    maxmemoryPolicy: noeviction
+
+  - type: web
+    name: verityqa-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    # The free plan has no separate step for migrations. A migration must also work
+    # with the previous version, which keeps running until the new one is ready.
+    buildCommand: npm ci --include=dev --no-audit --no-fund && npm run build && node node_modules/typeorm/cli.js migration:run -d dist/database/data-source.js
+    startCommand: node dist/main
+    # Does not touch the database, which may then sleep.
+    healthCheckPath: /api
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      # The address of the website below. Change it if yours is different.
+      - key: CLIENT_ORIGIN
+        value: https://verityqa.onrender.com
+      - key: TRUST_PROXY
+        value: "1"
+      - key: AI_ON_WORKER
+        value: "true"
+      - key: DATABASE_POOL_SIZE
+        value: "5"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: verityqa-queue
+          property: connectionString
+      # Render asks for these once.
+      - key: DATABASE_URL
+        sync: false
+      - key: CREDENTIALS_ENCRYPTION_KEY
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      # Optional, added by hand: GOOGLE_CLIENT_ID and the SMTP_ settings.
+
+  - type: web
+    name: verityqa
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    autoDeployTrigger: checksPass
+    routes:
+      # One address for the website and the API, because of the session cookie.
+      # The address of the API above. Change it if yours is different.
+      - type: rewrite
+        source: /api/*
+        destination: https://verityqa-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    # The same headers as in client/Caddyfile.
+    headers:
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: same-origin
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+      - path: /*
+        name: Cross-Origin-Opener-Policy
+        value: same-origin
+
+  # A small shop with two bugs on purpose, to try VerityQA on. Optional.
+  - type: web
+    name: verityqa-demo-shop
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: server
+    buildCommand: npm ci --include=dev --no-audit --no-fund
+    startCommand: npm run demo:shop
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - server/demo/**
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      # Added by hand: SHOP_OWNERSHIP_TOKEN, the text that VerityQA shows under
+      # "Verify ownership" for this shop.

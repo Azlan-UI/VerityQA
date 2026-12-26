@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.online.example
 *.env
 secrets/
 .secrets/

@@ -409,7 +409,7 @@ Archives the case, which is final. Creating, changing, reviewing and archiving a
 Both ways need an approved requirement (`409` otherwise) and at least one discovered page or imported endpoint for its modules. Drafts that repeat a test the project already has, even a rejected one, are left out.
 
 ### `GET /api/ai/status`
-`{ "ready": boolean, "model": string, "problem": string | null }`.
+`{ "ready": boolean, "model": string, "problem": string | null }`. With `AI_ON_WORKER=true` this is what a worker reported within the last 40 seconds.
 
 ### `POST /api/projects/:projectId/requirements/:requirementId/template-test-cases`
 Makes up to 30 basic drafts from fixed rules. Works without AI. `201 { "created": [{ "id", "title" }], "duplicates": 0 }`.

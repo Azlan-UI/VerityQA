@@ -9,11 +9,29 @@ import {
   TEST_RUN_QUEUE,
 } from './queues';
 
-export const redisConnection = (config: ConfigService) => ({
-  host: config.get<string>('REDIS_HOST') || 'localhost',
-  port: Number(config.get('REDIS_PORT')) || 6379,
-  password: config.get<string>('REDIS_PASSWORD') || undefined,
-});
+/** REDIS_URL is one value for a hosted server; rediss:// means encrypted. */
+export function redisConnection(config: ConfigService) {
+  const address = config.get<string>('REDIS_URL');
+  if (!address) {
+    return {
+      host: config.get<string>('REDIS_HOST') || 'localhost',
+      port: Number(config.get('REDIS_PORT')) || 6379,
+      password: config.get<string>('REDIS_PASSWORD') || undefined,
+    };
+  }
+  if (!URL.canParse(address)) {
+    // The value holds a password, so the message must not show it.
+    throw new Error('REDIS_URL is not a valid address');
+  }
+  const url = new URL(address);
+  return {
+    host: url.hostname,
+    port: Number(url.port) || 6379,
+    username: decodeURIComponent(url.username) || undefined,
+    password: decodeURIComponent(url.password) || undefined,
+    ...(url.protocol === 'rediss:' && { tls: {} }),
+  };
+}
 
 /** Redis connection and queues, shared by the API and the worker. */
 @Module({})

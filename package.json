@@ -24,6 +24,11 @@
     "db:backup": "node scripts/backup.mjs backup",
     "db:backup:check": "node scripts/backup.mjs check",
     "db:restore": "node scripts/backup.mjs restore",
+    "online:check": "node scripts/online.mjs check",
+    "online:worker": "node scripts/online.mjs worker",
+    "online:backup": "node scripts/online.mjs backup",
+    "online:admin": "node scripts/online.mjs admin",
+    "online:move": "node scripts/online.mjs move",
     "deploy": "node scripts/deploy.mjs",
     "deploy:rollback": "node scripts/deploy.mjs rollback",
     "deploy:down": "node scripts/deploy.mjs down"

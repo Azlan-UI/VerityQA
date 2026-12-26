@@ -3,7 +3,7 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ArtifactStore } from '../artifacts/artifact-store';
+import { FolderStore } from '../artifacts/artifact-store';
 import { HttpMethod } from '../database/entities/api-endpoint.enums';
 import { StepAction } from '../database/entities/test-case.enums';
 import { TestRunStatus } from '../database/entities/test-run.enums';
@@ -210,11 +210,11 @@ describe('readOpinion', () => {
   });
 });
 
-describe('ArtifactStore', () => {
+describe('FolderStore', () => {
   it('stays inside its folder', async () => {
     const root = await mkdtemp(join(tmpdir(), 'verityqa-store-'));
     const config = { get: () => root } as unknown as ConfigService;
-    const store = new ArtifactStore(config);
+    const store = new FolderStore(config);
     try {
       const file = await store.save('run', 'txt', Buffer.from('hello'));
       expect(file.sizeBytes).toBe(5);

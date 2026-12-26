@@ -6,41 +6,17 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readTarget, runTool } from './postgres-tools.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 if (existsSync(join(root, '.env'))) process.loadEnvFile(join(root, '.env'))
 const { env } = process
-const folder = join(root, 'backups')
+// The online database (scripts/online.mjs) has its own folder.
+const folder = join(root, 'backups', env.BACKUP_FOLDER || '')
 const keep = Number(env.BACKUP_KEEP) || 14
-// The same names as in server/src/config/database.config.ts.
-const setting = (name, short, container) => env[`DATABASE_${name}`] || env[`DB_${short}`] || env[`POSTGRES_${container}`]
-const database = setting('NAME', 'NAME', 'DB') || 'verityqa'
-const pgEnv = {
-  ...env,
-  PGHOST: setting('HOST', 'HOST', 'HOST') || 'localhost',
-  PGPORT: setting('PORT', 'PORT', 'PORT') || '5432',
-  PGUSER: setting('USERNAME', 'USERNAME', 'USER') || 'verityqa',
-  PGPASSWORD: setting('PASSWORD', 'PASSWORD', 'PASSWORD') || '',
-}
-
-/** The folder of pg_dump: PG_BIN, the newest Windows installation or the PATH. */
-function findTools() {
-  if (env.PG_BIN) return env.PG_BIN
-  const installed = 'C:/Program Files/PostgreSQL'
-  if (process.platform !== 'win32' || !existsSync(installed)) return ''
-  const [newest] = readdirSync(installed).sort((a, b) => Number(b) - Number(a))
-  return join(installed, newest, 'bin')
-}
-
-function run(tool, args) {
-  const path = join(findTools(), tool)
-  const { status, stdout, error } = spawnSync(path, ['--no-password', ...args], {
-    env: pgEnv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
-  })
-  if (error) throw new Error(`${tool} was not found. Install the PostgreSQL tools or set PG_BIN to their folder.`)
-  if (status !== 0) throw new Error(`${tool} failed`)
-  return stdout.trim()
-}
+const target = readTarget(env)
+const { database } = target
+const run = (tool, args) => runTool(target, tool, args)
 
 function docker(...args) {
   const { status, stdout, error } = spawnSync('docker', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })

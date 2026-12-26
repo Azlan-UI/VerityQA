@@ -82,7 +82,12 @@ export interface Shop {
 }
 
 /** A small web shop with an API, for demonstrations on one computer. */
-export async function startShop(): Promise<Shop> {
+export async function startShop(
+  port = 0,
+  host = '127.0.0.1',
+  /** What the ownership file says, if it is not a file on this computer. */
+  ownership?: string,
+): Promise<Shop> {
   const session = randomUUID();
   const token = randomUUID();
   let searchFreeAt = 0;
@@ -190,7 +195,9 @@ export async function startShop(): Promise<Shop> {
             ? send(200, CART)
             : send(302, '', { location: '/login' });
         case 'GET /.well-known/verityqa.txt': {
-          const file = await readFile(OWNERSHIP_FILE, 'utf8').catch(() => null);
+          const file =
+            ownership ??
+            (await readFile(OWNERSHIP_FILE, 'utf8').catch(() => null));
           return file === null
             ? send(404, 'Not found')
             : send(200, file, { 'content-type': 'text/plain' });
@@ -230,7 +237,7 @@ export async function startShop(): Promise<Shop> {
 
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(0, '127.0.0.1', resolve);
+    server.listen(port, host, resolve);
   });
   return {
     port: (server.address() as AddressInfo).port,

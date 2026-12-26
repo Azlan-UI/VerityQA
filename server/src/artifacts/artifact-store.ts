@@ -1,4 +1,3 @@
-import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, open, rm, rmdir, writeFile } from 'node:fs/promises';
@@ -11,27 +10,15 @@ export interface StoredFile {
   sha256: string;
 }
 
-/**
- * Evidence files in a private folder, shared by the API and the worker.
- * Nothing serves this folder; files only leave it through the API.
- */
-@Injectable()
-export class ArtifactStore {
-  private readonly root: string;
-
-  constructor(config: ConfigService) {
-    this.root = resolve(config.get<string>('ARTIFACTS_DIR') || 'artifacts');
-  }
-
+/** Evidence files, shared by the API and the worker. */
+export abstract class ArtifactStore {
   async save(
     folder: string,
     extension: string,
     content: Buffer,
   ): Promise<StoredFile> {
     const storagePath = `${folder}/${randomUUID()}.${extension}`;
-    const path = this.locate(storagePath);
-    await mkdir(dirname(path), { recursive: true });
-    await writeFile(path, content, { flag: 'wx', mode: 0o600 });
+    await this.write(storagePath, content);
     return {
       storagePath,
       sizeBytes: content.length,
@@ -39,7 +26,30 @@ export class ArtifactStore {
     };
   }
 
+  protected abstract write(storagePath: string, content: Buffer): Promise<void>;
   /** Returns null if the file is gone. */
+  abstract read(storagePath: string): Promise<Readable | null>;
+  abstract remove(storagePath: string): Promise<void>;
+}
+
+/**
+ * A private folder on this computer. Nothing serves this folder; files only
+ * leave it through the API.
+ */
+export class FolderStore extends ArtifactStore {
+  private readonly root: string;
+
+  constructor(config: ConfigService) {
+    super();
+    this.root = resolve(config.get<string>('ARTIFACTS_DIR') || 'artifacts');
+  }
+
+  protected async write(storagePath: string, content: Buffer): Promise<void> {
+    const path = this.locate(storagePath);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content, { flag: 'wx', mode: 0o600 });
+  }
+
   async read(storagePath: string): Promise<Readable | null> {
     try {
       const file = await open(this.locate(storagePath), 'r');

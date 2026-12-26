@@ -2,12 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { CircuitBreaker, CircuitOpenError } from '../common/circuit-breaker';
 import { isObject } from '../common/evidence-cleaner';
+import { RedisService } from '../common/redis/redis.service';
 
 /** A problem with the model whose message is safe to show. */
 export class OllamaError extends Error {}
 
 const STATUS_TIMEOUT_MS = 3000;
 const MAX_ANSWER_CHARS = 200_000;
+/** Where the worker tells the API whether its own Ollama is ready. */
+export const WORKER_AI_KEY = 'worker-ai-status';
+const NO_WORKER = 'No computer that runs the AI model is connected right now.';
 
 export interface AiStatus {
   /** Whether Ollama answers and has the model. */
@@ -31,16 +35,32 @@ export interface ChatRequest {
 export class OllamaClient {
   private readonly baseUrl: string;
   private readonly breaker = new CircuitBreaker(3, 10_000);
+  /** The API and Ollama are on different computers. */
+  private readonly isRemote: boolean;
   readonly model: string;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly redis: RedisService,
+  ) {
+    this.isRemote = config.get('AI_ON_WORKER') === 'true';
     this.baseUrl = (
       config.get<string>('OLLAMA_BASE_URL') || 'http://localhost:11434'
     ).replace(/\/+$/, '');
     this.model = config.get<string>('OLLAMA_MODEL') || 'qwen3.5:4b';
   }
 
+  /** For the API, which does not talk to the model itself. */
   async status(): Promise<AiStatus> {
+    if (!this.isRemote) return this.check();
+    const saved = await this.redis.try((redis) => redis.get(WORKER_AI_KEY));
+    return saved
+      ? (JSON.parse(saved) as AiStatus)
+      : { ready: false, model: this.model, problem: NO_WORKER };
+  }
+
+  /** Asks the Ollama server of this computer. */
+  async check(): Promise<AiStatus> {
     const problem = await this.findProblem();
     return { ready: problem === null, model: this.model, problem };
   }

@@ -46,6 +46,26 @@ function parseBoolean(value: string | undefined, fallback: boolean): boolean {
   return fallback;
 }
 
+/** The parts of an address such as postgresql://user:password@host/database. */
+function parseUrl(value: string | undefined) {
+  if (!value) return null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    // The value holds a password, so the message must not show it.
+    throw new Error('DATABASE_URL is not a valid address');
+  }
+  return {
+    host: url.hostname,
+    port: parsePort(url.port, 5432),
+    username: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: decodeURIComponent(url.pathname.slice(1)),
+    ssl: url.searchParams.get('sslmode') !== 'disable',
+  };
+}
+
 export function resolveDatabaseConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): DatabaseConnectionConfig {
@@ -90,6 +110,9 @@ export function resolveDatabaseConfig(
       env.DATABASE_STATEMENT_TIMEOUT_MS,
       15_000,
     ),
+    // One value for a hosted database. Tests empty their database, so they
+    // never use it.
+    ...(isTest ? null : parseUrl(env.DATABASE_URL)),
   };
 }
 

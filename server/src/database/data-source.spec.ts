@@ -66,6 +66,31 @@ describe('database config', () => {
     expect(cfg.database).toBe('legacy_test');
   });
 
+  it('reads a hosted database from one address', () => {
+    const url =
+      'postgresql://owner:p%40ss@db.example.com/online?sslmode=require';
+    expect(
+      resolveDatabaseConfig({ ...baseEnv, DATABASE_URL: url }),
+    ).toMatchObject({
+      host: 'db.example.com',
+      port: 5432,
+      username: 'owner',
+      password: 'p@ss',
+      database: 'online',
+      ssl: true,
+    });
+    // The tests empty their database.
+    expect(
+      resolveDatabaseConfig({ NODE_ENV: 'test', DATABASE_URL: url }),
+    ).toMatchObject({ host: 'localhost', database: 'verityqa_test' });
+  });
+
+  it('does not show a wrong address, which holds a password', () => {
+    expect(() =>
+      resolveDatabaseConfig({ ...baseEnv, DATABASE_URL: 'secret@host' }),
+    ).toThrow(/^DATABASE_URL is not a valid address$/);
+  });
+
   it('refuses a test database that equals the main database', () => {
     expect(() =>
       resolveDatabaseConfig({

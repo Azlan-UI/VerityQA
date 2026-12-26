@@ -25,7 +25,8 @@ export function buildDataSourceOptions(
     username: config.username,
     password: config.password,
     database: config.database,
-    ssl: config.ssl ? { rejectUnauthorized: false } : false,
+    // Also checks the certificate: the connection may cross the internet.
+    ssl: config.ssl,
     synchronize: false,
     logging: config.logging,
     logger: new QueryLogger(config.logging),

@@ -80,7 +80,7 @@ function ProjectCard({ project: { id, name, tests, lastRunAt } }: { project: Rep
     tests.notRun && `${tests.notRun} not run`,
   ].filter(Boolean)
   return (
-    <article className="card project-card">
+    <article className="card project-card" data-tilt>
       <div className="card-heading">
         <h2 className="card__title"><Link className="table-link" to={`/projects/${id}`}>{name}</Link></h2>
         <StatusBadge tone={quality.tone}>{quality.label}</StatusBadge>

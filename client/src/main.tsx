@@ -8,8 +8,10 @@ import './index.css'
 import './motion.css'
 import { App } from './app/App'
 import { restoreMotion } from './lib/motion'
+import { followPointer } from './lib/pointer'
 
 restoreMotion()
+followPointer()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

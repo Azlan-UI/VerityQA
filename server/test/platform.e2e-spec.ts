@@ -17,7 +17,7 @@ interface Overview {
 /** What applies to every request: sessions, limits, repeats and compression. */
 describe('Platform (e2e)', () => {
   const apps: INestApplication<App>[] = [];
-  const password = 'Password123!';
+  const password = 'Gaslight-221b';
   const origin = 'http://localhost:5173';
 
   const start = async (env: Record<string, string> = {}) => {

@@ -53,13 +53,13 @@ Creates a DEVELOPER user.
 
 Body:
 ```json
-{ "name": "Dev User", "email": "dev@example.com", "password": "Password123!" }
+{ "name": "Dev User", "email": "dev@example.com", "password": "Gaslight-221b" }
 ```
-Rules: email normalized/lowercased, unique; password min 8 with letter+number; role forced to `DEVELOPER`.
+Rules: email normalized/lowercased, unique; name must contain letters; password 10 to 72 characters (72 bytes) with a small and a capital letter, a number and a symbol, without the name or email address, and not a common password. These rules apply to new accounts only; role forced to `DEVELOPER`.
 Responses: `201` auth response; `400` invalid DTO; `409` duplicate email.
 
 ### `POST /api/auth/login` (public)
-Body: `{ "email": "dev@example.com", "password": "Password123!" }`
+Body: `{ "email": "dev@example.com", "password": "Gaslight-221b" }`
 Responses: `200` auth response; `401` invalid credentials/disabled user.
 
 Auth response:

@@ -1,4 +1,4 @@
-﻿import {
+import {
   IsEmail,
   IsString,
   MaxLength,
@@ -6,11 +6,13 @@
   Matches,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { IsStrongPassword } from '../password-rules';
 
 export class RegisterDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
+  @Matches(/\p{L}/u, { message: 'name must contain letters' })
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
   )
@@ -23,11 +25,6 @@ export class RegisterDto {
   )
   email!: string;
 
-  @IsString()
-  @MinLength(8)
-  @MaxLength(128)
-  @Matches(/^(?=.*[A-Za-z])(?=.*\d).+$/, {
-    message: 'password must contain at least one letter and one number',
-  })
+  @IsStrongPassword()
   password!: string;
 }

@@ -185,7 +185,7 @@ describe('Test cases and planning (e2e)', () => {
         .send({
           name,
           email: `${name}-${suffix}@example.com`,
-          password: 'Password-123',
+          password: 'Gaslight-221b',
         })
         .expect(201);
       return (res.body as { accessToken: string }).accessToken;

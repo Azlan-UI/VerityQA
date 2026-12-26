@@ -28,7 +28,7 @@ describe('Connections (e2e)', () => {
     process.env.POSTGRES_PASSWORD
   );
   const maybe = hasDb ? it : it.skip;
-  const password = 'Password123!';
+  const password = 'Gaslight-221b';
   const suffix = Date.now();
   const dns: Record<string, string[]> = {
     'rebind.example.com': ['93.184.216.34', '10.0.0.1'],

@@ -1,4 +1,4 @@
-﻿import { Test } from '@nestjs/testing';
+import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import request from 'supertest';
@@ -44,7 +44,7 @@ describe('Auth (e2e)', () => {
   const suffix = Date.now();
   const devEmail = `dev${suffix}@example.com`;
   const adminEmail = `admin${suffix}@example.com`;
-  const password = 'Password123!';
+  const password = 'Gaslight-221b';
 
   beforeAll(async () => {
     if (!hasDb) return;
@@ -100,6 +100,23 @@ describe('Auth (e2e)', () => {
       .post('/api/auth/register')
       .send({ name: '', email: 'bad', password: 'short' })
       .expect(400);
+  });
+
+  maybe.each([
+    ['a common password', { password: 'Password123!' }, 'easy to guess'],
+    ['the name in the password', { password: 'Moriarty-221b' }, 'your name'],
+    ['a name without letters', { name: '221 12' }, 'letters'],
+  ])('rejects %s', async (_, change, reason) => {
+    const res = await request(server())
+      .post('/api/auth/register')
+      .send({
+        name: 'James Moriarty',
+        email: 'refused@example.com',
+        password,
+        ...change,
+      })
+      .expect(400);
+    expect(JSON.stringify(res.body)).toContain(reason);
   });
 
   maybe('logs in valid user', async () => {

@@ -38,9 +38,9 @@ describe('Projects (e2e)', () => {
     process.env.POSTGRES_PASSWORD
   );
   const suffix = Date.now();
-  const devA = { email: `deva${suffix}@ex.com`, password: 'Password123!' };
-  const devB = { email: `devb${suffix}@ex.com`, password: 'Password123!' };
-  const admin = { email: `adminp${suffix}@ex.com`, password: 'Password123!' };
+  const devA = { email: `deva${suffix}@ex.com`, password: 'Gaslight-221b' };
+  const devB = { email: `devb${suffix}@ex.com`, password: 'Gaslight-221b' };
+  const admin = { email: `adminp${suffix}@ex.com`, password: 'Gaslight-221b' };
   let tokenA = '',
     tokenB = '',
     tokenAdmin = '',

@@ -199,7 +199,7 @@ jobs:
         if: steps.present.outputs.yes == 'true'
         run: |
           curl -fsS -c "$RUNNER_TEMP/cookies" -H "Origin: $SITE" -H 'Content-Type: application/json' -o /dev/null \
-            -d '{"name":"CI","email":"ci@example.com","password":"Password123!"}' "$SITE/api/auth/register"
+            -d '{"name":"CI","email":"ci@example.com","password":"Gaslight-221b"}' "$SITE/api/auth/register"
           # curl sends Secure cookies to localhost, like browsers do.
           curl -fsS -b "$RUNNER_TEMP/cookies" -o /dev/null "$SITE/api/users/me"
           docker kill verityqa-prod-api-1

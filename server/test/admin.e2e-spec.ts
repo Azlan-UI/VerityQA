@@ -32,7 +32,7 @@ import { resetTestDatabase } from './utils/reset-test-db';
 
 jest.setTimeout(60_000);
 
-const PASSWORD = 'Password123!';
+const PASSWORD = 'Gaslight-221b';
 
 describe('Administration (e2e)', () => {
   let app: INestApplication<App>;

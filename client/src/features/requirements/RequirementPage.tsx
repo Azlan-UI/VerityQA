@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { FormDialog } from '../../components/common/FormDialog'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, requirementsApi } from '../../lib/apiClient'
@@ -61,12 +62,16 @@ export function RequirementPage() {
     }
   }, [projectId, requirementId])
 
-  async function run(action: () => Promise<RequirementDetails>) {
+  /** With `expected`, the page shows the result at once and takes it back if the server refuses. */
+  async function run(action: () => Promise<RequirementDetails>, expected?: Partial<RequirementDetails>) {
+    const before = requirement
     setBusy(true)
     setError(null)
+    if (before && expected) setRequirement({ ...before, ...expected })
     try {
       setRequirement(await action())
     } catch (err) {
+      setRequirement(before)
       setError(messageOf(err, 'Something went wrong. Try again.'))
     } finally {
       setBusy(false)
@@ -81,7 +86,7 @@ export function RequirementPage() {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading requirement...</span></div>
+          <Loading label="Loading requirement..." />
         )}
       </section>
     )
@@ -91,14 +96,19 @@ export function RequirementPage() {
   const editable = status !== 'ARCHIVED'
   const badge = statusOf(requirement)
 
+  const decided = (module: ApplicationModule, decision: ScopedModule['decision']) => ({
+    analysis: { ...analysis, modules: analysis.modules.map((item) => (item.module === module ? { ...item, decision } : item)) },
+  })
   const add = (module: ApplicationModule) =>
-    run(() => requirementsApi.update(projectId, requirementId, { modules: [...modules, module] }))
+    run(() => requirementsApi.update(projectId, requirementId, { modules: [...modules, module] }), decided(module, 'SELECTED'))
   const leaveOut = (module: ApplicationModule) =>
-    run(() =>
-      requirementsApi.update(projectId, requirementId, {
-        modules: modules.filter((item) => item !== module),
-        declinedModules: [...declinedModules, module],
-      }),
+    run(
+      () =>
+        requirementsApi.update(projectId, requirementId, {
+          modules: modules.filter((item) => item !== module),
+          declinedModules: [...declinedModules, module],
+        }),
+      decided(module, 'DECLINED'),
     )
 
   return (

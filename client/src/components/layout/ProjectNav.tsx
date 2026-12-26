@@ -45,9 +45,9 @@ export function ProjectNav() {
       {error && <button type="button" className="button button--secondary button--sm" onClick={reload}>Load projects again</button>}
       {projectId && (
         <nav className="primary-nav" aria-label="Project">
-          <NavLink to={`/projects/${projectId}`} end className={linkClass}><CaseIcon name="overview" />Overview</NavLink>
+          <NavLink viewTransition to={`/projects/${projectId}`} end className={linkClass}><CaseIcon name="overview" />Overview</NavLink>
           {PROJECT_SECTIONS.map(({ path, label }) => (
-            <NavLink key={path} to={`/projects/${projectId}/${path}`} className={linkClass}><CaseIcon name={path} />{label}</NavLink>
+            <NavLink viewTransition key={path} to={`/projects/${projectId}/${path}`} className={linkClass}><CaseIcon name={path} />{label}</NavLink>
           ))}
         </nav>
       )}

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { CountUp } from '../../components/visuals/CountUp'
@@ -28,7 +29,7 @@ export function DashboardPage() {
         />
       </div>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
-      {!data && !error && <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading dashboard...</span></div>}
+      {!data && !error && <Loading label="Loading dashboard..." shape="cards" />}
       {data &&
         (data.projects.length === 0 ? (
           <div className="card empty-state">

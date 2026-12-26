@@ -529,6 +529,18 @@ select.input option { background:var(--surface); }
 .alert--success { background:color-mix(in srgb, var(--success) 10%, transparent); border-color:color-mix(in srgb, var(--success) 35%, transparent); color:var(--success); }
 .auth-footer { margin-top:16px; font-size:14px; }
 .auth-footer a { color: var(--accent); }
+/* Bars in the shape of the content that is on its way. */
+.skeleton { padding:14px 0; }
+.skeleton__row { display:flex; gap:28px; align-items:center; min-height:52px; border-bottom:1px solid var(--border); }
+.skeleton__row > :first-child { flex:0 1 auto; max-width:46%; }
+.skeleton--text .skeleton__row { min-height:34px; border:0; }
+.skeleton--text .skeleton__row > :first-child { max-width:none; }
+/* Keeps the footer out of sight until the length of the page is known. */
+section > .skeleton--text, section > .stack > .skeleton--text { min-height:75vh; }
+.skeleton__bar { display:block; flex:1; height:13px; border-radius:3px; background:color-mix(in srgb, currentColor 14%, transparent); }
+.skeleton--cards { display:grid; gap:18px; }
+.skeleton--cards .card { display:grid; gap:14px; min-height:150px; align-content:start; }
+.skeleton__bar--title { width:34%; height:20px; }
 .page-loading { display:flex; align-items:center; gap:10px; color:var(--muted); padding:24px 0; }
 /* A pocket watch */
 .spinner { position:relative; width:26px; height:26px; border:3px solid var(--accent); border-radius:50%; background:#f8efda; }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ExportButtons } from '../../components/common/ExportButtons'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, testRunsApi } from '../../lib/apiClient'
@@ -77,7 +78,7 @@ function RunDetails({ runId }: { runId: string }) {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading test run...</span></div>
+          <Loading label="Loading test run..." />
         )}
       </section>
     )

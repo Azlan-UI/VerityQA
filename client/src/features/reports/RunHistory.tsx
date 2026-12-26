@@ -59,7 +59,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
           values={runs.map(({ summaryJson, totalTests }) => ((summaryJson?.passed ?? 0) / totalTests) * 100)}
           format={(percent) => `${formatNumber(percent)}%`}
         />
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
           <table className="data-table">
             <thead><tr><th>Started</th><th>Result</th><th>Tests</th><th>Duration</th></tr></thead>
             <tbody>
@@ -118,7 +118,7 @@ export function PerformanceHistory({ projectId, runs }: { projectId: string; run
           values={runs.map(({ totals }) => totals.p95Ms)}
           format={formatMs}
         />
-        <div className="table-wrap">
+        <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
           <table className="data-table">
             <thead><tr><th>Started</th><th>Result</th><th>Load</th><th>95% within</th><th>Failed</th><th>Requests/s</th></tr></thead>
             <tbody>

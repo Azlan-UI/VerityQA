@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, projectsApi, testCasesApi, testRunsApi } from '../../lib/apiClient'
@@ -84,7 +85,7 @@ export function TestRunsPage() {
       />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!runs && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading test runs...</span></div>
+        <Loading label="Loading test runs..." shape="table" />
       )}
 
       {runs && runs.total === 0 && !status && (

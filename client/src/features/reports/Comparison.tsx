@@ -66,7 +66,7 @@ const describeResult = (status: TestResultStatus | null, durationMs: number | nu
   status === null ? 'Not in this run' : `${RESULT_STATUS[status].label}${durationMs === null ? '' : `, ${formatDuration(durationMs)}`}`
 
 const ComparedTests = ({ tests }: { tests: ComparedTest[] }) => (
-  <div className="table-wrap">
+  <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
     <table className="data-table">
       <thead><tr><th>Test</th><th>First run</th><th>Second run</th><th>Change</th></tr></thead>
       <tbody>
@@ -106,7 +106,7 @@ export function PerformanceComparison({ projectId, from, to }: ComparisonProps) 
       {!data.sameLoad && (
         <p className="prose">These tests used different loads or requests, so a difference does not show that the application changed.</p>
       )}
-      <div className="table-wrap">
+      <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
         <table className="data-table">
           <thead><tr><th>Requests</th><th>First: 95% within</th><th>Second: 95% within</th><th>Difference</th><th>Failed</th></tr></thead>
           <tbody>

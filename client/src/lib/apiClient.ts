@@ -57,8 +57,12 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
   /\/+$/,
   '',
 )
-const TOKEN_KEY = 'verityqa_access_token'
+const SESSION_HINT = 'verityqa_signed_in'
+/** A little longer than the server's own limit, whose message says more. */
+const TIMEOUT_MS = 35_000
+const RETRY_MS = 500
 const SERVER_DOWN = "VerityQA's server is not answering. Check that it is running, then try again."
+const TOO_SLOW = 'The server took too long to answer. Look whether the change was made before you try again.'
 
 /** Sent to the window after a project was created, changed or archived. */
 export const PROJECTS_CHANGED = 'projects:changed'
@@ -75,23 +79,25 @@ export class ApiError extends Error {
   }
 }
 
-export function getStoredToken(): string | null {
+/**
+ * Whether this browser has signed in. The session itself is in a cookie that no
+ * script can read; this only saves visitors a request that must fail.
+ */
+export function hasSession(): boolean {
   try {
-    return localStorage.getItem(TOKEN_KEY)
+    return localStorage.getItem(SESSION_HINT) !== null
   } catch {
-    return null
+    return false
   }
 }
 
-export function setStoredToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token)
-}
-
-export function clearStoredToken() {
+export function rememberSession(isSignedIn: boolean) {
   try {
-    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem('verityqa_access_token') // Used by older versions.
+    if (isSignedIn) localStorage.setItem(SESSION_HINT, '1')
+    else localStorage.removeItem(SESSION_HINT)
   } catch {
-    // ignore storage errors
+    // Without storage, the person signs in again after a reload.
   }
 }
 
@@ -113,6 +119,11 @@ function parse(text: string): unknown {
   }
 }
 
+const isTimeout = (error: unknown) => error instanceof DOMException && error.name === 'TimeoutError'
+
+/** crypto.randomUUID() is missing on addresses without HTTPS. */
+const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+
 async function send(path: string, init: RequestInit = {}, auth = true): Promise<Response> {
   const headers = new Headers(init.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
@@ -121,19 +132,30 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
   if (hasBody && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  if (auth) {
-    const token = getStoredToken()
-    if (token) headers.set('Authorization', `Bearer ${token}`)
-  }
+  // The server does a request with the same key only once, so it can be repeated.
+  if (auth && init.method === 'POST') headers.set('Idempotency-Key', newKey())
 
-  const response = await fetch(`${API_BASE_URL}${path}`, { ...init, headers }).catch((error: unknown) => {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(SERVER_DOWN)
-  })
+  const attempt = () =>
+    fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    })
+  const mayRepeat = auth && (init.method === undefined || init.method === 'POST')
+  const response = await attempt()
+    .catch(async (error: unknown) => {
+      if (!mayRepeat || isTimeout(error)) throw error
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS))
+      return attempt()
+    })
+    .catch((error: unknown) => {
+      throw new ApiError(isTimeout(error) ? TOO_SLOW : SERVER_DOWN)
+    })
   if (!response.ok) {
     const data = parse(await response.text())
     if (response.status === 401 && auth) {
-      clearStoredToken()
+      rememberSession(false)
       window.dispatchEvent(new Event('auth:unauthorized'))
     }
     throw new ApiError(

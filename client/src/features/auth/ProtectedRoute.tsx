@@ -2,7 +2,7 @@
 import { useAuth } from '../../context/AuthContext'
 
 export function ProtectedRoute() {
-  const { isAuthenticated, loading, token } = useAuth()
+  const { isAuthenticated, loading, mayBeSignedIn } = useAuth()
   const location = useLocation()
 
   if (loading) {
@@ -14,7 +14,7 @@ export function ProtectedRoute() {
     )
   }
 
-  if (!isAuthenticated && token) {
+  if (!isAuthenticated && mayBeSignedIn) {
     return (
       <main className="page-loading">
         <h1>VerityQA's server is not answering</h1>

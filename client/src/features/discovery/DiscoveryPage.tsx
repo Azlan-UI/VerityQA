@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
+import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, connectionsApi, discoveryApi, projectsApi } from '../../lib/apiClient'
 import type { DiscoveredPage, DiscoveredPageStatus, DiscoveryRun, Paginated } from '../../types/api'
@@ -23,7 +25,6 @@ export function DiscoveryPage() {
   const [runs, setRuns] = useState<DiscoveryRun[] | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pages, setPages] = useState<(Paginated<DiscoveredPage> & { runId: string }) | null>(null)
-  const [searchInput, setSearchInput] = useState('')
   const [filters, setFilters] = useState(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
@@ -108,13 +109,9 @@ export function DiscoveryPage() {
   function select(id: string | null) {
     setSelectedId(id)
     setFilters(NO_FILTERS)
-    setSearchInput('')
   }
 
-  function onSearch(e: FormEvent) {
-    e.preventDefault()
-    setFilters((f) => ({ ...f, search: searchInput.trim(), page: 1 }))
-  }
+  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
 
   const loaded = runs !== null && targets !== null
   const canStart = targets !== null && targets.length > 0
@@ -138,7 +135,7 @@ export function DiscoveryPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!loaded && !error && (
-        <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading discovery...</span></div>
+        <Loading label="Loading discovery..." />
       )}
 
       {loaded && !run && (
@@ -176,11 +173,8 @@ export function DiscoveryPage() {
 
           {shown && (shown.total > 0 || filtered) && (
             <div className="card table-card">
-              <form className="toolbar" onSubmit={onSearch}>
-                <label className="field toolbar__search">
-                  <span className="sr-only">Search pages</span>
-                  <input className="input" placeholder="Search by path or title" maxLength={200} value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
-                </label>
+              <div className="toolbar">
+                <SearchField label="Search by path or title" onSearch={onSearch} />
                 <label className="field">
                   <span className="sr-only">Result filter</span>
                   <select className="input" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as DiscoveredPageStatus | '', page: 1 }))}>
@@ -188,8 +182,7 @@ export function DiscoveryPage() {
                     {Object.entries(PAGE_STATUS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
                   </select>
                 </label>
-                <button type="submit" className="button button--secondary">Search</button>
-              </form>
+              </div>
               {shown.total === 0 ? (
                 <p className="muted">No pages match these filters.</p>
               ) : (

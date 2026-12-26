@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
@@ -78,7 +79,7 @@ export function ProjectDetailsPage() {
 
   const locked = !!project?.archivedByAdmin && user?.role !== 'ADMIN'
 
-  if (loading) return <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading project...</span></div>
+  if (loading) return <Loading label="Loading project..." />
 
   return (
     <section>

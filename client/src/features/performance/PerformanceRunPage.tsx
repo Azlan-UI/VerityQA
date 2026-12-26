@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AiAnalysis } from '../../components/common/AiAnalysis'
 import { ExportButtons } from '../../components/common/ExportButtons'
+import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { ApiError, performanceApi, testRunsApi } from '../../lib/apiClient'
@@ -112,7 +113,7 @@ function RunDetails({ runId }: { runId: string }) {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>Loading performance test...</span></div>
+          <Loading label="Loading performance test..." />
         )}
       </section>
     )
@@ -192,7 +193,7 @@ function RunDetails({ runId }: { runId: string }) {
         {!!results?.steps.length && (
           <article className="card">
             <h2 className="card__title">By load</h2>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
               <table className="data-table">
                 <StatsHead first="Users" />
                 <tbody>
@@ -212,7 +213,7 @@ function RunDetails({ runId }: { runId: string }) {
         {!!results?.endpoints.length && (
           <article className="card">
             <h2 className="card__title">By endpoint</h2>
-            <div className="table-wrap">
+            <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
               <table className="data-table">
                 <StatsHead first="Endpoint" />
                 <tbody>

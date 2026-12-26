@@ -182,8 +182,7 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   `VITE_API_BASE_URL` to an absolute API URL.
 - PostgreSQL is configured via `DATABASE_*` env vars (legacy `DB_*`/`POSTGRES_*` aliases supported). TypeORM uses `forRootAsync` + ConfigService, `synchronize=false`, migration CLI/DataSource, and DB readiness check (`GET /api/health/db`). App startup is tolerant of DB unavailability; DB-dependent features report not ready.
 - Redis is a local Docker Compose service, reachable only from this computer.
-  BullMQ 5 and Crawlee 3 are used because the next major versions drop the bundled
-  Redis client and CommonJS support. Ollama is configured by env vars and not required for application startup.
+  Ollama is configured by env vars and not required for application startup.
 
 - **Reports are calculated on request** from the stored runs and results, so
   they cannot disagree with them. There are no report tables, and the module is
@@ -195,10 +194,12 @@ Frontend and backend remain independent npm packages with their own lockfiles.
   injection. The API and worker have no switch that allows local targets.
 - **SQL logs never contain values.** `DATABASE_LOGGING` prints statements with
   placeholders, because their values include password hashes.
-- **Known dependency warnings.** `npm audit` reports issues in packages below
-  Crawlee 3, BullMQ 5, TypeORM 0.3 and `postman-collection` 5 that only a new major
-  version or a downgrade removes. The one rated high, `@faker-js/faker`, runs only
-  when Postman's dynamic variables are evaluated, which the import never does.
+- **No known vulnerable packages.** `npm audit` reports none. The `overrides` in
+  `server/package.json` give packages of Crawlee, TypeORM, Jest and `postman-collection`
+  newer versions than they ask for; try to remove them when updating these.
+  `server/stubs/faker` replaces the random data generator of `postman-collection`, whose
+  version could run injected code. The import never uses it. Some packages are ES
+  modules only, so Node 24.9 is needed, and Jest runs with `--experimental-vm-modules`.
 
 ## Running it for real
 
@@ -244,6 +245,10 @@ All of it is built, performance tests included.
   with it must come from an allowed origin.
 - Signing out ends the session on the server too. A sign-in takes as long for an unknown
   email as for a wrong password, so it does not tell who has an account.
+- Signing in with Google works by redirect, so no script of Google runs here. The page
+  checks `state`; the server checks the signature, audience, age and nonce of the token.
+- With a mail server, an account exists only after its address was confirmed, and the
+  answer to a sign-up does not tell who has an account.
 - Requests are limited per address, more strictly for signing in.
 - The gateway's Content-Security-Policy runs only the site's own scripts and styles. The
   API's answers may not be run, framed or stored for somebody else.

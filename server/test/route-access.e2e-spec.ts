@@ -15,9 +15,12 @@ interface Layer {
 const PUBLIC = [
   'GET /api',
   'GET /api/health/db',
+  'GET /api/auth/options',
+  'POST /api/auth/google',
   'POST /api/auth/login',
   'POST /api/auth/logout',
   'POST /api/auth/register',
+  'POST /api/auth/register/confirm',
 ];
 
 /**

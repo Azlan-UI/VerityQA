@@ -1,0 +1,7 @@
+{
+  "name": "@faker-js/faker",
+  "version": "99.0.0",
+  "description": "Stands in for the random data generator of postman-collection, whose version can run injected code. VerityQA never fills in random values.",
+  "license": "UNLICENSED",
+  "private": true
+}

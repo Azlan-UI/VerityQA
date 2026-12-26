@@ -11,6 +11,8 @@ secrets/
 id_rsa*
 id_ed25519*
 .npmrc
+# Only a setting for local packages. A token must never go in here.
+!server/.npmrc
 .yarnrc
 .yarnrc.yml
 .pypirc

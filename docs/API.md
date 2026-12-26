@@ -57,7 +57,23 @@ Body:
 { "name": "Dev User", "email": "dev@example.com", "password": "Gaslight-221b" }
 ```
 Rules: email normalized/lowercased, unique; name must contain letters; password 10 to 72 characters (72 bytes) with a small and a capital letter, a number and a symbol, without the name or email address, and not a common password. These rules apply to new accounts only; role forced to `DEVELOPER`.
-Responses: `201` auth response; `400` invalid DTO; `409` duplicate email.
+Responses: `400` invalid DTO, and
+
+- with a mail server (`SMTP_HOST`): `202` `{ "registrationId": "uuid", "message": "..." }`, always, whether or not the address has an account. There is no account yet; the address gets a code, or a note that it already has an account. At most 5 messages per address and hour.
+- without one: `201` auth response, or `409` duplicate email.
+
+### `POST /api/auth/register/confirm` (public)
+Body: `{ "registrationId": "uuid", "code": "123456" }`. The code works once, for 15 minutes and 5 tries.
+Responses: `201` auth response; `400` wrong or expired code.
+
+### `GET /api/auth/options` (public)
+Response `200`: `{ "googleClientId": string | null }`. `null` if signing in with Google is not set up.
+
+### `POST /api/auth/google` (public)
+Body: `{ "credential": "<ID token from Google>", "nonce": string(16-128) }`. The server checks Google's signature, that the token was made for `GOOGLE_CLIENT_ID` within the last 10 minutes, and the nonce.
+
+A new person gets a `DEVELOPER` account without a password. If the address already has an account, it is linked, but only if Google runs the mailbox (Gmail or Google Workspace). If that address was never confirmed, its password and sessions end, because anybody could have signed up with it.
+Responses: `200` auth response; `401` token refused or account disabled; `404` not set up; `409` the address has an account that cannot be linked; `503` Google does not answer.
 
 ### `POST /api/auth/login` (public)
 Body: `{ "email": "dev@example.com", "password": "Gaslight-221b" }`

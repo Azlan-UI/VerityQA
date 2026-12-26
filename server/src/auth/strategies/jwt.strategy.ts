@@ -14,6 +14,7 @@ import { SessionRevocation } from '../session-revocation.service';
 export interface JwtPayload {
   /** Missing in tokens from before sessions could be ended. */
   jti?: string;
+  iat: number;
   exp: number;
   sub: string;
   email: string;
@@ -46,7 +47,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       this.users.findOne({ where: { id: payload.sub } }),
       payload.jti ? this.revocation.isRevoked(payload.jti) : false,
     ]);
-    if (!user || user.status !== UserStatus.ACTIVE || isRevoked) {
+    const isEnded =
+      isRevoked ||
+      (user?.sessionsValidFrom &&
+        payload.iat * 1000 < user.sessionsValidFrom.getTime());
+    if (!user || user.status !== UserStatus.ACTIVE || isEnded) {
       throw new UnauthorizedException('Invalid or expired token');
     }
     return {

@@ -59,7 +59,7 @@ The runtime must not depend on paid AI or paid testing services. See
 
 ## Prerequisites
 
-- Node.js 20.19 or newer (Node 24 recommended)
+- Node.js 24.9 or newer
 - npm 10 or newer
 - Docker with Compose v2 for local PostgreSQL and Redis
 - Ollama, only to draft test cases with AI. Without it, use templates or write
@@ -166,6 +166,18 @@ The worker crawls websites, runs tests, generates load and uses the AI model.
 Without it, the rest of the app works and those jobs wait in the queue.
 `npm --prefix server run seed:admin` creates the administrator from `.env`. Anyone
 who registers becomes a `DEVELOPER`.
+
+### Google sign-in and confirmation codes
+
+Both are optional, free of charge, and set in `.env`; restart the server afterwards.
+
+- **"Continue with Google":** create an OAuth client of the type "Web application" in the
+  [Google Cloud console](https://console.cloud.google.com/auth/clients). Add
+  `http://localhost:5173/login`, and `/login` of every other address of the site, as
+  authorized redirect URIs. Put the client ID in `GOOGLE_CLIENT_ID`. The secret is not used.
+- **A code that confirms new email addresses:** fill in `SMTP_HOST`, `SMTP_USER` and
+  `SMTP_PASSWORD`. A Gmail account works with an
+  [app password](https://myaccount.google.com/apppasswords).
 
 ### Deployment with Docker
 

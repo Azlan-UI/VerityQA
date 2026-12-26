@@ -7,7 +7,8 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { User } from '../database/entities/user.entity';
-import { getJwtSecret } from './jwt-secret';
+import { getJwtSecret, JWT_ALGORITHM } from './jwt-secret';
+import { SessionRevocation } from './session-revocation.service';
 
 @Module({
   imports: [
@@ -19,14 +20,16 @@ import { getJwtSecret } from './jwt-secret';
       useFactory: (config: ConfigService) => ({
         secret: getJwtSecret(config),
         signOptions: {
+          algorithm: JWT_ALGORITHM,
           expiresIn: (config.get<string>('JWT_EXPIRES_IN') ??
             '1h') as JwtSignOptions['expiresIn'],
         },
+        verifyOptions: { algorithms: [JWT_ALGORITHM] },
       }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, JwtStrategy, SessionRevocation],
   exports: [AuthService, JwtModule, PassportModule],
 })
 export class AuthModule {}

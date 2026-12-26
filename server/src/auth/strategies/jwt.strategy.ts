@@ -8,9 +8,13 @@ import { User } from '../../database/entities/user.entity';
 import { UserStatus } from '../../database/entities/user-status.enum';
 import { AuthUser } from '../auth.types';
 import { readSessionCookie } from '../session-cookie';
-import { getJwtSecret } from '../jwt-secret';
+import { getJwtSecret, JWT_ALGORITHM } from '../jwt-secret';
+import { SessionRevocation } from '../session-revocation.service';
 
 export interface JwtPayload {
+  /** Missing in tokens from before sessions could be ended. */
+  jti?: string;
+  exp: number;
   sub: string;
   email: string;
   role: string;
@@ -21,6 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     configService: ConfigService,
     @InjectRepository(User) private readonly users: Repository<User>,
+    private readonly revocation: SessionRevocation,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
@@ -29,6 +34,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ]),
       ignoreExpiration: false,
       secretOrKey: getJwtSecret(configService),
+      algorithms: [JWT_ALGORITHM],
     });
   }
 
@@ -36,8 +42,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     if (!payload?.sub) {
       throw new UnauthorizedException('Invalid or expired token');
     }
-    const user = await this.users.findOne({ where: { id: payload.sub } });
-    if (!user || user.status !== UserStatus.ACTIVE) {
+    const [user, isRevoked] = await Promise.all([
+      this.users.findOne({ where: { id: payload.sub } }),
+      payload.jti ? this.revocation.isRevoked(payload.jti) : false,
+    ]);
+    if (!user || user.status !== UserStatus.ACTIVE || isRevoked) {
       throw new UnauthorizedException('Invalid or expired token');
     }
     return {

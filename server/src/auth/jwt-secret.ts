@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 const TEST_ONLY_SECRET = 'verityqa-test-only-jwt-secret-not-for-real-use';
 const MIN_LENGTH = 32;
 
+/** The only one that is accepted, whatever a token says about itself. */
+export const JWT_ALGORITHM = 'HS256';
+
 /**
  * Returns the JWT signing secret. Outside NODE_ENV=test the app refuses to
  * start without a JWT_SECRET of at least 32 characters; there is no

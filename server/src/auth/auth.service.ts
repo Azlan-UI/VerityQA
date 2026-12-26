@@ -7,6 +7,7 @@ import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import * as bcrypt from 'bcrypt';
+import { randomUUID } from 'node:crypto';
 import { User } from '../database/entities/user.entity';
 import { UserRole } from '../database/entities/user-role.enum';
 import { UserStatus } from '../database/entities/user-status.enum';
@@ -14,13 +15,21 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { AuthResponse, AuthUser, AuthMessageResponse } from './auth.types';
 import { ConfigService } from '@nestjs/config';
+import { SessionRevocation } from './session-revocation.service';
+import type { JwtPayload } from './strategies/jwt.strategy';
+
+const BCRYPT_ROUNDS = 12;
 
 @Injectable()
 export class AuthService {
+  /** Compared when an email has no account, so that the answer takes as long. */
+  private readonly unknownUserHash = bcrypt.hash(randomUUID(), BCRYPT_ROUNDS);
+
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly revocation: SessionRevocation,
   ) {}
 
   private toAuthUser(user: User): AuthUser {
@@ -36,11 +45,10 @@ export class AuthService {
   }
 
   private signToken(user: User): string {
-    return this.jwtService.sign({
-      sub: user.id,
-      email: user.email,
-      role: user.role,
-    });
+    return this.jwtService.sign(
+      { sub: user.id, email: user.email, role: user.role },
+      { jwtid: randomUUID() },
+    );
   }
 
   private getExpiresIn(): string {
@@ -54,7 +62,7 @@ export class AuthService {
       throw new ConflictException('Email is already registered');
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const passwordHash = await bcrypt.hash(dto.password, BCRYPT_ROUNDS);
     const user = this.users.create({
       name: dto.name.trim(),
       email,
@@ -79,12 +87,12 @@ export class AuthService {
       .where('user.email = :email', { email })
       .getOne();
 
-    if (!user || user.status !== UserStatus.ACTIVE) {
-      throw new UnauthorizedException('Invalid email or password');
-    }
-
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) {
+    // Always compared: a faster answer would tell which emails have an account.
+    const valid = await bcrypt.compare(
+      dto.password,
+      user?.passwordHash ?? (await this.unknownUserHash),
+    );
+    if (!user || !valid || user.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -96,12 +104,19 @@ export class AuthService {
     };
   }
 
-  logout(): AuthMessageResponse {
-    // Stateless JWT: no server-side revocation in this phase.
-    // Client must clear token; token remains valid until expiry.
-    return {
-      message:
-        'Logged out. Client must discard the access token. Stateless JWTs are not revoked server-side until expiration.',
-    };
+  /** Ends the session of this token, so a copy of it is worthless too. */
+  async logout(token: string | null): Promise<AuthMessageResponse> {
+    const payload = token ? this.readToken(token) : null;
+    if (payload?.jti) await this.revocation.revoke(payload.jti, payload.exp);
+    return { message: 'Logged out' };
+  }
+
+  /** Null for a token that is not valid any more, which needs no ending. */
+  private readToken(token: string): JwtPayload | null {
+    try {
+      return this.jwtService.verify<JwtPayload>(token);
+    } catch {
+      return null;
+    }
   }
 }

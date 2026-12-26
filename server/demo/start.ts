@@ -7,7 +7,7 @@ import { TargetConnector } from '../src/common/target-safety/guarded-proxy';
 import { HostResolver } from '../src/common/target-safety/host-resolver';
 import { redisConnection } from '../src/jobs/jobs.module';
 import { WorkerModule } from '../src/jobs/worker.module';
-import { configureApp } from '../src/setup-app';
+import { configureApp, listenAddress } from '../src/setup-app';
 import { SHOP_HOST, startShop } from './shop';
 
 /**
@@ -79,7 +79,7 @@ async function main(): Promise<void> {
   const worker = await build(WorkerModule);
   await worker.init();
   const port = Number(process.env.PORT ?? 3000);
-  await api.listen(port);
+  await api.listen(port, listenAddress());
 
   let stopping = false;
   const stop = () => {

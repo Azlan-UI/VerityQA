@@ -101,6 +101,19 @@ describe('Platform (e2e)', () => {
     });
   });
 
+  it('sends security headers and does not name its framework', async () => {
+    for (const path of ['/api', '/api/users/me', '/api/unknown']) {
+      const res = await request(http).get(path);
+      expect(res.get('Content-Security-Policy')).toContain(
+        "default-src 'none'",
+      );
+      expect(res.get('X-Content-Type-Options')).toBe('nosniff');
+      expect(res.get('X-Frame-Options')).toBe('DENY');
+      expect(res.get('Cache-Control')).toBe('private, no-cache');
+      expect(res.get('X-Powered-By')).toBeUndefined();
+    }
+  });
+
   it('compresses answers with Brotli', async () => {
     const { token } = await register(app);
     for (let i = 0; i < 6; i += 1) {

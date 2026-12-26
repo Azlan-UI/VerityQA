@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { type Browser, chromium } from 'playwright';
+import { browserOptions } from '../../common/browser-options';
 import {
   GuardedProxy,
   TargetConnector,
@@ -195,14 +196,7 @@ export class TestRunner {
       return ApiDriver.start(context);
     }
     if (!this.browser?.isConnected()) {
-      this.browser = await chromium.launch({
-        headless: true,
-        args: [
-          // The browser itself must not look up or contact anything.
-          '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1',
-          '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
-        ],
-      });
+      this.browser = await chromium.launch(browserOptions());
     }
     return BrowserDriver.start(this.browser, context);
   }

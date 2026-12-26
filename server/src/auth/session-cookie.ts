@@ -38,6 +38,12 @@ export function readSessionCookie(req: Request): string | null {
   return found?.slice(NAME.length + 1) || null;
 }
 
+/** The token of a request, in the order in which the JWT strategy looks for it. */
+export function readSessionToken(req: Request): string | null {
+  const bearer = /^bearer\s+(\S+)$/i.exec(req.headers.authorization ?? '');
+  return bearer?.[1] ?? readSessionCookie(req);
+}
+
 /**
  * SameSite treats every port of a host as one site, so a change that relies on
  * the cookie must also come from the client's own address.

@@ -202,8 +202,59 @@ describe('Auth (e2e)', () => {
       .expect({ ok: true, scope: 'admin' });
   });
 
-  maybe('logout returns stateless message', async () => {
-    const res = await request(server()).post('/api/auth/logout').expect(200);
-    expect((res.body as MsgBody).message).toMatch(/discard/i);
+  maybe('ends a session for good on logout, and only that one', async () => {
+    const signIn = async () => {
+      const res = await request(server())
+        .post('/api/auth/login')
+        .send({ email: devEmail, password })
+        .expect(200);
+      return `Bearer ${(res.body as AuthBody).accessToken}`;
+    };
+    const me = (token: string) =>
+      request(server()).get('/api/users/me').set('Authorization', token);
+    const [copied, other] = [await signIn(), await signIn()];
+    await me(copied).expect(200);
+
+    const res = await request(server())
+      .post('/api/auth/logout')
+      .set('Authorization', copied)
+      .expect(200);
+    expect((res.body as MsgBody).message).toBe('Logged out');
+    await me(copied).expect(401);
+    await me(other).expect(200);
+    // Without a session there is nothing to end.
+    await request(server()).post('/api/auth/logout').expect(200);
+  });
+
+  maybe('refuses a token that is signed in another way', async () => {
+    const { id } = await dataSource
+      .getRepository(User)
+      .findOneByOrFail({ email: devEmail });
+    const forge = (algorithm: 'HS256' | 'HS512') =>
+      app.get(JwtService).sign({ sub: id }, { algorithm });
+    const me = (token: string) =>
+      request(server())
+        .get('/api/users/me')
+        .set('Authorization', `Bearer ${token}`);
+    await me(forge('HS256')).expect(200);
+    await me(forge('HS512')).expect(401);
+    const [, body] = forge('HS256').split('.');
+    const none = Buffer.from('{"alg":"none","typ":"JWT"}').toString(
+      'base64url',
+    );
+    await me(`${none}.${body}.`).expect(401);
+  });
+
+  maybe('checks a password even if the email has no account', async () => {
+    const compare = jest.spyOn(
+      jest.requireActual<typeof bcrypt>('bcrypt'),
+      'compare',
+    );
+    await request(server())
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password })
+      .expect(401);
+    expect(compare).toHaveBeenCalledTimes(1);
+    compare.mockRestore();
   });
 });

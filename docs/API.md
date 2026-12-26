@@ -26,7 +26,8 @@ during development, so browser code uses relative URLs unless
   `limit` and return `{ items, total, page, limit }`.
 - Every answer has an `X-Request-Id`, which is also in the log.
 - Limits per address and minute: 600 requests, and 20 for signing in and registering.
-  Above them, `429` with `Retry-After` in seconds. Without Redis there is no limit.
+  Above them, `429` with `Retry-After` in seconds. An IPv6 network (/64) counts as one address. Without Redis, each copy of the API counts for itself.
+- Answers have security headers, such as `Content-Security-Policy` and `X-Content-Type-Options`, and `Cache-Control: private, no-cache`.
 - A signed-in `POST` may have an `Idempotency-Key` (16 to 100 letters, digits, `-` or `_`).
   Repeating the request within 24 hours returns the first answer with
   `Idempotency-Replayed: true` and does nothing again. `409`: the first one is still
@@ -36,10 +37,10 @@ during development, so browser code uses relative URLs unless
 
 ## Authentication
 
-- Strategy: **stateless JWT access token**, signed with `JWT_SECRET`, expiry `JWT_EXPIRES_IN` (default `1h`).
+- Strategy: **JWT access token**, signed with `JWT_SECRET` (HS256 only), expiry `JWT_EXPIRES_IN` (default `1h`).
 - Browsers get it in the cookie `verityqa_session` (`HttpOnly`, `SameSite=Strict`, `Path=/api`, `Secure` in production), which scripts cannot read. A change that is sent with the cookie must come from an address in `CLIENT_ORIGIN`, otherwise `403`.
 - Other clients, such as Postman, send `Authorization: Bearer <token>` with the `accessToken` of the answer.
-- `POST /api/auth/logout` is stateless: it deletes the cookie and returns a message instructing other clients to discard the token. **JWTs are not revoked server-side until expiration** in this phase (no revocation/blacklist store yet).
+- `POST /api/auth/logout` deletes the cookie and ends the session of the token that was sent, so a copy of it gets `401`. Other sessions of the same account stay. Ended sessions are remembered in Redis until the token would have expired; if Redis is down or loses its data, the token lasts until then.
 - Public registration always creates `DEVELOPER` role; client-supplied role is ignored.
 - Passwords hashed with bcrypt; `passwordHash` is never returned.
 
@@ -72,8 +73,8 @@ Auth response:
 }
 ```
 
-### `POST /api/auth/logout` (public, stateless)
-Response `200`: `{ "message": "Logged out. Client must discard the access token. Stateless JWTs are not revoked server-side until expiration." }`
+### `POST /api/auth/logout` (public)
+Response `200`: `{ "message": "Logged out" }`
 
 ### `GET /api/users/me` (protected)
 Returns current authenticated user profile (no `passwordHash`). `401` if missing/invalid/expired token.

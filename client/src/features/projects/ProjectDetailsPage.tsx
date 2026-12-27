@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
@@ -7,16 +7,20 @@ import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 import { House } from '../../components/visuals/House'
+import { canDelete } from './canDelete'
+import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { PROJECT_SECTIONS } from './sections'
 
 export function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
+  const navigate = useNavigate()
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ name: '', description: '', status: 'ACTIVE' as ProjectStatus })
 
@@ -117,7 +121,8 @@ export function ProjectDetailsPage() {
                 <div><dt>Updated</dt><dd>{new Date(project.updatedAt).toLocaleString()}</dd></div>
               </dl>
               <div className="row-actions" style={{ marginTop: 16 }}>
-                <button className="button button--danger" onClick={() => void onArchive()} disabled={project.status === 'ARCHIVED'}>Archive project</button>
+                {project.status === 'ACTIVE' && <button className="button button--danger" onClick={() => void onArchive()}>Archive project</button>}
+                {canDelete(project, user) && <button className="button button--danger" onClick={() => setDeleting(true)}>Delete project</button>}
               </div>
             </article>
 
@@ -147,6 +152,9 @@ export function ProjectDetailsPage() {
             )}
           </div>
         </div>
+      )}
+      {deleting && project && (
+        <DeleteProjectDialog project={project} onDeleted={() => void navigate('/projects', { replace: true })} onClose={() => setDeleting(false)} />
       )}
     </section>
   )

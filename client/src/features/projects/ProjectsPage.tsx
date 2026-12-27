@@ -7,6 +7,8 @@ import { StatusBadge } from '../../components/common/StatusBadge'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
+import { canDelete } from './canDelete'
+import { DeleteProjectDialog } from './DeleteProjectDialog'
 
 interface ProjectFormState {
   name: string
@@ -32,7 +34,8 @@ export function ProjectsPage() {
   const [editing, setEditing] = useState<Project | null>(null)
   const [form, setForm] = useState<ProjectFormState>(emptyForm)
   const [saving, setSaving] = useState(false)
-  const [confirmDelete, setConfirmDelete] = useState<Project | null>(null)
+  const [confirmArchive, setConfirmArchive] = useState<Project | null>(null)
+  const [deleting, setDeleting] = useState<Project | null>(null)
 
   const latest = useRef(0)
 
@@ -104,7 +107,7 @@ export function ProjectsPage() {
     const show = (project: Project) => setItems((all) => all.map((item) => (item.id === p.id ? project : item)))
     setError(null)
     setNotice(null)
-    setConfirmDelete(null)
+    setConfirmArchive(null)
     show({ ...p, status: 'ARCHIVED' })
     try {
       const res = await projectsApi.remove(p.id)
@@ -115,6 +118,15 @@ export function ProjectsPage() {
       return
     }
     await load()
+  }
+
+  function onDeleted(name: string) {
+    setNotice(`${name} is deleted.`)
+    setError(null)
+    setDeleting(null)
+    // The last project of the last page may be gone.
+    if (items.length === 1 && page > 1) setPage(page - 1)
+    else void load()
   }
 
   const empty = !loading && !error && items.length === 0
@@ -190,7 +202,8 @@ export function ProjectsPage() {
                         <div className="row-actions">
                           <Link className="button button--sm" aria-label={`Open ${p.name}`} to={`/projects/${p.id}`}>Open</Link>
                           <button className="button button--secondary button--sm" onClick={() => openEdit(p)}>Edit</button>
-                          <button className="button button--danger button--sm" onClick={() => setConfirmDelete(p)} disabled={p.status === 'ARCHIVED'}>Archive</button>
+                          {p.status === 'ACTIVE' && <button className="button button--danger button--sm" onClick={() => setConfirmArchive(p)}>Archive</button>}
+                          {canDelete(p, user) && <button className="button button--danger button--sm" onClick={() => setDeleting(p)}>Delete</button>}
                         </div>
                       </td>
                     </tr>
@@ -236,14 +249,16 @@ export function ProjectsPage() {
         </div>
       )}
 
-      {confirmDelete && (
+      {deleting && <DeleteProjectDialog project={deleting} onDeleted={() => onDeleted(deleting.name)} onClose={() => setDeleting(null)} />}
+
+      {confirmArchive && (
         <div className="dialog-backdrop" role="dialog" aria-modal="true">
           <div className="dialog card">
             <h2 className="card__title">Archive project</h2>
-            <p className="muted">Archive "{confirmDelete.name}"? It will be marked as ARCHIVED.</p>
+            <p className="muted">Archive "{confirmArchive.name}"? Everything that runs for it is stopped. You can restore it, or delete it for good, afterwards.</p>
             <div className="dialog-actions">
-              <button type="button" className="button button--secondary" onClick={() => setConfirmDelete(null)}>Cancel</button>
-              <button type="button" className="button button--danger" onClick={() => void onArchive(confirmDelete)}>Archive</button>
+              <button type="button" className="button button--secondary" onClick={() => setConfirmArchive(null)}>Cancel</button>
+              <button type="button" className="button button--danger" onClick={() => void onArchive(confirmArchive)}>Archive</button>
             </div>
           </div>
         </div>

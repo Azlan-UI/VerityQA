@@ -263,6 +263,9 @@ export const projectsApi = {
   remove(id: string) {
     return changeProject<{ message: string }>(`/projects/${id}`, { method: 'DELETE' })
   },
+  removePermanently(id: string) {
+    return changeProject<{ message: string }>(`/projects/${id}/permanent`, { method: 'DELETE' })
+  },
 }
 
 interface ConnectionFields {

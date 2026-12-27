@@ -286,6 +286,9 @@ describe('Administration (e2e)', () => {
       );
       expect(message).toContain('archived');
 
+      const forGood = `${base}/permanent`;
+      await call('delete', forGood, { as: dev, status: 403 });
+
       await setProject('ACTIVE');
       const found = await call<Paginated<AdminProjectView>>(
         'get',
@@ -311,6 +314,58 @@ describe('Administration (e2e)', () => {
     await call('delete', base, { as: dev });
     expect(await readRunStatuses(projectId)).toEqual(CANCELLED);
     await call('patch', base, { as: dev, body: { status: 'ACTIVE' } });
+  });
+
+  maybe('lets only owners delete an archived project for good', async () => {
+    const kept = await addBusyProject('Kept');
+    const { projectId, base } = await addBusyProject('Finished');
+    const remove = (options: CallOptions) =>
+      call<{ message: string }>('delete', `${base}/permanent`, options);
+    const addEvidence = async (id: string) => {
+      const load = await ds
+        .getRepository(PerformanceRun)
+        .findOneByOrFail({ projectId: id });
+      const file = await store.save(load.id, 'txt', Buffer.from('evidence'));
+      await ds.getRepository(EvidenceArtifact).save({
+        ...file,
+        performanceRunId: load.id,
+        kind: EvidenceKind.METRICS,
+        contentType: 'text/plain',
+      });
+      return file.storagePath;
+    };
+    const store = app.get(ArtifactStore, { strict: false });
+    const path = await addEvidence(projectId);
+    const keptPath = await addEvidence(kept.projectId);
+
+    expect((await remove({ as: dev, status: 409 })).message).toContain(
+      'Archive',
+    );
+    await call('delete', base, { as: dev });
+    await remove({ status: 404 });
+    const intact = await store.read(path);
+    expect(intact).not.toBeNull();
+    intact?.destroy();
+    await remove({ as: dev });
+
+    await call('get', base, { as: dev, status: 404 });
+    await remove({ as: dev, status: 404 });
+    expect(await ds.getRepository(TestRun).countBy({ projectId })).toBe(0);
+    expect(await store.read(path)).toBeNull();
+    // Other projects are not touched.
+    await call('get', kept.base, { as: dev });
+    const untouched = await store.read(keptPath);
+    expect(untouched).not.toBeNull();
+    untouched?.destroy();
+
+    const { items } = await readAudit('entityType=Project&action=DELETE');
+    expect(items[0]).toMatchObject({
+      entityId: projectId,
+      safeMetadata: { name: 'Finished', permanent: true },
+    });
+
+    await call('delete', kept.base, { as: dev });
+    await call('delete', `${kept.base}/permanent`, { as: dev });
   });
 
   maybe('keeps administrators out of the data of a project', async () => {

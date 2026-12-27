@@ -17,6 +17,7 @@ import { ProjectWork } from './project-work';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ListProjectsQueryDto } from './dto/list-projects-query.dto';
+import { EvidenceFiles } from '../artifacts/evidence-files';
 import { AuditService } from '../audit/audit.service';
 import { AuditAction } from '../database/entities/audit-action.enum';
 
@@ -34,6 +35,7 @@ export class ProjectsService {
     private readonly dataSource: DataSource,
     private readonly audit: AuditService,
     private readonly work: ProjectWork,
+    private readonly evidence: EvidenceFiles,
   ) {}
 
   /** Only the owner. Administrators manage projects without opening them. */
@@ -196,6 +198,42 @@ export class ProjectsService {
       await this.saveStatus(manager, project, ProjectStatus.ARCHIVED, user);
     });
     return { message: 'Project archived' };
+  }
+
+  /**
+   * Deletes a project with its runs, results and evidence, for good. It must be
+   * archived first, so nothing of it runs any more. Its audit log is kept.
+   */
+  async removePermanently(
+    id: string,
+    user: AuthUser,
+  ): Promise<{ message: string }> {
+    const files = await this.dataSource.transaction(async (manager) => {
+      const project = await this.lock(manager, id, user);
+      if (project.status !== ProjectStatus.ARCHIVED) {
+        throw new ConflictException(
+          'Archive this project before you delete it',
+        );
+      }
+      if (project.archivedByAdmin && user.role !== UserRole.ADMIN) {
+        throw new ForbiddenException(
+          'An administrator archived this project, so you cannot delete it.',
+        );
+      }
+      const evidence = await this.evidence.find(manager, { projectId: id });
+      // The database deletes everything that belongs to the project.
+      await manager.delete(Project, id);
+      await this.audit.record(manager, {
+        actorId: user.id,
+        action: AuditAction.DELETE,
+        entityType: 'Project',
+        entityId: id,
+        safeMetadata: { name: project.name, permanent: true },
+      });
+      return evidence;
+    });
+    await this.evidence.remove(files);
+    return { message: 'Project deleted' };
   }
 
   /** For administrators: archives or restores a project of any owner. */

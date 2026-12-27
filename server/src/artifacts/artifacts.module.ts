@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ArtifactStore, FolderStore } from './artifact-store';
 import { BucketStore } from './bucket-store';
+import { EvidenceFiles } from './evidence-files';
 
 @Module({
   imports: [ConfigModule],
@@ -14,7 +15,8 @@ import { BucketStore } from './bucket-store';
           ? new BucketStore(config)
           : new FolderStore(config),
     },
+    EvidenceFiles,
   ],
-  exports: [ArtifactStore],
+  exports: [ArtifactStore, EvidenceFiles],
 })
 export class ArtifactsModule {}

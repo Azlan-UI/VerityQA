@@ -184,9 +184,12 @@ Body: any of `name`, `description` (nullable), `status`.
 `200` updated Project; audits `UPDATE` in same transaction. `403` when a developer restores a project that an administrator archived (`archivedByAdmin`).
 
 ### `DELETE /api/projects/:id`
-Archive semantics (no hard delete): sets status `ARCHIVED`, audits `DELETE` with `{archived:true}`. `200` `{ "message": "Project archived" }`.
+Archives the project and keeps its data: sets status `ARCHIVED`, audits `DELETE` with `{archived:true}`. `200` `{ "message": "Project archived" }`.
 
 Archiving cancels all active runs of the project. Until it is restored, starting discovery, AI planning, a test run or a performance run gives `409`. The same applies while the owner's account is disabled. If an administrator archives someone else's project, only an administrator can restore it.
+
+### `DELETE /api/projects/:id/permanent`
+Deletes an archived project for good, with its connections, requirements, test cases, runs, results and evidence files. `200` `{ "message": "Project deleted" }`; `409` if it is not archived; `403` for a developer whose project an administrator archived; `404` not found/not owned. Audited as `DELETE` of `Project` with `{name, permanent:true}`. Earlier audit entries are kept without a project.
 
 ## Connections and environments (protected, JWT required)
 

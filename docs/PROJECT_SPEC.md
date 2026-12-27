@@ -251,7 +251,7 @@ Registration, login, logout, password hashing with bcrypt, JWT access tokens (se
 
 ### 5.2 Project/workspace management
 
-Create, list, search, filter, view, update and delete projects. Store project owner, description, status and timestamps. A project contains its website, application connections, environments, requirements, discovery information, test cases, execution history and reports. A developer can access only projects they own unless later added as a member. Every important write action creates an audit record. Whether "delete" is archive or hard delete remains open (§20 item 7).
+Create, list, search, filter, view, update and delete projects. Store project owner, description, status and timestamps. A project contains its website, application connections, environments, requirements, discovery information, test cases, execution history and reports. A developer can access only projects they own unless later added as a member. Every important write action creates an audit record. A project is archived first and can then be deleted for good by its owner (§20 item 7).
 
 ### 5.3 Application connections and environments
 
@@ -690,7 +690,8 @@ The API list below is a proposed design. It exceeds the assignment minimum of ei
 | Projects | `GET /api/projects` | List accessible projects. |
 | Projects | `GET /api/projects/:id` | Get project details. |
 | Projects | `PATCH /api/projects/:id` | Update project. |
-| Projects | `DELETE /api/projects/:id` | Delete/archive project. |
+| Projects | `DELETE /api/projects/:id` | Archive project. |
+| Projects | `DELETE /api/projects/:id/permanent` | Delete an archived project and its data. **[Owner decision 2026-12-27]** |
 | Connections | `POST /api/projects/:id/connections` | Register website/API target. |
 | Connections | `GET /api/projects/:id/connections` | List connections and environments. **[Owner decision 2026-12-18]** |
 | Connections | `GET`, `PATCH`, `DELETE /api/projects/:id/connections/:connectionId` | View, edit or archive a connection. |
@@ -1058,7 +1059,7 @@ The source document does not fully specify the items below. They are recorded in
 | 4 | Final ID strategy: UUID is preferred but "consistent integer strategy" is allowed. | Entities, migrations and API contracts. | Database foundation |
 | 5 | Artifact storage path, retention policy, size limits and how evidence is served/authorized are unspecified. **Resolved 2026-12-19:** a private folder (`ARTIFACTS_DIR`), or since 2026-12-27 a private bucket for the online version, deleted after 30 days, served only by the API after an ownership check. Screenshots and logs are kept for every browser test, traces for tests that did not pass. | Execution and reports modules. | Execution module |
 | 6 | Which workflow(s) must produce audit records for the demo: "project management or test-case approval" is an example, not a final choice. | Audit module and Postman tests. | Audit/Project module |
-| 7 | Project `DELETE` behavior: the DOCX says "delete/archive" and the 2026-12-18 definition says "deletion". The current implementation archives (status `ARCHIVED`). Whether a hard delete is also required is unspecified. | Project API and data retention. | Projects module (revisit) |
+| 7 | Project `DELETE` behavior: the DOCX says "delete/archive" and the 2026-12-18 definition says "deletion". The current implementation archives (status `ARCHIVED`). Whether a hard delete is also required is unspecified. **Resolved 2026-12-27:** both. `DELETE` archives, and the owner can then delete an archived project for good with its data and evidence files; the audit log is kept. If an administrator archived it, a developer cannot delete it. | Project API and data retention. | Projects module (revisit) |
 | 8 | Exact `TestCase` status values and `generatedBy` semantics. The 2026-12-18 definition requires approve, reject and archive, so at least `DRAFT`/`AI_GENERATED`, `APPROVED`, `REJECTED` and `ARCHIVED` are implied; transitions are unspecified. **Resolved 2026-12-19:** `DRAFT`, `APPROVED`, `REJECTED` and `ARCHIVED`. Editing an approved or rejected case returns it to `DRAFT`; `ARCHIVED` is final. `generatedBy` separately records the author: `AI`, `TEMPLATE` or `DEVELOPER`. | State transitions and authorization. | Test cases module |
 | 9 | Standard API success/error envelope is not defined, although consistent error responses are required. | Frontend error handling and Postman assertions. | Foundation/API contract |
 | 10 | Deployment target/free tier is not selected; only local Docker Compose or an approved demo is guaranteed. **Local demo built 2026-12-20:** PostgreSQL and Redis in Docker Compose, the rest with `npm run demo` (`docs/DEMO.md`). **2026-12-26:** `npm run deploy` runs everything in Docker behind a load balancer, on any computer with Docker; no hosting was chosen. **2026-12-27:** the owner chose free hosting without a bank card, with Neon and Backblaze B2, and the worker on a team member's computer. Render asks for a card even on its free plan, so the website and the API are on Vercel and the job queue on Aiven (`docs/DEPLOYMENT.md`). The instructor's approval of a local demo instead of a deployment is still needed. | Delivery/CI documentation. | Delivery phase |

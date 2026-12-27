@@ -61,4 +61,12 @@ export class ProjectsController {
   ): Promise<{ message: string }> {
     return this.projectsService.remove(id, user);
   }
+
+  @Delete(':id/permanent')
+  removePermanently(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthUser,
+  ): Promise<{ message: string }> {
+    return this.projectsService.removePermanently(id, user);
+  }
 }

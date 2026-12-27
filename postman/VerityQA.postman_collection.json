@@ -2084,7 +2084,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/projects/{{projectId}}/permanent/permanent",
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/permanent",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2092,7 +2092,6 @@
                 "api",
                 "projects",
                 "{{projectId}}",
-                "permanent",
                 "permanent"
               ]
             }
@@ -2125,7 +2124,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/projects/{{projectId}}/permanent/permanent",
+              "raw": "{{baseUrl}}/api/projects/{{projectId}}/permanent",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -2133,7 +2132,6 @@
                 "api",
                 "projects",
                 "{{projectId}}",
-                "permanent",
                 "permanent"
               ]
             }

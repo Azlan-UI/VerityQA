@@ -73,8 +73,9 @@
 .roof__smoke path + path { animation-delay:3s; }
 
 /* Baker Street: the windows are checked one by one, and the lens stays on the problem. */
-.auth-stage > *, .auth-card { animation:rise 500ms var(--ease-out) backwards; }
+.auth-stage > *, .auth-card, .preview { animation:rise 500ms var(--ease-out) backwards; }
 .auth-card { animation-delay:120ms; }
+.preview { animation-delay:240ms; }
 .window { animation:fade 380ms calc(700ms + var(--step) * 330ms) ease-out backwards; }
 .lens { animation:search 4.6s 500ms cubic-bezier(0.45,0,0.3,1) backwards; }
 @keyframes search {
@@ -88,7 +89,7 @@
 /* The door of 221B opens, and the visitor walks in. */
 .baker-street--enter .front-door { animation:unlock 420ms ease-in-out both; }
 .baker-street--enter .street { animation:walk-in 760ms cubic-bezier(0.6,0,0.75,0.4) both; }
-.baker-street--enter .lens, .baker-street--enter .baker-street__detective, .auth-shell--enter .auth-stage, .auth-shell--enter .auth-card { animation:step-aside 260ms ease-in both; }
+.baker-street--enter .lens, .baker-street--enter .baker-street__detective, .auth-shell--enter .auth-stage, .auth-shell--enter .auth-card, .auth-shell--enter .preview, .auth-shell--enter + .story { animation:step-aside 260ms ease-in both; }
 @keyframes unlock { to { transform:scaleX(0.14) skewY(-5deg); } }
 @keyframes walk-in { 25% { transform:none; } to { transform:scale(5); } }
 @keyframes step-aside { to { opacity:0; } }

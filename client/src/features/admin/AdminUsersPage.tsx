@@ -83,7 +83,7 @@ export function AdminUsersPage() {
           </label>
           <button className="button button--danger" onClick={() => setGroup(0)}>Disable many</button>
         </ListToolbar>
-        {!data && !error && <Loading label="Loading users..." shape="table" />}
+        {!data && !error && <Loading label="Loading users…" shape="table" />}
         {data?.total === 0 && <p className="muted">No users match.</p>}
         {data && data.total > 0 && (
           <>

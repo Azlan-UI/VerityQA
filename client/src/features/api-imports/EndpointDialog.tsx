@@ -61,7 +61,7 @@ export function EndpointDialog({ endpoint, connectionName, onClose }: EndpointDi
       <p className="muted">{endpoint.summary ?? 'No description'}</p>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!details && !error && (
-        <Loading label="Loading endpoint..." />
+        <Loading label="Loading endpoint…" />
       )}
       {details && (
         <div className="stack">

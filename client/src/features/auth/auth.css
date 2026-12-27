@@ -18,6 +18,7 @@
 .preview__tab:focus-visible { outline-offset:-3px; }
 .preview__file { margin-inline-start:auto; overflow:hidden; color:var(--muted); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
 .preview__code { min-height:158px; margin:0; padding:14px 16px; overflow-x:auto; line-height:1.55; }
+.preview__code { animation:fade 180ms ease-out; }
 .preview__code code { padding:0; background:none; font-size:inherit; }
 .code-key { color:var(--accent); }
 .code-text { color:var(--success); }
@@ -32,12 +33,21 @@
 .preview__note { margin-inline-start:auto; color:var(--muted); white-space:nowrap; }
 .preview__verdict { margin:10px 0 0; font-weight:700; animation:fade 260ms 460ms ease-out backwards; }
 
+/* The scene never stops by itself, so there is a switch for it, as in the menu of the app. */
+.motion-switch { position:absolute; top:16px; right:20px; min-height:44px; padding:0 14px; border:1px solid var(--border); border-radius:6px; background:rgba(10,6,3,0.45); color:var(--text); font:inherit; font-size:13px; cursor:pointer; transition:border-color 150ms ease; }
+.motion-switch:hover { border-color:var(--accent); }
+
+/* Links to a part of this page travel there. */
+@media (prefers-reduced-motion:no-preference) { :root:not([data-motion='off']):has(.auth-shell) { scroll-behavior:smooth; } }
+
 /* The street stays behind; what follows is inside the house. */
 .story { position:relative; border-top:5px solid #574028; background:var(--wood); }
 .story__part { max-width:1180px; margin:0 auto; padding:64px 24px 0; }
 .story h2 { max-width:22em; margin:0 0 26px; font-family:var(--display); font-size:clamp(26px,2.6vw,34px); font-weight:400; line-height:1.18; text-wrap:balance; }
 .story__steps { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin:0; padding:0; list-style:none; }
 .story__steps li { padding:20px; }
+.story__board { position:relative; }
+.story__board .red-thread { display:none; z-index:1; top:-8px; }
 .story__steps .case-icon { width:34px; height:34px; color:var(--accent); }
 .story__steps h3 { margin:10px 0 4px; font-family:var(--display); font-size:23px; font-weight:400; }
 .story__steps p { margin:0; line-height:1.5; }
@@ -52,9 +62,34 @@
 .story__end { padding-bottom:72px; text-align:center; }
 .story__end h2 { margin-inline:auto; }
 
+/* All five steps in one row: the thread leads from pin to pin. */
+@media (min-width:1112px) {
+  .story__board { margin-top:40px; }
+  .story__board .red-thread { display:block; }
+  .story__steps li { position:relative; padding-top:28px; }
+  .story__steps li::before { position:absolute; z-index:2; top:-11px; left:calc(50% - 7px); width:14px; height:14px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#f6dc98,#a87c35 70%); box-shadow:0 2px 4px rgba(10,5,2,0.6); content:""; }
+}
+
+/* The story is told while scrolling. Browsers that cannot do this show it complete. */
+@supports (animation-timeline:view()) {
+  .story h2, .story__steps li, .story__checks > div, .story__tools li { animation:rise-in linear both; animation-timeline:view(); animation-range:entry 0% entry 100%; }
+  .story__board { view-timeline:--board; }
+  .story__board .red-thread { animation:hang linear both; animation-timeline:--board; animation-range:entry 60% cover 45%; }
+  @media (min-width:1112px) {
+    .story__steps li { animation-timeline:--board; animation-range:entry calc(var(--card,0)*14%) entry calc(50% + var(--card,0)*14%); }
+    .story__steps li:nth-child(2) { --card:1; }
+    .story__steps li:nth-child(3) { --card:2; }
+    .story__steps li:nth-child(4) { --card:3; }
+    .story__steps li:nth-child(5) { --card:3.5; }
+  }
+}
+@keyframes rise-in { from { opacity:0; translate:0 28px; } }
+@keyframes hang { from { clip-path:inset(-10px 100% -10px 0); } }
+
 /* Too narrow for the detective beside the page of code. */
 @media (max-width:1180px) { .baker-street__detective { display:none; } }
 @media (max-width:900px) {
+  .motion-switch { top:28px; padding:0 10px; }
   .auth-shell { grid-template:"pitch" auto "form" auto "preview" auto / minmax(0,460px); }
   .auth-stage { gap:14px; }
   .auth-pitch__more { display:none; }

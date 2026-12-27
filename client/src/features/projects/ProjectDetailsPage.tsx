@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useViewTransitionState } from 'react-router-dom'
+import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
@@ -8,6 +9,7 @@ import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 import { House } from '../../components/visuals/House'
 import { canDelete } from './canDelete'
+import { CaseTrail } from './CaseTrail'
 import { DeleteProjectDialog } from './DeleteProjectDialog'
 import { PROJECT_SECTIONS } from './sections'
 
@@ -15,12 +17,17 @@ export function ProjectDetailsPage() {
   const { id } = useParams<{ id: string }>()
   const { user } = useAuth()
   const navigate = useNavigate()
+  const { pathname, state } = useLocation()
+  const arriving = useViewTransitionState(pathname)
+  // The link that led here knew the name already.
+  const knownName = (state as { name?: string } | null)?.name
   const [project, setProject] = useState<Project | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [archiving, setArchiving] = useState(false)
   const [saving, setSaving] = useState(false)
   const [form, setForm] = useState({ name: '', description: '', status: 'ACTIVE' as ProjectStatus })
 
@@ -69,28 +76,27 @@ export function ProjectDetailsPage() {
 
   async function onArchive() {
     if (!id || !project) return
-    if (!confirm(`Archive "${project.name}"?`)) return
+    const res = await projectsApi.remove(id)
+    setArchiving(false)
+    setNotice(res.message)
     try {
-      const res = await projectsApi.remove(id)
-      setNotice(res.message)
       const refreshed = await projectsApi.get(id)
       setProject(refreshed)
       setForm((current) => ({ ...current, status: refreshed.status }))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to archive project.')
+      setError(err instanceof ApiError ? err.message : 'Failed to load project.')
     }
   }
 
   const locked = !!project?.archivedByAdmin && user?.role !== 'ADMIN'
 
-  if (loading) return <Loading label="Loading project..." />
-
   return (
     <section>
       <PageHeader
         eyebrow="Project"
-        title={project?.name ?? 'Project'}
-        description="Look through the windows for evidence, then use the doors to act on it. The numbers show the usual order."
+        title={project?.name ?? knownName ?? 'Project'}
+        transitionName={arriving ? 'project-name' : undefined}
+        description="Follow the thread to the next step, or open any window or door below."
         actions={
           <div className="row-actions">
             {project && <button className="button button--secondary" onClick={() => setEditing(true)}>Edit</button>}
@@ -100,12 +106,17 @@ export function ProjectDetailsPage() {
       {notice && <div className="alert alert--success" role="status">{notice}</div>}
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {locked && <div className="alert" role="status">This project was archived by an administrator. Only an administrator can restore it.</div>}
-      {!project ? (
+      {loading ? (
+        <Loading label="Loading project…" />
+      ) : !project ? (
         <div className="card"><p className="muted">Project not found.</p></div>
       ) : (
         <div className="stack">
           {!editing && (
-            <House rooms={PROJECT_SECTIONS} base={`/projects/${project.id}`} />
+            <>
+              {project.status === 'ACTIVE' && <CaseTrail projectId={project.id} />}
+              <House rooms={PROJECT_SECTIONS} base={`/projects/${project.id}`} />
+            </>
           )}
           <div className="detail-grid">
             <article className="card">
@@ -121,7 +132,7 @@ export function ProjectDetailsPage() {
                 <div><dt>Updated</dt><dd>{new Date(project.updatedAt).toLocaleString()}</dd></div>
               </dl>
               <div className="row-actions" style={{ marginTop: 16 }}>
-                {project.status === 'ACTIVE' && <button className="button button--danger" onClick={() => void onArchive()}>Archive project</button>}
+                {project.status === 'ACTIVE' && <button className="button button--danger" onClick={() => setArchiving(true)}>Archive project</button>}
                 {canDelete(project, user) && <button className="button button--danger" onClick={() => setDeleting(true)}>Delete project</button>}
               </div>
             </article>
@@ -145,13 +156,18 @@ export function ProjectDetailsPage() {
                   </label>
                   <div className="dialog-actions">
                     <button type="button" className="button button--secondary" onClick={() => setEditing(false)}>Cancel</button>
-                    <button type="submit" className="button" disabled={saving}>{saving ? 'Saving...' : 'Save changes'}</button>
+                    <button type="submit" className="button" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
                   </div>
                 </form>
               </article>
             )}
           </div>
         </div>
+      )}
+      {archiving && project && (
+        <FormDialog title={`Archive ${project.name}?`} submitLabel="Archive project" savingLabel="Archiving…" danger onSubmit={onArchive} onClose={() => setArchiving(false)}>
+          <p className="muted">Everything that runs for it is stopped. You can restore it, or delete it for good, afterwards.</p>
+        </FormDialog>
       )}
       {deleting && project && (
         <DeleteProjectDialog project={project} onDeleted={() => void navigate('/projects', { replace: true })} onClose={() => setDeleting(false)} />

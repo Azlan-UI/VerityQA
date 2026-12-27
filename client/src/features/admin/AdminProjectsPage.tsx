@@ -45,7 +45,7 @@ export function AdminProjectsPage() {
             </select>
           </label>
         </ListToolbar>
-        {!data && !error && <Loading label="Loading projects..." shape="table" />}
+        {!data && !error && <Loading label="Loading projects…" shape="table" />}
         {data?.total === 0 && <p className="muted">No projects match.</p>}
         {data && data.total > 0 && (
           <>

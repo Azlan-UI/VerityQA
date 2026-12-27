@@ -135,7 +135,7 @@ export function DiscoveryPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!loaded && !error && (
-        <Loading label="Loading discovery..." />
+        <Loading label="Loading discovery…" />
       )}
 
       {loaded && !run && (

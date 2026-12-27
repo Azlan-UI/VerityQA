@@ -80,7 +80,7 @@ export function AuditLogPage() {
           {actorId && <button className="button button--secondary" onClick={showEveryone}>Show all users</button>}
         </div>
         {actorId && <p className="muted">Only what {data?.items[0]?.actor?.name ?? 'one user'} did.</p>}
-        {!data && !error && <Loading label="Loading the audit log..." shape="table" />}
+        {!data && !error && <Loading label="Loading the audit log…" shape="table" />}
         {data?.total === 0 && <p className="muted">Nothing was recorded for this selection.</p>}
         {data && data.total > 0 && (
           <>

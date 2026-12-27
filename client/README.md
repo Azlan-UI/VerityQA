@@ -49,6 +49,11 @@ secrets in them.
   without being done twice.
 - `Loading` shows the shape of what is coming, and `SearchField` searches when typing
   pauses.
+- `CaseTrail` on the overview of a project shows how far it has come and what to do next.
+  `progress.ts` works this out from the existing lists; it stores nothing.
+- Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the
+  left. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
+  motion" setting and with the switch in the user menu or on the sign-in page.
 
 ## Gateway
 

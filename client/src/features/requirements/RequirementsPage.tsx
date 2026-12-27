@@ -58,7 +58,7 @@ export function RequirementsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!list && !error && (
-        <Loading label="Loading requirements..." shape="table" />
+        <Loading label="Loading requirements…" shape="table" />
       )}
 
       {list && list.total === 0 && !filtered && (

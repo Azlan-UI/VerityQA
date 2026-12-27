@@ -9,7 +9,7 @@ export function ProtectedRoute() {
     return (
       <div className="page-loading" role="status" aria-live="polite">
         <div className="spinner" aria-hidden="true" />
-        <span>Loading session...</span>
+        <span>Loading session…</span>
       </div>
     )
   }

@@ -228,7 +228,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
       ) : (
         <label className="field"><span>Environment</span>
           <select className="input" required disabled={!targets} value={target?.environment.id ?? ''} onChange={(e) => chooseEnvironment(e.target.value)}>
-            {!targets && <option value="">Loading...</option>}
+            {!targets && <option value="">Loading…</option>}
             {targets?.map(({ connection, environment }) => (
               <option key={environment.id} value={environment.id}>
                 {connection.name}: {environment.name} ({environment.baseUrl}){isVerified({ environment }) ? '' : ', not verified'}
@@ -286,7 +286,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
             value=""
             onChange={(e) => void pick(e.target.value, (row) => setRequests((rows) => [...rows, row]))}
           >
-            <option value="">Add an endpoint...</option>
+            <option value="">Add an endpoint…</option>
             {endpointOptions(choices.items)}
           </select>
         )}

@@ -44,7 +44,7 @@ export function ConfirmEmail({ email, onConfirm, onBack }: ConfirmEmailProps) {
           <span className="field-hint">We sent a message to {email}. The code works for 15 minutes. Nothing there? Look in your spam folder.</span>
         </label>
         <button className="button" type="submit" disabled={submitting || code.length < 6}>
-          {submitting ? 'Checking...' : 'Confirm and create account'}
+          {submitting ? 'Checking…' : 'Confirm and create account'}
         </button>
         <button className="text-button" type="button" onClick={onBack}>Change the address or get a new code</button>
       </form>

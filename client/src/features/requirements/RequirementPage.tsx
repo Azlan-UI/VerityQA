@@ -86,7 +86,7 @@ export function RequirementPage() {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <Loading label="Loading requirement..." />
+          <Loading label="Loading requirement…" />
         )}
       </section>
     )

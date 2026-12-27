@@ -10,6 +10,7 @@ import { useLoad } from '../../hooks/useLoad'
 import { reportsApi } from '../../lib/apiClient'
 import type { PerformanceRunStatus, ReportOverview, TestRunStatus } from '../../types/api'
 import { RUN_STATUS as LOAD_STATUS } from '../performance/labels'
+import { ProjectLink } from '../projects/ProjectLink'
 import { describeQuality } from '../reports/labels'
 import { countTests, RUN_STATUS } from '../test-runs/labels'
 
@@ -29,13 +30,13 @@ export function DashboardPage() {
         />
       </div>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
-      {!data && !error && <Loading label="Loading dashboard..." shape="cards" />}
+      {!data && !error && <Loading label="Loading dashboard…" shape="cards" />}
       {data &&
         (data.projects.length === 0 ? (
           <div className="card empty-state">
             <h2 className="card__title">No projects yet</h2>
             <p className="muted">Create a project, connect your application and run your first tests.</p>
-            <div className="row-actions row-actions--center"><Link className="button" to="/projects">Create a project</Link></div>
+            <div className="row-actions row-actions--center"><Link className="button" to="/projects" state={{ create: true }}>Create a project</Link></div>
           </div>
         ) : (
           <div className="stack">
@@ -82,7 +83,7 @@ function ProjectCard({ project: { id, name, tests, lastRunAt } }: { project: Rep
   return (
     <article className="card project-card" data-tilt>
       <div className="card-heading">
-        <h2 className="card__title"><Link className="table-link" to={`/projects/${id}`}>{name}</Link></h2>
+        <h2 className="card__title"><ProjectLink id={id} name={name} /></h2>
         <StatusBadge tone={quality.tone}>{quality.label}</StatusBadge>
       </div>
       <div className="project-card__state">
@@ -96,7 +97,9 @@ function ProjectCard({ project: { id, name, tests, lastRunAt } }: { project: Rep
           <p className="field-hint">{lastRunAt ? `Last tested ${new Date(lastRunAt).toLocaleString()}` : 'Not tested yet'}</p>
         </div>
       </div>
-      {lastRunAt && <Link className="button button--secondary button--sm" to={`/projects/${id}/report`}>Open report</Link>}
+      {lastRunAt
+        ? <Link viewTransition className="button button--secondary button--sm" to={`/projects/${id}/report`}>Open report</Link>
+        : <Link viewTransition className="button button--secondary button--sm" to={`/projects/${id}`} state={{ name }}>Continue setup</Link>}
     </article>
   )
 }

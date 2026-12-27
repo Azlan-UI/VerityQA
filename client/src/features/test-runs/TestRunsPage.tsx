@@ -85,7 +85,7 @@ export function TestRunsPage() {
       />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!runs && !error && (
-        <Loading label="Loading test runs..." shape="table" />
+        <Loading label="Loading test runs…" shape="table" />
       )}
 
       {runs && runs.total === 0 && !status && (

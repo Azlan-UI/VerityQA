@@ -72,7 +72,7 @@ export function RequirementDialog({ projectId, requirement, onClose, onDone }: R
       <fieldset className="choices">
         <legend>Modules: the parts of the site to test</legend>
         {loadError && <p className="muted">{loadError}</p>}
-        {!known && !loadError && <p className="muted">Loading modules...</p>}
+        {!known && !loadError && <p className="muted">Loading modules…</p>}
         {known?.map((item) => (
           <label className="checkbox" key={item.module}>
             <input

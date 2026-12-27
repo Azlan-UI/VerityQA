@@ -13,7 +13,7 @@ export function DeleteProjectDialog({ project, onDeleted, onClose }: DeleteProje
     <FormDialog
       title={`Delete ${project.name} for good?`}
       submitLabel="Delete project"
-      savingLabel="Deleting..."
+      savingLabel="Deleting…"
       danger
       onSubmit={async () => {
         await projectsApi.removePermanently(project.id)

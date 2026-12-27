@@ -86,7 +86,7 @@ export function TestCasesPage() {
       )}
 
       {!list && !error && (
-        <Loading label="Loading test cases..." shape="table" />
+        <Loading label="Loading test cases…" shape="table" />
       )}
 
       {list && list.total === 0 && !filtered && (

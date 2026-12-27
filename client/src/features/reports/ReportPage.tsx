@@ -32,7 +32,7 @@ export function ReportPage() {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <Loading label="Loading report..." />
+          <Loading label="Loading report…" />
         )}
       </section>
     )

@@ -1,5 +1,5 @@
 interface LoadingProps {
-  /** Read out by screen readers, such as "Loading projects...". */
+  /** Read out by screen readers, such as "Loading projects…". */
   label: string
   /** The shape of what is coming, so that nothing jumps when it arrives. */
   shape?: 'table' | 'text' | 'cards'

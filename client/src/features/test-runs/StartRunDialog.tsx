@@ -83,7 +83,7 @@ export function StartRunDialog({ projectId, testCaseIds, environmentId, onClose 
               setConfirmed(false)
             }}
           >
-            {!targets && <option value="">Loading...</option>}
+            {!targets && <option value="">Loading…</option>}
             {targets?.map(({ connection, environment }) => (
               <option key={environment.id} value={environment.id}>
                 {connection.name}: {environment.name} ({environment.baseUrl})

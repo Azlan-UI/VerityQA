@@ -54,6 +54,8 @@ secrets in them.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the
   left. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
   motion" setting and with the switch in the user menu or on the sign-in page.
+- What leaves at the top while scrolling shrinks (`recede` in `motion.css`). It is CSS only;
+  browsers without scroll-driven animations just scroll.
 
 ## Gateway
 

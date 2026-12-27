@@ -185,8 +185,8 @@ Both are optional, free of charge, and set in `.env`; restart the server afterwa
 
 ### Online for free
 
-`render.yaml` puts the website, the API and the job queue on Render, with the database on
-Neon and the evidence files on Backblaze B2. The worker runs on a team member's computer
+`vercel.json` puts the website and the API on Vercel. The database is on Neon, the job queue
+on Aiven and the evidence files on Backblaze B2. The worker runs on a team member's computer
 with `npm run online:worker`. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ### Deployment with Docker
@@ -305,7 +305,7 @@ docs/                   Specification, plan, architecture and API notes
 .github/workflows/      Continuous integration
 docker-compose.yml      Local PostgreSQL and Redis
 docker-compose.prod.yml Deployment with a load balancer and backups
-render.yaml             Free online version, without the worker
+vercel.json             Free online version, without the worker
 scripts/                Backup and deployment
 .env.example            Environment template
 .env.online.example     Settings of a worker for the online version

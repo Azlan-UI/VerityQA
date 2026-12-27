@@ -230,10 +230,10 @@ backup container --> backups/ (daily, and before each deployment)
 ### The free online version
 
 ```text
-Browser --> Website (Render) --/api--> API (Render) --> PostgreSQL (Neon)
+Browser --> Website (Vercel) --/api--> API (Vercel) --> PostgreSQL (Neon)
                                         |      |
                                         |      +--> evidence bucket (Backblaze B2) <--+
-                                        +--> Redis (Render) <-- worker, k6, Ollama ---+
+                                        +--> Valkey (Aiven) <-- worker, k6, Ollama ---+
                                                                 (a team member's computer)
 ```
 
@@ -242,7 +242,7 @@ Browser --> Website (Render) --/api--> API (Render) --> PostgreSQL (Neon)
 - **Everything between computers is encrypted,** and the certificates are checked.
 - **The website passes `/api` on,** so the browser sees one address and the session cookie
   stays `SameSite=Strict`.
-- **The queue may forget its jobs,** because the free Redis keeps nothing on disk. PostgreSQL
+- **The queue may forget its jobs,** because its free plan promises nothing. PostgreSQL
   knows which runs wait, and `JobRecovery` queues them again when a worker or Redis starts.
 - **The API cannot ask Ollama,** so the worker writes its status to Redis every 10 seconds.
 - **A worker holds the keys of the online version.** Only group members run one.

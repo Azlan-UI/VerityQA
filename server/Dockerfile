@@ -9,7 +9,7 @@ COPY . .
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
 FROM node:24-bookworm-slim AS api
-ENV NODE_ENV=production
+ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
@@ -31,3 +31,6 @@ COPY --from=k6 /usr/bin/k6 /usr/local/bin/k6
 USER node
 HEALTHCHECK NONE
 CMD ["node", "dist/jobs/worker"]
+
+# A host that builds this file without naming a target gets the API.
+FROM api

@@ -63,6 +63,8 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '/api').replace(
 const SESSION_HINT = 'verityqa_signed_in'
 /** A little longer than the server's own limit, whose message says more. */
 const TIMEOUT_MS = 35_000
+/** Recordings of a test can be many megabytes, which takes minutes on a slow connection. */
+const FILE_TIMEOUT_MS = 5 * 60_000
 const RETRY_MS = 500
 const SERVER_DOWN = "VerityQA's server is not answering. Check that it is running, then try again."
 const TOO_SLOW = 'The server took too long to answer. Look whether the change was made before you try again.'
@@ -127,7 +129,7 @@ const isTimeout = (error: unknown) => error instanceof DOMException && error.nam
 /** crypto.randomUUID() is missing on addresses without HTTPS. */
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
 
-async function send(path: string, init: RequestInit = {}, auth = true): Promise<Response> {
+async function send(path: string, init: RequestInit = {}, auth = true, timeoutMs = TIMEOUT_MS): Promise<Response> {
   const headers = new Headers(init.headers)
   if (!headers.has('Accept')) headers.set('Accept', 'application/json')
   const hasBody = init.body !== undefined
@@ -143,7 +145,7 @@ async function send(path: string, init: RequestInit = {}, auth = true): Promise<
       ...init,
       headers,
       credentials: 'include',
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     })
   await waitUntilAwake(`${API_BASE_URL}/health/db`)
   const mayRepeat = auth && (init.method === undefined || init.method === 'POST')
@@ -511,7 +513,12 @@ export const planningApi = {
   },
 }
 
-const loadFile = async (path: string) => (await send(path)).blob()
+async function loadFile(path: string): Promise<Blob> {
+  const response = await send(path, {}, true, FILE_TIMEOUT_MS)
+  return response.blob().catch(() => {
+    throw new ApiError('The download was interrupted. Check your internet connection, then try again.')
+  })
+}
 
 export const testRunsApi = {
   list(projectId: string, { status, page, limit }: { status: string; page: number; limit: number }) {

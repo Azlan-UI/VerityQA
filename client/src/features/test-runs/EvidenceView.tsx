@@ -10,7 +10,7 @@ type Opened = { kind: 'SCREENSHOT'; url: string } | { kind: 'LOG'; text: string 
 /** Evidence needs the access token, so plain links cannot load it. */
 export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title: string }) {
   const [opened, setOpened] = useState<Opened | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [loadingId, setLoadingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const url = opened?.kind === 'SCREENSHOT' ? opened.url : null
 
@@ -24,7 +24,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
       setOpened(null)
       return
     }
-    setBusy(true)
+    setLoadingId(id)
     setError(null)
     try {
       const file = await testRunsApi.loadEvidence(id)
@@ -38,7 +38,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to load the file.')
     } finally {
-      setBusy(false)
+      setLoadingId(null)
     }
   }
 
@@ -51,11 +51,11 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
           <button
             key={item.id}
             className="button button--secondary button--sm"
-            disabled={busy}
+            disabled={loadingId !== null}
             aria-expanded={item.kind === 'TRACE' ? undefined : opened?.kind === item.kind}
             onClick={() => void open(item)}
           >
-            {item.kind === 'TRACE' ? 'Download trace' : `${opened?.kind === item.kind ? 'Hide' : 'Show'} ${LABELS[item.kind].toLowerCase()}`}
+            {item.id === loadingId ? 'Loading...' : item.kind === 'TRACE' ? 'Download trace' : `${opened?.kind === item.kind ? 'Hide' : 'Show'} ${LABELS[item.kind].toLowerCase()}`}
           </button>
         ))}
       </div>

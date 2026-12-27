@@ -3,7 +3,7 @@ import type { FailureAnalysis } from '../../types/api'
 
 export function AiAnalysis({ analysis }: { analysis: FailureAnalysis }) {
   if (analysis.status === 'QUEUED') {
-    return <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>The AI model is looking at the results...</span></div>
+    return <div className="page-loading"><div className="spinner" aria-hidden="true" /><span>The AI model is looking at the results…</span></div>
   }
   if (analysis.status === 'FAILED') {
     return <div className="alert alert--danger" role="alert">{analysis.error}</div>

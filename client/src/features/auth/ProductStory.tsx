@@ -1,4 +1,5 @@
 import { CaseIcon } from '../../components/visuals/CaseIcon'
+import { RedThread } from '../../components/visuals/RedThread'
 import { ToolLogo, type Tool } from '../../components/visuals/ToolLogo'
 
 const STEPS = [
@@ -35,11 +36,14 @@ export function ProductStory() {
     <div className="story">
       <section id="how-it-works" className="story__part" aria-labelledby="story-steps">
         <h2 id="story-steps">From “I think it works” to “here is the proof”</h2>
-        <ol className="story__steps">
-          {STEPS.map(({ icon, title, text }) => (
-            <li key={title} className="card"><CaseIcon name={icon} /><h3>{title}</h3><p>{text}</p></li>
-          ))}
-        </ol>
+        <div className="story__board">
+          <RedThread />
+          <ol className="story__steps">
+            {STEPS.map(({ icon, title, text }) => (
+              <li key={title} className="card"><CaseIcon name={icon} /><h3>{title}</h3><p>{text}</p></li>
+            ))}
+          </ol>
+        </div>
       </section>
       <section className="story__part" aria-labelledby="story-checks">
         <h2 id="story-checks">Every question your users would ask, asked first</h2>

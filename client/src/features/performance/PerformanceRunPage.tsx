@@ -113,7 +113,7 @@ function RunDetails({ runId }: { runId: string }) {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <Loading label="Loading performance test..." />
+          <Loading label="Loading performance test…" />
         )}
       </section>
     )

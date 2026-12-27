@@ -87,7 +87,7 @@ export function ProductPreview() {
         ))}
         <span className="preview__file">{file}</span>
       </div>
-      <pre className="preview__code"><code>{highlight(code)}</code></pre>
+      <pre className="preview__code" key={file}><code>{highlight(code)}</code></pre>
       <div className="preview__run" key={open}>
         <ul>
           {results.map(({ ok, text, note }) => (

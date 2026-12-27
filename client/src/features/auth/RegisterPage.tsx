@@ -153,7 +153,7 @@ export function RegisterPage() {
         </PasswordField>
         <PasswordField label="Repeat password" value={values.repeat} onChange={change('repeat')} onBlur={leave('repeat')} autoComplete="new-password" error={shown('repeat')} visible={readable} hint={readable && password && !problems.repeat ? 'Save this password before you go on, for example in your browser.' : undefined} />
         <button className="button" type="submit" disabled={submitting}>
-          {submitting ? 'Creating account...' : 'Create account'}
+          {submitting ? 'Creating account…' : 'Create account'}
         </button>
       </form>
       <GoogleButton disabled={submitting} />

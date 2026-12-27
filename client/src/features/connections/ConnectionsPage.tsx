@@ -121,7 +121,7 @@ export function ConnectionsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!data && !error && (
-        <Loading label="Loading connections..." shape="cards" />
+        <Loading label="Loading connections…" shape="cards" />
       )}
 
       {data?.total === 0 && (

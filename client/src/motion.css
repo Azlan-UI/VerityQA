@@ -4,9 +4,14 @@
  */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.645, 0.045, 0.355, 1);
 }
 
 @keyframes rise { from { opacity:0; translate:0 10px; } }
+/* A page comes from the side on which it lies along the way (travel.ts), and the old one makes room. */
+@keyframes arrive { from { opacity:0; translate:var(--arrive-x,0) var(--arrive-y,10px); } }
+:root[data-travel='forward'] { --arrive-x:18px; --arrive-y:0; --leave-x:-12px; --leave-y:0; }
+:root[data-travel='back'] { --arrive-x:-18px; --arrive-y:0; --leave-x:12px; --leave-y:0; }
 @keyframes fade { from { opacity:0; } }
 @keyframes pop { from { opacity:0; scale:0.96; } }
 
@@ -21,20 +26,44 @@
 @keyframes rain { from { transform:translate(3px,-10px); opacity:0; } 30%, 70% { opacity:1; } to { transform:translate(-12px,42px); opacity:0; } }
 
 /* A screen arrives in order: heading first, then its parts. */
-.page-header { animation:rise 280ms var(--ease-out) backwards; }
+.page-header { animation:arrive 280ms var(--ease-out) backwards; }
 .app-content > section > .card,
 .app-content > section > .stack > *,
-.app-content .card-grid > * { animation:rise 300ms var(--ease-out) backwards; }
-.app-content > section > .stack > :nth-child(2), .card-grid > :nth-child(2) { animation-delay:45ms; }
-.app-content > section > .stack > :nth-child(3), .card-grid > :nth-child(3) { animation-delay:90ms; }
-.app-content > section > .stack > :nth-child(n+4), .card-grid > :nth-child(n+4) { animation-delay:135ms; }
+.app-content .card-grid > * { animation:arrive 300ms var(--ease-out) backwards; }
+.app-content > section > .stack > :nth-child(2), .card-grid > :nth-child(2) { animation-delay:45ms, 0s; }
+.app-content > section > .stack > :nth-child(3), .card-grid > :nth-child(3) { animation-delay:90ms, 0s; }
+.app-content > section > .stack > :nth-child(n+4), .card-grid > :nth-child(n+4) { animation-delay:135ms, 0s; }
+
+/*
+ * What leaves at the top while scrolling shrinks and moves ahead, and uncovers what follows.
+ * Only the last 280px of a part count, so that a long table stays still while it is read.
+ */
+@keyframes recede { 40% { opacity:1; } to { opacity:0.15; scale:0.9; translate:0 -28px; } }
+@supports (animation-timeline:view()) {
+  .page-header:not(.dashboard-hero *),
+  .dashboard-hero,
+  .app-content > section > .card,
+  .app-content > section > .stack > :not(.card-grid,.detail-grid),
+  .app-content :is(.card-grid,.detail-grid) > * {
+    transform-origin:50% 100%;
+    animation:arrive 300ms var(--ease-out) backwards, recede linear forwards;
+    animation-timeline:auto, view(block var(--header,0px) 0px);
+    animation-range:normal, exit max(0%, 100% - 280px) exit 100%;
+  }
+  /* The header of the app covers the top of the page. */
+  @media (min-width:861px) { .app-content { --header:80px; } }
+}
 
 /* The page that is left fades out below the one that arrives. */
 .app-content { view-transition-name:page; }
 ::view-transition-old(root), ::view-transition-new(root), ::view-transition-new(page) { animation:none; }
 ::view-transition-group(page) { animation-duration:140ms; }
-::view-transition-old(page) { animation:leave 140ms ease-in both; }
-@keyframes leave { to { opacity:0; translate:0 -6px; } }
+::view-transition-old(page) { animation:leave 140ms ease-out both; }
+@keyframes leave { to { opacity:0; translate:var(--leave-x,0) var(--leave-y,-6px); } }
+
+/* The name on a folder grows into the heading of its project. */
+::view-transition-group(project-name) { animation-duration:280ms; animation-timing-function:var(--ease-in-out); }
+::view-transition-old(project-name), ::view-transition-new(project-name) { width:auto; height:100%; }
 
 /* Not at once, because most answers arrive before anyone could see it. */
 .skeleton { animation:fade 200ms 120ms ease-out backwards; }
@@ -47,8 +76,12 @@
 @keyframes grow { from { transform:scaleY(0); } }
 
 .user-menu__dropdown { transform-origin:top right; animation:pop 160ms var(--ease-out); }
-.modal[open], .dialog-backdrop > .dialog { animation:pop 220ms var(--ease-out); }
-.modal::backdrop, .dialog-backdrop { animation:fade 220ms var(--ease-out); }
+.modal[open] { animation:pop 220ms var(--ease-out); }
+.modal::backdrop { animation:fade 220ms var(--ease-out); }
+.modal--closing[open] { animation:put-away 140ms var(--ease-out) forwards; }
+.modal--closing::backdrop { animation:fade-out 140ms var(--ease-out) forwards; }
+@keyframes put-away { to { opacity:0; scale:0.97; } }
+@keyframes fade-out { to { opacity:0; } }
 .alert { animation:rise 220ms var(--ease-out); }
 .result-card__body { animation:fade 220ms ease-out; }
 
@@ -66,6 +99,13 @@
 /* A result is stamped on the file. */
 .status-badge { animation:stamp 240ms 180ms var(--ease-out) backwards; }
 @keyframes stamp { from { opacity:0; scale:1.5; rotate:-6deg; } }
+
+/* In a list, people read the results again and again. */
+.data-table .status-badge { animation:none; }
+
+/* The thread is hung first, then each step that is done gets its seal. */
+.trail__step--done .trail__pin { animation:seal 260ms calc(120ms + var(--step) * 110ms) var(--ease-out) backwards; }
+@keyframes seal { from { opacity:0; scale:1.25; } }
 
 /* The house: its rooms light up in their order. */
 .bay .room__frame, .bay .room__plate { animation:rise 340ms calc(60ms + var(--bay) * 55ms) var(--ease-out) backwards; }
@@ -89,7 +129,7 @@
 /* The door of 221B opens, and the visitor walks in. */
 .baker-street--enter .front-door { animation:unlock 420ms ease-in-out both; }
 .baker-street--enter .street { animation:walk-in 760ms cubic-bezier(0.6,0,0.75,0.4) both; }
-.baker-street--enter .lens, .baker-street--enter .baker-street__detective, .auth-shell--enter .auth-stage, .auth-shell--enter .auth-card, .auth-shell--enter .preview, .auth-shell--enter + .story { animation:step-aside 260ms ease-in both; }
+.baker-street--enter .lens, .baker-street--enter .baker-street__detective, .auth-shell--enter .auth-stage, .auth-shell--enter .auth-card, .auth-shell--enter .preview, .auth-shell--enter + .story { animation:step-aside 260ms ease-out both; }
 @keyframes unlock { to { transform:scaleX(0.14) skewY(-5deg); } }
 @keyframes walk-in { 25% { transform:none; } to { transform:scale(5); } }
 @keyframes step-aside { to { opacity:0; } }

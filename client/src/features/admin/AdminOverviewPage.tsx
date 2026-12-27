@@ -37,7 +37,7 @@ export function AdminOverviewPage() {
     <div className="stack">
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!error && (!system.data || !summary.data) && (
-        <Loading label="Checking the system..." />
+        <Loading label="Checking the system…" />
       )}
       {system.data && <Services status={system.data} />}
       {summary.data && <Counts summary={summary.data} />}

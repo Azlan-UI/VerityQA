@@ -64,7 +64,7 @@ export function PageDialog({ page, onClose }: { page: DiscoveredPage; onClose: (
       <p className="muted endpoint-path">{page.url}</p>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {!details && !error && (
-        <Loading label="Loading page..." />
+        <Loading label="Loading page…" />
       )}
       {details && (
         <div className="stack">

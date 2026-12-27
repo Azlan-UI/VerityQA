@@ -98,7 +98,7 @@ export function ApiEndpointsPage() {
       )}
 
       {!loaded && !error && (
-        <Loading label="Loading endpoints..." shape="table" />
+        <Loading label="Loading endpoints…" shape="table" />
       )}
 
       {loaded && data.total === 0 && !filtered && (

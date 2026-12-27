@@ -71,7 +71,7 @@ export function LoginPage() {
           hint="Your VerityQA password, not the one of a site you test."
         />
         <button className="button" type="submit" disabled={submitting}>
-          {submitting ? 'Signing in...' : 'Sign in'}
+          {submitting ? 'Signing in…' : 'Sign in'}
         </button>
       </form>
       <GoogleButton disabled={submitting} from={from} />

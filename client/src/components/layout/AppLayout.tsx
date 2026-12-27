@@ -1,17 +1,23 @@
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useLayoutEffect, useRef } from 'react'
+import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { BrandMark } from '../visuals/CaseIcon'
-import { isMotionOn, setMotion } from '../../lib/motion'
 import { punchlineFor } from './punchlines'
 import { ProjectNav } from './ProjectNav'
+import { directionOf } from './travel'
+import { UserMenu } from './UserMenu'
 
 export function AppLayout() {
-  const { user, logout } = useAuth()
-  const navigate = useNavigate()
+  const { user } = useAuth()
   const { pathname } = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [motionOn, setMotionOn] = useState(isMotionOn)
+  const last = useRef(pathname)
+
+  // Before the new page is painted, so that both pages move the same way.
+  useLayoutEffect(() => {
+    if (last.current === pathname) return
+    document.documentElement.dataset.travel = directionOf(last.current, pathname)
+    last.current = pathname
+  }, [pathname])
 
   const navItems = [
     { to: '/', label: 'Dashboard', end: true },
@@ -19,19 +25,9 @@ export function AppLayout() {
     ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Administration', end: false }] : []),
   ]
 
-  async function onLogout() {
-    setMenuOpen(false)
-    await logout()
-    navigate('/login', { replace: true })
-  }
-
-  function toggleMotion() {
-    setMotion(!motionOn)
-    setMotionOn(!motionOn)
-  }
-
   return (
     <div className="app-shell">
+      <ScrollRestoration />
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>
@@ -67,7 +63,7 @@ export function AppLayout() {
 
       <div className="app-body">
         <header className="app-header">
-          <div>
+          <div className="app-header__place">
             <p className="app-header__label">VerityQA workspace</p>
             <p className="app-header__value">
               {user?.role === 'ADMIN' ? 'Administrator' : 'Developer'} dashboard
@@ -77,35 +73,7 @@ export function AppLayout() {
             <span className="environment-tag">
               {import.meta.env.DEV ? 'Local development' : 'Production build'}
             </span>
-            <div className="user-menu">
-              <button
-                type="button"
-                className="user-menu__button"
-                aria-label={`${user?.name ?? 'Account'} ${user?.role ?? ''}`}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((v) => !v)}
-              >
-                <span className="user-avatar" aria-hidden="true">
-                  {(user?.name || 'U').slice(0, 1).toUpperCase()}
-                </span>
-                <span className="user-menu__meta">
-                  <span className="user-menu__name">{user?.name}</span>
-                  <span className="user-menu__role">{user?.role}</span>
-                </span>
-              </button>
-              {menuOpen && (
-                <div className="user-menu__dropdown" role="menu">
-                  <div className="user-menu__email">{user?.email}</div>
-                  <button type="button" role="menuitemcheckbox" aria-checked={motionOn} className="user-menu__item user-menu__switch" onClick={toggleMotion}>
-                    Animations <span aria-hidden="true">{motionOn ? 'On' : 'Off'}</span>
-                  </button>
-                  <button type="button" role="menuitem" className="user-menu__item" onClick={onLogout}>
-                    Sign out
-                  </button>
-                </div>
-              )}
-            </div>
+            <UserMenu />
           </div>
         </header>
 

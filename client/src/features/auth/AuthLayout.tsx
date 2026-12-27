@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { BakerStreet } from '../../components/visuals/BakerStreet'
 import { BrandMark } from '../../components/visuals/CaseIcon'
+import { useMotion } from '../../hooks/useMotion'
 import './auth.css'
 import { ProductPreview } from './ProductPreview'
 import { ProductStory } from './ProductStory'
@@ -18,6 +19,8 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ title, description, footer, children, entering }: AuthLayoutProps) {
+  const [motionOn, toggleMotion] = useMotion()
+
   // Whoever scrolled down here still starts at the top of the next page.
   useEffect(() => () => window.scrollTo(0, 0), [])
 
@@ -42,6 +45,7 @@ export function AuthLayout({ title, description, footer, children, entering }: A
         <ProductPreview />
       </div>
       <ProductStory />
+      <button type="button" className="motion-switch" onClick={toggleMotion}>{motionOn ? 'Pause animations' : 'Play animations'}</button>
     </main>
   )
 }

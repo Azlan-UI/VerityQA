@@ -71,7 +71,7 @@ export function TestCasePage() {
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
-          <Loading label="Loading test case..." />
+          <Loading label="Loading test case…" />
         )}
       </section>
     )

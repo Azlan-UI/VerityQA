@@ -55,7 +55,7 @@ export function EvidenceView({ evidence, title }: { evidence: Evidence[]; title:
             aria-expanded={item.kind === 'TRACE' ? undefined : opened?.kind === item.kind}
             onClick={() => void open(item)}
           >
-            {item.id === loadingId ? 'Loading...' : item.kind === 'TRACE' ? 'Download trace' : `${opened?.kind === item.kind ? 'Hide' : 'Show'} ${LABELS[item.kind].toLowerCase()}`}
+            {item.id === loadingId ? 'Loading…' : item.kind === 'TRACE' ? 'Download trace' : `${opened?.kind === item.kind ? 'Hide' : 'Show'} ${LABELS[item.kind].toLowerCase()}`}
           </button>
         ))}
       </div>

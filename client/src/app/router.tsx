@@ -10,7 +10,7 @@ import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 export const router = createBrowserRouter([
   {
     errorElement: <LoadErrorPage />,
-    hydrateFallbackElement: <p className="page-loading" role="status">Loading...</p>,
+    hydrateFallbackElement: <p className="page-loading" role="status">Loading…</p>,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', lazy: async () => ({ Component: (await import('../features/auth/RegisterPage')).RegisterPage }) },

@@ -41,7 +41,7 @@ interface ComparisonProps {
 }
 
 const Waiting = ({ error }: { error: string | null }) =>
-  error ? <div className="alert alert--danger" role="alert">{error}</div> : <p className="muted" role="status">Comparing...</p>
+  error ? <div className="alert alert--danger" role="alert">{error}</div> : <p className="muted" role="status">Comparing…</p>
 
 export function TestRunComparison({ projectId, from, to }: ComparisonProps) {
   const load = useCallback(() => reportsApi.compareTestRuns(projectId, from, to), [projectId, from, to])

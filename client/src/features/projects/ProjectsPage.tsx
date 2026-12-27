@@ -1,5 +1,6 @@
-﻿import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
@@ -9,6 +10,7 @@ import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 import { canDelete } from './canDelete'
 import { DeleteProjectDialog } from './DeleteProjectDialog'
+import { ProjectLink } from './ProjectLink'
 
 interface ProjectFormState {
   name: string
@@ -21,6 +23,8 @@ const emptyForm: ProjectFormState = { name: '', description: '', status: 'ACTIVE
 export function ProjectsPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
+  /** The dashboard sends people here to create their first project. */
+  const wantsNew = (useLocation().state as { create?: boolean } | null)?.create === true
   const [items, setItems] = useState<Project[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -30,10 +34,9 @@ export function ProjectsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const [dialogOpen, setDialogOpen] = useState(false)
+  const [dialogOpen, setDialogOpen] = useState(wantsNew)
   const [editing, setEditing] = useState<Project | null>(null)
   const [form, setForm] = useState<ProjectFormState>(emptyForm)
-  const [saving, setSaving] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState<Project | null>(null)
   const [deleting, setDeleting] = useState<Project | null>(null)
 
@@ -74,31 +77,27 @@ export function ProjectsPage() {
     setDialogOpen(true)
   }
 
-  async function onSave(e: FormEvent) {
-    e.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim(),
-        status: form.status,
-      }
-      if (editing) {
-        await projectsApi.update(editing.id, payload)
-        setNotice('Project updated.')
-      } else {
-        const { id } = await projectsApi.create(payload)
-        void navigate(`/projects/${id}`)
-        return
-      }
+  function closeForm() {
+    setDialogOpen(false)
+    // Otherwise a reload would open the dialog again.
+    if (wantsNew) void navigate('.', { replace: true })
+  }
+
+  async function onSave() {
+    const payload = {
+      name: form.name.trim(),
+      description: form.description.trim(),
+      status: form.status,
+    }
+    if (editing) {
+      await projectsApi.update(editing.id, payload)
+      setNotice('Project updated.')
       setDialogOpen(false)
       setEditing(null)
       await load()
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save project.')
-    } finally {
-      setSaving(false)
+    } else {
+      const { id, name } = await projectsApi.create(payload)
+      void navigate(`/projects/${id}`, { state: { name }, viewTransition: true, replace: wantsNew })
     }
   }
 
@@ -163,7 +162,7 @@ export function ProjectsPage() {
 
       <div className="card table-card">
         {loading && items.length === 0 ? (
-          <Loading label="Loading projects..." shape="table" />
+          <Loading label="Loading projects…" shape="table" />
         ) : error && items.length === 0 ? (
           <div className="empty-state">
             <h2 className="card__title">Your projects could not be loaded</h2>
@@ -192,7 +191,7 @@ export function ProjectsPage() {
                   {items.map((p) => (
                     <tr key={p.id}>
                       <td>
-                        <Link className="table-link" to={`/projects/${p.id}`}>{p.name}</Link>
+                        <ProjectLink id={p.id} name={p.name} />
                         {p.description && <div className="table-subtext">{p.description}</div>}
                         {p.archivedByAdmin && <div className="table-subtext">Archived by an administrator</div>}
                       </td>
@@ -200,7 +199,7 @@ export function ProjectsPage() {
                       <td>{new Date(p.updatedAt).toLocaleString()}</td>
                       <td>
                         <div className="row-actions">
-                          <Link className="button button--sm" aria-label={`Open ${p.name}`} to={`/projects/${p.id}`}>Open</Link>
+                          <Link viewTransition className="button button--sm" aria-label={`Open ${p.name}`} to={`/projects/${p.id}`} state={{ name: p.name }}>Open</Link>
                           <button className="button button--secondary button--sm" onClick={() => openEdit(p)}>Edit</button>
                           {p.status === 'ACTIVE' && <button className="button button--danger button--sm" onClick={() => setConfirmArchive(p)}>Archive</button>}
                           {canDelete(p, user) && <button className="button button--danger button--sm" onClick={() => setDeleting(p)}>Delete</button>}
@@ -223,45 +222,29 @@ export function ProjectsPage() {
       </div>
 
       {dialogOpen && (
-        <div className="dialog-backdrop" role="dialog" aria-modal="true">
-          <div className="dialog card">
-            <h2 className="card__title">{editing ? 'Edit project' : 'Create project'}</h2>
-            <form className="form-grid" onSubmit={onSave}>
-              <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} />
-                <span className="field-hint">The website or app you are testing, such as "University website". Use one project for each.</span>
-              </label>
-              <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} />
-                <span className="field-hint">Optional. What the site does and what you want to test on it.</span>
-              </label>
-              <label className="field"><span>Status</span>
-                <select className="input" value={form.status} disabled={!!editing?.archivedByAdmin && user?.role !== 'ADMIN'} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
-                  <option value="ACTIVE">ACTIVE</option>
-                  <option value="ARCHIVED">ARCHIVED</option>
-                </select>
-                <span className="field-hint">Active: you can work on it. Archived: kept for its history, but no longer in use.</span>
-              </label>
-              <div className="dialog-actions">
-                <button type="button" className="button button--secondary" onClick={() => setDialogOpen(false)}>Cancel</button>
-                <button type="submit" className="button" disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <FormDialog title={editing ? 'Edit project' : 'Create project'} submitLabel={editing ? 'Save changes' : 'Create project'} onSubmit={onSave} onClose={closeForm}>
+          <label className="field"><span>Name</span><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required minLength={2} maxLength={160} />
+            <span className="field-hint">The website or app you are testing, such as "University website". Use one project for each.</span>
+          </label>
+          <label className="field"><span>Description</span><textarea className="input" rows={4} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} maxLength={2000} />
+            <span className="field-hint">Optional. What the site does and what you want to test on it.</span>
+          </label>
+          <label className="field"><span>Status</span>
+            <select className="input" value={form.status} disabled={!!editing?.archivedByAdmin && user?.role !== 'ADMIN'} onChange={(e) => setForm({ ...form, status: e.target.value as ProjectStatus })}>
+              <option value="ACTIVE">ACTIVE</option>
+              <option value="ARCHIVED">ARCHIVED</option>
+            </select>
+            <span className="field-hint">Active: you can work on it. Archived: kept for its history, but no longer in use.</span>
+          </label>
+        </FormDialog>
       )}
 
       {deleting && <DeleteProjectDialog project={deleting} onDeleted={() => onDeleted(deleting.name)} onClose={() => setDeleting(null)} />}
 
       {confirmArchive && (
-        <div className="dialog-backdrop" role="dialog" aria-modal="true">
-          <div className="dialog card">
-            <h2 className="card__title">Archive project</h2>
-            <p className="muted">Archive "{confirmArchive.name}"? Everything that runs for it is stopped. You can restore it, or delete it for good, afterwards.</p>
-            <div className="dialog-actions">
-              <button type="button" className="button button--secondary" onClick={() => setConfirmArchive(null)}>Cancel</button>
-              <button type="button" className="button button--danger" onClick={() => void onArchive(confirmArchive)}>Archive</button>
-            </div>
-          </div>
-        </div>
+        <FormDialog title={`Archive ${confirmArchive.name}?`} submitLabel="Archive project" danger onSubmit={() => onArchive(confirmArchive)} onClose={() => setConfirmArchive(null)}>
+          <p className="muted">Everything that runs for it is stopped. You can restore it, or delete it for good, afterwards.</p>
+        </FormDialog>
       )}
     </section>
   )

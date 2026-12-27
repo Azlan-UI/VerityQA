@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Pagination } from '../../components/common/Pagination'
 import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
 import { useList } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
@@ -31,7 +32,7 @@ export function AdminProjectsPage() {
 
   return (
     <>
-      {notice && <div className="alert alert--success" role="status">{notice}</div>}
+      <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <p className="muted">You can see and archive every project, but only its owner can open it, change it or run tests.</p>
       <div className="card table-card">
@@ -58,7 +59,7 @@ export function AdminProjectsPage() {
                     return (
                       <tr key={id}>
                         <td>
-                          {owner.id === me?.id ? <Link className="table-link" to={`/projects/${id}`}>{name}</Link> : name}
+                          {owner.id === me?.id ? <Link viewTransition className="table-link" to={`/projects/${id}`}>{name}</Link> : name}
                           {description && <div className="table-subtext">{description}</div>}
                         </td>
                         <td>

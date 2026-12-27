@@ -124,7 +124,7 @@ export function DraftingCard({ requirement }: { requirement: Requirement }) {
         <button className="button" disabled={busy || active || !ai?.ready} onClick={() => void draftWithAi()}>Draft with AI</button>
         <button className="button button--secondary" disabled={busy || active} onClick={() => void addTemplates()}>Use templates</button>
         {active && <button className="button button--secondary" disabled={busy} onClick={() => void cancel()}>Cancel</button>}
-        <Link className="button button--secondary" to={`/projects/${projectId}/test-cases?requirementId=${id}`}>
+        <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/test-cases?requirementId=${id}`}>
           {total ? 'Review test cases' : 'Write one yourself'}
         </Link>
       </div>

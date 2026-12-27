@@ -76,7 +76,7 @@ export function RunCard({ run, onCancelled }: RunCardProps) {
             {summary.endpointsSeen === 0
               ? 'The pages made no API calls that VerityQA could record.'
               : `API calls found: ${summary.endpointsSeen} (${summary.endpointsAdded} new).`}{' '}
-            <Link to={`/projects/${run.projectId}/api-endpoints`}>View API endpoints</Link>
+            <Link viewTransition to={`/projects/${run.projectId}/api-endpoints`}>View API endpoints</Link>
           </p>
           {summary.stoppedBy && <p className="muted">{STOPPED_BY[summary.stoppedBy]}</p>}
           <Names

@@ -28,7 +28,7 @@ export function ReportPage() {
   if (!data) {
     return (
       <section>
-        <PageHeader eyebrow="Report" title="Project report" description="" />
+        <PageHeader icon="report" eyebrow="Report" title="Project report" description="" />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -43,6 +43,7 @@ export function ReportPage() {
   return (
     <section>
       <PageHeader
+        icon="report"
         eyebrow="Report"
         title={summary.projectName}
         description={
@@ -92,7 +93,7 @@ export function ReportPage() {
                 : 'Approve a test case and run it. The report fills up after the first run.'}
             </p>
             <div className="row-actions row-actions--center">
-              <Link className="button" to={`/projects/${projectId}/${summary.tests.approved > 0 ? 'test-runs' : 'test-cases'}`}>
+              <Link viewTransition className="button" to={`/projects/${projectId}/${summary.tests.approved > 0 ? 'test-runs' : 'test-cases'}`}>
                 {summary.tests.approved > 0 ? 'Go to test runs' : 'Go to test cases'}
               </Link>
             </div>

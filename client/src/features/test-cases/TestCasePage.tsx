@@ -63,11 +63,11 @@ export function TestCasePage() {
     setDialog(null)
   }
 
-  const back = <Link className="button button--secondary" to={`/projects/${projectId}/test-cases`}>All test cases</Link>
+  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/test-cases`}>All test cases</Link>
   if (!testCase) {
     return (
       <section>
-        <PageHeader eyebrow="Test cases" title="Test case" description="" actions={back} />
+        <PageHeader icon="test-cases" eyebrow="Test cases" title="Test case" description="" actions={back} />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -84,6 +84,7 @@ export function TestCasePage() {
   return (
     <section>
       <PageHeader
+        icon="test-cases"
         eyebrow="Test case"
         title={testCase.title}
         description={testCase.description ?? ''}
@@ -110,7 +111,7 @@ export function TestCasePage() {
                 <button className="button" disabled={busy || missing.length > 0} onClick={() => void approve()}>Approve</button>
               )}
               {status === 'APPROVED' && (
-                <Link className="button" to={`/projects/${projectId}/test-runs?testCaseId=${testCaseId}`}>Run this test</Link>
+                <Link viewTransition className="button" to={`/projects/${projectId}/test-runs?testCaseId=${testCaseId}`}>Run this test</Link>
               )}
               {status !== 'REJECTED' && (
                 <button className="button button--secondary" disabled={busy} onClick={() => setDialog('reject')}>Reject</button>
@@ -128,7 +129,7 @@ export function TestCasePage() {
             <div><dt>Created</dt><dd>{new Date(testCase.createdAt).toLocaleString()}</dd></div>
             {testCase.reviewedAt && <div><dt>Reviewed</dt><dd>{new Date(testCase.reviewedAt).toLocaleString()}</dd></div>}
             {requirementId && (
-              <div><dt>Requirement</dt><dd><Link className="table-link" to={`/projects/${projectId}/requirements/${requirementId}`}>View requirement</Link></dd></div>
+              <div><dt>Requirement</dt><dd><Link viewTransition className="table-link" to={`/projects/${projectId}/requirements/${requirementId}`}>View requirement</Link></dd></div>
             )}
             {testCase.evidence.length > 0 && (
               <div><dt>Based on</dt><dd className="endpoint-path">{testCase.evidence.map(({ label }) => label).join(', ')}</dd></div>

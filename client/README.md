@@ -50,9 +50,14 @@ secrets in them.
 - `Loading` shows the shape of what is coming, and `SearchField` searches when typing
   pauses.
 - `CaseTrail` on the overview of a project shows how far it has come and what to do next.
-  `progress.ts` works this out from the existing lists; it stores nothing.
+  `progress.ts` works this out from the existing lists; it stores nothing. `CaseThread` shows
+  the same in one line above every other page of the project, and the dashboard shows it for
+  the project that was opened last in this browser. Both load again after every change
+  (`DATA_CHANGED`) and every few seconds while something runs.
+- `Toast` says that something worked, without moving the page. Errors stay on the page.
+- `PageHeader` also names the browser tab.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the
-  left. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
+  left, so every link inside the app has `viewTransition`. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
   motion" setting and with the switch in the user menu or on the sign-in page.
 - What leaves at the top while scrolling shrinks (`recede` in `motion.css`). It is CSS only;
   browsers without scroll-driven animations just scroll.

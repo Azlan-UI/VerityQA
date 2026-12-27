@@ -55,7 +55,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
                 {problems.map((problem) => (
                   <tr key={problem.testCaseId}>
                     <td>
-                      <Link className="table-link" to={`/projects/${projectId}/test-runs/${problem.testRunId}`}>{problem.title}</Link>
+                      <Link viewTransition className="table-link" to={`/projects/${projectId}/test-runs/${problem.testRunId}`}>{problem.title}</Link>
                       <div className="table-subtext">{problem.module}{problem.errorSummary && `: ${problem.errorSummary}`}</div>
                     </td>
                     <td><StatusBadge tone={RESULT_STATUS[problem.status].tone}>{RESULT_STATUS[problem.status].label}</StatusBadge></td>
@@ -105,7 +105,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
           </div>
           <p className="prose">{describeLoad(performance)}</p>
           <p className="field-hint">
-            <Link to={`/projects/${projectId}/performance-runs/${performance.id}`}>
+            <Link viewTransition to={`/projects/${projectId}/performance-runs/${performance.id}`}>
               {LOAD_TYPES[performance.type].label} test of {new Date(performance.createdAt).toLocaleString()}
             </Link>
             . It describes that test only and does not promise how the application behaves in production.
@@ -152,7 +152,7 @@ function Endpoints({ projectId, endpoints, total }: { projectId: string; endpoin
                     {performance ? (
                       <>
                         <td>
-                          <Link className="table-link" to={`/projects/${projectId}/performance-runs/${performance.runId}`}>{formatMs(performance.p95Ms)}</Link>
+                          <Link viewTransition className="table-link" to={`/projects/${projectId}/performance-runs/${performance.runId}`}>{formatMs(performance.p95Ms)}</Link>
                           <div className="table-subtext">Pass mark {performance.passed ? 'met' : 'missed'}</div>
                         </td>
                         <td>{performance.errorPercent}%</td>

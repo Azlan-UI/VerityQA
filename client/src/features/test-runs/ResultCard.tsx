@@ -98,7 +98,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
           </div>
         )}
         {result.testCaseId && (
-          <Link className="table-link no-print" to={`/projects/${projectId}/test-cases/${result.testCaseId}`}>Open the test case</Link>
+          <Link viewTransition className="table-link no-print" to={`/projects/${projectId}/test-cases/${result.testCaseId}`}>Open the test case</Link>
         )}
       </div>
     </details>

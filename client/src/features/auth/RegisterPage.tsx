@@ -103,7 +103,7 @@ export function RegisterPage() {
         entering={entering}
         title="Check your email"
         description="Enter the code we sent you to finish."
-        footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
+        footer={<>Already have an account? <Link viewTransition to="/login" state={{ settled: true }}>Sign in</Link></>}
       >
         <ConfirmEmail email={email} onConfirm={onConfirm} onBack={() => setRegistrationId(null)} />
       </AuthLayout>
@@ -115,7 +115,7 @@ export function RegisterPage() {
       entering={entering}
       title="Create account"
       description="Register as a developer to manage your projects."
-      footer={<>Already have an account? <Link to="/login">Sign in</Link></>}
+      footer={<>Already have an account? <Link viewTransition to="/login" state={{ settled: true }}>Sign in</Link></>}
     >
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <form ref={form} className="form-grid" onSubmit={onSubmit} noValidate>

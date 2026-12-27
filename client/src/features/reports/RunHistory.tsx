@@ -65,7 +65,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
             <tbody>
               {runs.map((run) => (
                 <tr key={run.id}>
-                  <td><Link className="table-link" to={`/projects/${projectId}/test-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
+                  <td><Link viewTransition className="table-link" to={`/projects/${projectId}/test-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
                   <td><StatusBadge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].label}</StatusBadge></td>
                   <td>{countTests(run.totalTests)}<div className="table-subtext">{summarize(run)}</div></td>
                   <td>{run.startedAt && run.completedAt ? formatDuration(Date.parse(run.completedAt) - Date.parse(run.startedAt)) : 'Did not start'}</td>
@@ -83,7 +83,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
           <ul className="plain-list">
             {frequentFailures.map(({ testCaseId, title, runs: total, failed }) => (
               <li key={testCaseId}>
-                <Link className="table-link" to={`/projects/${projectId}/test-cases/${testCaseId}`}>{title}</Link>
+                <Link viewTransition className="table-link" to={`/projects/${projectId}/test-cases/${testCaseId}`}>{title}</Link>
                 <div className="table-subtext">Failed in {failed} of {total} runs</div>
               </li>
             ))}
@@ -124,7 +124,7 @@ export function PerformanceHistory({ projectId, runs }: { projectId: string; run
             <tbody>
               {runs.map((run) => (
                 <tr key={run.id}>
-                  <td><Link className="table-link" to={`/projects/${projectId}/performance-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
+                  <td><Link viewTransition className="table-link" to={`/projects/${projectId}/performance-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
                   <td><StatusBadge tone={LOAD_STATUS[run.status].tone}>{LOAD_STATUS[run.status].label}</StatusBadge></td>
                   <td>{LOAD_TYPES[run.type].label}<div className="table-subtext">Up to {countUsers(run.virtualUsers)}</div></td>
                   <td>{formatMs(run.totals.p95Ms)}</td>

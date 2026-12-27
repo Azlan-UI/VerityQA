@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { ExportButtons } from '../../components/common/ExportButtons'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
-import { ApiError, testRunsApi } from '../../lib/apiClient'
+import { PassRing } from '../../components/visuals/PassRing'
+import { ApiError, DATA_CHANGED, testRunsApi } from '../../lib/apiClient'
 import type { StartedTestRun, TestResult, TestRun } from '../../types/api'
 import { countTests, formatDuration, isActive, RUN_STATUS, summarize } from './labels'
 import { ResultCard } from './ResultCard'
@@ -57,6 +58,14 @@ function RunDetails({ runId }: { runId: string }) {
     return () => clearInterval(timer)
   }, [waiting])
 
+  // The trail above moves on as soon as the run has ended.
+  const running = !!loaded && isActive(loaded.run)
+  const wasRunning = useRef(false)
+  useEffect(() => {
+    if (wasRunning.current && !running) window.dispatchEvent(new Event(DATA_CHANGED))
+    wasRunning.current = running
+  }, [running])
+
   async function cancel() {
     setBusy(true)
     try {
@@ -70,11 +79,11 @@ function RunDetails({ runId }: { runId: string }) {
     }
   }
 
-  const back = <Link className="button button--secondary" to={`/projects/${projectId}/test-runs`}>All test runs</Link>
+  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/test-runs`}>All test runs</Link>
   if (!loaded) {
     return (
       <section>
-        <PageHeader eyebrow="Test runs" title="Test run" description="" actions={back} />
+        <PageHeader icon="test-runs" eyebrow="Test runs" title="Test run" description="" actions={back} />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -87,6 +96,7 @@ function RunDetails({ runId }: { runId: string }) {
   const { run, results } = loaded
   const active = isActive(run)
   const badge = RUN_STATUS[run.status]
+  const countOf = (wanted: TestResult['status']) => results.filter(({ status }) => status === wanted).length
   const done = results.filter(({ status }) => status !== null).length
   const currentId = run.status === 'RUNNING' ? results.find(({ status }) => status === null)?.id : undefined
   const unfinished = results.flatMap(({ status, testCaseId }) => (status !== 'PASSED' && testCaseId ? [testCaseId] : []))
@@ -94,6 +104,7 @@ function RunDetails({ runId }: { runId: string }) {
   return (
     <section>
       <PageHeader
+        icon="test-runs"
         eyebrow="Test run"
         title={run.configJson.environmentName}
         description={`${countTests(run.totalTests)}, started ${new Date(run.createdAt).toLocaleString()}`}
@@ -116,16 +127,19 @@ function RunDetails({ runId }: { runId: string }) {
             <h2 className="card__title">Result</h2>
             <StatusBadge tone={badge.tone} live={active}>{badge.label}</StatusBadge>
           </div>
-          {active ? (
-            <div role="status">
-              <p className="muted">
-                {run.status === 'QUEUED' ? 'Waiting for the worker. Other runs may be ahead of this one.' : `${done} of ${run.totalTests} done`}
-              </p>
-              <progress className="progress" max={run.totalTests} value={done} aria-label="Tests done" />
-            </div>
-          ) : (
-            <p className="prose">{summarize(run)}</p>
-          )}
+          <div className="verdict">
+            <PassRing large tests={{ approved: run.totalTests, passed: countOf('PASSED'), failed: countOf('FAILED') }} />
+            {active ? (
+              <div className="verdict__text" role="status">
+                <p className="muted">
+                  {run.status === 'QUEUED' ? 'Waiting for the worker. Other runs may be ahead of this one.' : `${done} of ${run.totalTests} done`}
+                </p>
+                <progress className="progress" max={run.totalTests} value={done} aria-label="Tests done" />
+              </div>
+            ) : (
+              <p className="prose verdict__text">{summarize(run)}</p>
+            )}
+          </div>
           {run.errorSummary && <div className="alert alert--danger" role="alert">{run.errorSummary}</div>}
           <dl className="detail-list detail-list--columns">
             <div><dt>Address</dt><dd className="endpoint-path">{run.baseUrl}</dd></div>

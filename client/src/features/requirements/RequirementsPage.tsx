@@ -46,6 +46,7 @@ export function RequirementsPage() {
   return (
     <section>
       <PageHeader
+        icon="requirements"
         eyebrow={projectName || 'Project'}
         title="Requirements"
         description="Describe what you want tested. VerityQA compares it with what it found and checks that the scope is complete."
@@ -97,7 +98,7 @@ export function RequirementsPage() {
                     return (
                       <tr key={requirement.id}>
                         <td>
-                          <Link className="table-link" to={`/projects/${projectId}/requirements/${requirement.id}`}>
+                          <Link viewTransition className="table-link" to={`/projects/${projectId}/requirements/${requirement.id}`}>
                             {text.length > 140 ? `${text.slice(0, 140).trimEnd()}…` : text}
                           </Link>
                         </td>
@@ -127,7 +128,7 @@ export function RequirementsPage() {
         <RequirementDialog
           projectId={projectId}
           onClose={() => setCreating(false)}
-          onDone={(saved) => navigate(`/projects/${projectId}/requirements/${saved.id}`)}
+          onDone={(saved) => navigate(`/projects/${projectId}/requirements/${saved.id}`, { viewTransition: true })}
         />
       )}
     </section>

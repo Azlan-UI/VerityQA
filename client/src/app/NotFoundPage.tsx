@@ -11,7 +11,7 @@ export function NotFoundPage() {
       />
       <div className="card empty-state">
         <p>The link may be old, or the address may have a typing error.</p>
-        <Link className="button" to="/">
+        <Link viewTransition className="button" to="/">
           Return to dashboard
         </Link>
       </div>

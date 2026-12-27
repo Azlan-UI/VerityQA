@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
@@ -93,6 +94,7 @@ export function ProjectDetailsPage() {
   return (
     <section>
       <PageHeader
+        icon="overview"
         eyebrow="Project"
         title={project?.name ?? knownName ?? 'Project'}
         transitionName={arriving ? 'project-name' : undefined}
@@ -103,7 +105,7 @@ export function ProjectDetailsPage() {
           </div>
         }
       />
-      {notice && <div className="alert alert--success" role="status">{notice}</div>}
+      <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       {locked && <div className="alert" role="status">This project was archived by an administrator. Only an administrator can restore it.</div>}
       {loading ? (
@@ -170,7 +172,7 @@ export function ProjectDetailsPage() {
         </FormDialog>
       )}
       {deleting && project && (
-        <DeleteProjectDialog project={project} onDeleted={() => void navigate('/projects', { replace: true })} onClose={() => setDeleting(false)} />
+        <DeleteProjectDialog project={project} onDeleted={() => void navigate('/projects', { replace: true, viewTransition: true })} onClose={() => setDeleting(false)} />
       )}
     </section>
   )

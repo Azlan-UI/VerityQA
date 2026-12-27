@@ -14,5 +14,6 @@ export function StatusBadge({
   live,
   children,
 }: StatusBadgeProps) {
-  return <span className={`status-badge status-badge--${tone}${live ? ' status-badge--live' : ''}`}>{children}</span>
+  // Another status is a new stamp, which falls on the file again (motion.css).
+  return <span key={`${tone} ${String(children)}`} className={`status-badge status-badge--${tone}${live ? ' status-badge--live' : ''}`}>{children}</span>
 }

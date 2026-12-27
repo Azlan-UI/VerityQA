@@ -1,17 +1,19 @@
-import { useCallback, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { CaseIcon } from '../../components/visuals/CaseIcon'
 import { RedThread } from '../../components/visuals/RedThread'
-import { useLoad } from '../../hooks/useLoad'
-import { loadProgress, STEP_NAMES } from './progress'
+import { STEP_NAMES, UNKNOWN_STEPS } from './progress'
+import { useProgress } from './useProgress'
 
-/** Shown until the state of each step is known. */
-const UNKNOWN = STEP_NAMES.map((name) => ({ ...name, state: '\u00a0', done: false, path: null }))
+interface CaseTrailProps {
+  projectId: string
+  /** Named where the page itself does not say which project this is. */
+  name?: string
+}
 
 /** How far the project has come, and the one thing to do next. */
-export function CaseTrail({ projectId }: { projectId: string }) {
-  const load = useCallback(() => loadProgress(projectId), [projectId])
-  const { data, error, reload } = useLoad(load)
+export function CaseTrail({ projectId, name }: CaseTrailProps) {
+  const { data, error, reload } = useProgress(projectId)
   const base = `/projects/${projectId}`
 
   if (error) {
@@ -30,7 +32,7 @@ export function CaseTrail({ projectId }: { projectId: string }) {
     <section className="card trail" aria-labelledby="trail-title" aria-busy={!data}>
       <div className="trail__head">
         <div>
-          <h2 className="card__title" id="trail-title">{data && data.current === STEP_NAMES.length ? 'Case on file' : 'Your next step'}</h2>
+          <h2 className="card__title" id="trail-title">{name ? <>Pick up where you left off: <Link viewTransition className="trail__project" to={base} state={{ name }}>{name}</Link></> : data?.current === STEP_NAMES.length ? 'Case on file' : 'Your next step'}</h2>
           <p className="trail__advice">{data ? data.advice.text : 'Looking at the case so far…'}</p>
         </div>
         {data && <Link viewTransition className="button" to={`${base}/${data.advice.path}`}>{data.advice.label}</Link>}
@@ -38,7 +40,7 @@ export function CaseTrail({ projectId }: { projectId: string }) {
       <div className="trail__board" style={{ '--reached': reached } as CSSProperties}>
         <RedThread />
         <ol className="trail__steps">
-          {(data?.steps ?? UNKNOWN).map(({ title, icon, state, done, path }, index) => {
+          {(data?.steps ?? UNKNOWN_STEPS).map(({ title, icon, state, done, path }, index) => {
             const kind = done ? 'done' : data?.current === index ? 'next' : 'later'
             const content = (
               <>

@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Pagination } from '../../components/common/Pagination'
 import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
 import { useList } from '../../hooks/useLoad'
 import { adminApi, ApiError } from '../../lib/apiClient'
@@ -61,7 +62,7 @@ export function AdminUsersPage() {
 
   return (
     <>
-      {notice && <div className="alert alert--success" role="status">{notice}</div>}
+      <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <div className="card table-card">
         <ListToolbar label="Search by name or email" onSearch={(search) => filter({ search })}>
@@ -102,7 +103,7 @@ export function AdminUsersPage() {
                         <td><StatusBadge tone={status === 'ACTIVE' ? 'success' : 'danger'}>{status === 'ACTIVE' ? 'Active' : 'Disabled'}</StatusBadge></td>
                         <td>
                           <div className="row-actions">
-                            <Link className="button button--secondary button--sm" to={`/admin/audit-log?actorId=${id}`}>Activity</Link>
+                            <Link viewTransition className="button button--secondary button--sm" to={`/admin/audit-log?actorId=${id}`}>Activity</Link>
                             {id === me?.id ? (
                               <span className="muted">You</span>
                             ) : (

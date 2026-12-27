@@ -62,7 +62,7 @@ export function StartRunDialog({ projectId, testCaseIds, environmentId, onClose 
       ...(isProduction && { confirmProduction: confirmed }),
     })
     onClose()
-    void navigate(`/projects/${projectId}/test-runs/${id}`, { state: { leftOut } })
+    void navigate(`/projects/${projectId}/test-runs/${id}`, { state: { leftOut }, viewTransition: true })
   }
 
   return (

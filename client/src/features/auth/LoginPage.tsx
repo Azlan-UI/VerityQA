@@ -54,7 +54,7 @@ export function LoginPage() {
       entering={entering}
       title="Sign in"
       description="Access your developer workspace."
-      footer={<>Need an account? <Link to="/register">Create one</Link></>}
+      footer={<>Need an account? <Link viewTransition to="/register" state={{ settled: true }}>Create one</Link></>}
     >
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <form className="form-grid" onSubmit={onSubmit}>

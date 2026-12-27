@@ -23,7 +23,7 @@ const DRAWINGS: Record<string, string> = {
 export function CaseIcon({ name }: { name: string }) {
   return (
     <svg className="case-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d={DRAWINGS[name]} />
+      <path d={DRAWINGS[name]} pathLength="1" />
     </svg>
   )
 }

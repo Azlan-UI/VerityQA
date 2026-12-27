@@ -3,8 +3,13 @@ import type { TestCounts } from '../../types/api'
 
 const RADIUS = 26
 
+interface PassRingProps {
+  tests: Pick<TestCounts, 'approved' | 'passed' | 'failed'>
+  large?: boolean
+}
+
 /** The share of approved tests that passed and failed. The text next to it says the same. */
-export function PassRing({ tests: { approved, passed, failed }, large }: { tests: TestCounts; large?: boolean }) {
+export function PassRing({ tests: { approved, passed, failed }, large }: PassRingProps) {
   if (approved === 0) return null
   const share = (count: number) => (count / approved) * 100
   // Rounded down, so that 100% always means every test.

@@ -95,6 +95,14 @@
 @keyframes rise-in { from { opacity:0; translate:0 28px; } }
 @keyframes hang { from { clip-path:inset(-10px 100% -10px 0); } }
 
+/* Between signing in and registering only the form changes; the scene has arrived already. */
+.auth-card { view-transition-name:auth-card; }
+::view-transition-group(auth-card) { animation-duration:240ms; animation-timing-function:var(--ease-in-out); }
+.auth--settled :is(.auth-stage > *, .auth-card, .preview, .window, .lens) { animation:none; }
+@supports (animation-timeline:view()) {
+  .auth--settled :is(.auth-stage > *, .auth-card, .preview) { animation:recede linear forwards; animation-timeline:view(); animation-range:exit max(0%, 100% - 280px) exit 100%; }
+}
+
 /* Too narrow for the detective beside the page of code. */
 @media (max-width:1180px) { .baker-street__detective { display:none; } }
 @media (max-width:900px) {

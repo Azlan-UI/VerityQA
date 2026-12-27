@@ -65,13 +65,14 @@ export function TestCasesPage() {
   return (
     <section>
       <PageHeader
+        icon="test-cases"
         eyebrow={projectName || 'Project'}
         title="Test cases"
         description="Review each test before it can run. Draft them from a requirement, or write your own."
         actions={
           <div className="row-actions">
             {requirement && (
-              <Link className="button button--secondary" to={`/projects/${projectId}/requirements/${requirement.id}`}>Back to requirement</Link>
+              <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/requirements/${requirement.id}`}>Back to requirement</Link>
             )}
             {canCreate && <button className="button" onClick={() => setCreating(true)}>New test case</button>}
           </div>
@@ -81,7 +82,7 @@ export function TestCasesPage() {
       {requirement && (
         <p className="muted">
           Showing tests for one requirement.{' '}
-          <Link className="table-link" to={`/projects/${projectId}/test-cases`}>Show all test cases</Link>
+          <Link viewTransition className="table-link" to={`/projects/${projectId}/test-cases`}>Show all test cases</Link>
         </p>
       )}
 
@@ -94,7 +95,7 @@ export function TestCasesPage() {
           <h2 className="card__title">No test cases yet</h2>
           <p className="muted">Open an approved requirement to draft tests from what VerityQA found, or write one yourself.</p>
           <div className="row-actions row-actions--center">
-            <Link className="button" to={`/projects/${projectId}/requirements`}>Go to requirements</Link>
+            <Link viewTransition className="button" to={`/projects/${projectId}/requirements`}>Go to requirements</Link>
             <button className="button button--secondary" onClick={() => setFilters((f) => ({ ...f, status: 'ARCHIVED' }))}>Show archived</button>
           </div>
         </div>
@@ -123,7 +124,7 @@ export function TestCasesPage() {
                   {list.items.map((testCase) => (
                     <tr key={testCase.id}>
                       <td>
-                        <Link className="table-link" to={`/projects/${projectId}/test-cases/${testCase.id}`}>{testCase.title}</Link>
+                        <Link viewTransition className="table-link" to={`/projects/${projectId}/test-cases/${testCase.id}`}>{testCase.title}</Link>
                         <div className="table-subtext">{testCase.module}</div>
                       </td>
                       <td>{TEST_TYPES[testCase.type]}</td>
@@ -154,7 +155,7 @@ export function TestCasesPage() {
           requirementId={requirement?.id}
           modules={requirement?.modules}
           onClose={() => setCreating(false)}
-          onDone={(saved) => navigate(`/projects/${projectId}/test-cases/${saved.id}`)}
+          onDone={(saved) => navigate(`/projects/${projectId}/test-cases/${saved.id}`, { viewTransition: true })}
         />
       )}
     </section>

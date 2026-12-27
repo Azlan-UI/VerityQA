@@ -179,7 +179,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
       ...(isProduction && { confirmProduction: confirmed }),
     })
     onClose()
-    void navigate(`/projects/${projectId}/performance-runs/${id}`)
+    void navigate(`/projects/${projectId}/performance-runs/${id}`, { viewTransition: true })
   }
 
   const numberField = (name: keyof typeof numbers, label: string, min: number, max: number, hint: string, optional = false) => (
@@ -240,7 +240,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
       )}
       {target && !isVerified(target) && (
         <div className="alert" role="status">
-          A performance test needs proof that you control this site. <Link to={`/projects/${projectId}/connections`}>Verify it under Connections</Link>.
+          A performance test needs proof that you control this site. <Link viewTransition to={`/projects/${projectId}/connections`}>Verify it under Connections</Link>.
         </div>
       )}
 
@@ -274,7 +274,7 @@ export function StartPerformanceDialog({ projectId, previous, onClose }: StartPe
           ),
         )}
         {choices?.total === 0 && !search && (
-          <p className="muted">This connection has no endpoints yet. <Link to={`/projects/${projectId}/api-endpoints`}>Import them first</Link>.</p>
+          <p className="muted">This connection has no endpoints yet. <Link viewTransition to={`/projects/${projectId}/api-endpoints`}>Import them first</Link>.</p>
         )}
         {choices && (choices.total > 100 || search) && (
           <input className="input" type="search" aria-label="Search endpoints" placeholder="Search endpoints" value={search} onChange={(e) => setSearch(e.target.value)} />

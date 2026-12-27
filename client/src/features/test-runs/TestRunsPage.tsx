@@ -74,6 +74,7 @@ export function TestRunsPage() {
   return (
     <section>
       <PageHeader
+        icon="test-runs"
         eyebrow={projectName || 'Project'}
         title="Test runs"
         description="Run approved tests against an environment and see what happened."
@@ -95,7 +96,7 @@ export function TestRunsPage() {
             <>
               <p className="muted">Only approved test cases can run. Review some first.</p>
               <div className="row-actions row-actions--center">
-                <Link className="button" to={`/projects/${projectId}/test-cases`}>Go to test cases</Link>
+                <Link viewTransition className="button" to={`/projects/${projectId}/test-cases`}>Go to test cases</Link>
               </div>
             </>
           ) : (
@@ -132,7 +133,7 @@ export function TestRunsPage() {
                   {runs.items.map((run) => (
                     <tr key={run.id}>
                       <td>
-                        <Link className="table-link" to={`/projects/${projectId}/test-runs/${run.id}`}>
+                        <Link viewTransition className="table-link" to={`/projects/${projectId}/test-runs/${run.id}`}>
                           {new Date(run.createdAt).toLocaleString()}
                         </Link>
                       </td>

@@ -72,6 +72,9 @@ const TOO_SLOW = 'The server took too long to answer. Look whether the change wa
 /** Sent to the window after a project was created, changed or archived. */
 export const PROJECTS_CHANGED = 'projects:changed'
 
+/** Sent to the window after the server accepted any change. */
+export const DATA_CHANGED = 'data:changed'
+
 export class ApiError extends Error {
   readonly status?: number
   readonly details?: unknown
@@ -173,6 +176,7 @@ async function send(path: string, init: RequestInit = {}, auth = true, timeoutMs
     )
   }
 
+  if (auth && init.method && init.method !== 'GET') window.dispatchEvent(new Event(DATA_CHANGED))
   return response
 }
 

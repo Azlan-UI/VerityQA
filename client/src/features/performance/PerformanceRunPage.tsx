@@ -105,11 +105,11 @@ function RunDetails({ runId }: { runId: string }) {
     }
   }
 
-  const back = <Link className="button button--secondary" to={`/projects/${projectId}/performance-runs`}>All performance tests</Link>
+  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/performance-runs`}>All performance tests</Link>
   if (!loaded) {
     return (
       <section>
-        <PageHeader eyebrow="Performance" title="Performance test" description="" actions={back} />
+        <PageHeader icon="performance-runs" eyebrow="Performance" title="Performance test" description="" actions={back} />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -131,6 +131,7 @@ function RunDetails({ runId }: { runId: string }) {
   return (
     <section>
       <PageHeader
+        icon="performance-runs"
         eyebrow="Performance"
         title={`${LOAD_TYPES[run.type].label} test of ${config.environmentName}`}
         description={`Up to ${countUsers(config.virtualUsers)}, started ${new Date(run.createdAt).toLocaleString()}`}

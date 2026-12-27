@@ -35,7 +35,7 @@ export function ProjectNav() {
   function open(id: string) {
     // The same part of the other project. One test or run belongs to one project only, so its list opens.
     const section = match?.params['*']?.split('/')[0]
-    void navigate(id ? `/projects/${id}${section ? `/${section}` : ''}` : '/projects')
+    void navigate(id ? `/projects/${id}${section ? `/${section}` : ''}` : '/projects', { viewTransition: true })
   }
 
   const projects = data?.items ?? []

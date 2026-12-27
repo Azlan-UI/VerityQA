@@ -123,6 +123,7 @@ export function DiscoveryPage() {
   return (
     <section>
       <PageHeader
+        icon="discovery"
         eyebrow={projectName || 'Project'}
         title="Discovery"
         description="Finds a website's pages, forms and API calls without changing anything on it."
@@ -149,7 +150,7 @@ export function DiscoveryPage() {
           ) : (
             <>
               <p className="muted">Discovery needs an active website connection with an enabled environment.</p>
-              <Link className="button" to={`/projects/${projectId}/connections`}>Go to connections</Link>
+              <Link viewTransition className="button" to={`/projects/${projectId}/connections`}>Go to connections</Link>
             </>
           )}
         </div>

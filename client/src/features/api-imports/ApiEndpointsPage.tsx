@@ -70,6 +70,7 @@ export function ApiEndpointsPage() {
   return (
     <section>
       <PageHeader
+        icon="api-endpoints"
         eyebrow={projectName || 'Project'}
         title="API endpoints"
         description="API operations imported from files or observed during website discovery."
@@ -112,7 +113,7 @@ export function ApiEndpointsPage() {
           ) : (
             <>
               <p className="muted">Endpoints belong to a connection, so add an active one first.</p>
-              <Link className="button" to={`/projects/${projectId}/connections`}>Go to connections</Link>
+              <Link viewTransition className="button" to={`/projects/${projectId}/connections`}>Go to connections</Link>
             </>
           )}
         </div>

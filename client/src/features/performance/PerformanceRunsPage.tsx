@@ -50,6 +50,7 @@ export function PerformanceRunsPage() {
   return (
     <section>
       <PageHeader
+        icon="performance-runs"
         eyebrow={projectName || 'Project'}
         title="Performance"
         description="See how your API behaves when many users call it at once, and at which load it becomes too slow."
@@ -68,7 +69,7 @@ export function PerformanceRunsPage() {
         <div className="card empty-state">
           <h2 className="card__title">No performance tests yet</h2>
           <p className="muted">
-            You need imported API endpoints and an environment whose ownership is verified under <Link to={`/projects/${projectId}/connections`}>Connections</Link>.
+            You need imported API endpoints and an environment whose ownership is verified under <Link viewTransition to={`/projects/${projectId}/connections`}>Connections</Link>.
           </p>
         </div>
       )}
@@ -101,7 +102,7 @@ export function PerformanceRunsPage() {
                   {runs.items.map((run) => (
                     <tr key={run.id}>
                       <td>
-                        <Link className="table-link" to={`/projects/${projectId}/performance-runs/${run.id}`}>
+                        <Link viewTransition className="table-link" to={`/projects/${projectId}/performance-runs/${run.id}`}>
                           {new Date(run.createdAt).toLocaleString()}
                         </Link>
                       </td>

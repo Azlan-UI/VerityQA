@@ -5,6 +5,7 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
@@ -143,7 +144,7 @@ export function ProjectsPage() {
         actions={<button className="button" onClick={openCreate}>New project</button>}
       />
 
-      {notice && <div className="alert alert--success" role="status">{notice}</div>}
+      <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       <div className="card toolbar-card">

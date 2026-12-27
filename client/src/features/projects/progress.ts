@@ -1,4 +1,4 @@
-import { apiImportsApi, connectionsApi, discoveryApi, testCasesApi, testRunsApi } from '../../lib/apiClient'
+import { apiImportsApi, connectionsApi, discoveryApi, projectsApi, testCasesApi, testRunsApi } from '../../lib/apiClient'
 import type { TestRun } from '../../types/api'
 import { countTests, isActive, RUN_STATUS } from '../test-runs/labels'
 
@@ -22,6 +22,9 @@ export const STEP_NAMES = [
   { icon: 'report', title: 'Prove' },
 ]
 
+/** Shown until the state of each step is known. */
+export const UNKNOWN_STEPS = STEP_NAMES.map((name) => ({ ...name, state: '\u00a0', done: false, path: null }))
+
 interface Step {
   icon: string
   title: string
@@ -31,18 +34,25 @@ interface Step {
   path: string
 }
 
-interface Progress {
+export interface Progress {
   steps: Step[]
   /** The step to do next. After the last one it is the number of steps. */
   current: number
   advice: { text: string; label: string; path: string }
 }
 
+export interface ProjectProgress extends Progress {
+  archived: boolean
+  /** Something runs in the background, so the progress changes by itself. */
+  busy: boolean
+}
+
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`
 
-export async function loadProgress(projectId: string): Promise<Progress> {
+export async function loadProgress(projectId: string): Promise<ProjectProgress> {
   const one = { page: 1, limit: 1 }
-  const [connections, endpoints, discoveries, drafts, approved, runs] = await Promise.all([
+  const [project, connections, endpoints, discoveries, drafts, approved, runs] = await Promise.all([
+    projectsApi.get(projectId),
     connectionsApi.list(projectId, { page: 1, limit: 50 }),
     apiImportsApi.list(projectId, { search: '', method: '', connectionId: '', ...one }),
     discoveryApi.listRuns(projectId),
@@ -51,7 +61,8 @@ export async function loadProgress(projectId: string): Promise<Progress> {
     testRunsApi.list(projectId, { status: '', ...one }),
   ])
   const active = connections.items.filter(({ status }) => status === 'ACTIVE')
-  return describeProgress({
+  const lastRun = runs.items.at(0) ?? null
+  const progress = describeProgress({
     environments: active.reduce((sum, { environments }) => sum + environments.length, 0),
     hasWebsite: active.length === 0 || active.some(({ kind }) => kind !== 'API'),
     endpoints: endpoints.total,
@@ -59,8 +70,13 @@ export async function loadProgress(projectId: string): Promise<Progress> {
     drafts: drafts.total,
     approved: approved.total,
     runs: runs.total,
-    lastRun: runs.items.at(0) ?? null,
+    lastRun,
   })
+  return {
+    ...progress,
+    archived: project.status === 'ARCHIVED',
+    busy: (lastRun !== null && isActive(lastRun)) || discoveries.items.some(({ status }) => status === 'QUEUED' || status === 'RUNNING'),
+  }
 }
 
 export function describeProgress(facts: Facts): Progress {

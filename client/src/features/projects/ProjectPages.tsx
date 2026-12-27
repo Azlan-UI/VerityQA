@@ -1,12 +1,19 @@
+import { useEffect } from 'react'
 import { Link, Outlet, useMatch, useParams } from 'react-router-dom'
 import { CaseIcon } from '../../components/visuals/CaseIcon'
+import { CaseThread } from './CaseThread'
+import { rememberProject } from './lastProject'
 import { PROJECT_SECTIONS } from './sections'
 
 /** Starts each page afresh for another project, so that nothing of the previous one stays on screen. */
 export function ProjectPages() {
-  const { id } = useParams<{ id: string }>()
+  const { id = '' } = useParams<{ id: string }>()
+  // The overview has the whole trail already.
+  const inside = useMatch('/projects/:id/:section/*')
+  useEffect(() => rememberProject(id), [id])
   return (
     <>
+      {inside && <CaseThread key={`thread-${id}`} projectId={id} />}
       <Outlet key={id} />
       <Neighbours />
     </>

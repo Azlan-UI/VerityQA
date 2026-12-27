@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { Toast } from '../../components/common/Toast'
 import { ApiError, connectionsApi, projectsApi } from '../../lib/apiClient'
 import type { Connection, Environment, PaginatedConnections } from '../../types/api'
 import { ConnectionDialog, CredentialsDialog, EnvironmentDialog } from './ConnectionDialogs'
@@ -108,6 +109,7 @@ export function ConnectionsPage() {
   return (
     <section>
       <PageHeader
+        icon="connections"
         eyebrow={projectName || 'Project'}
         title="Connections"
         description="The websites and APIs this project tests. For an unrelated website, create another project, so that its tests and results stay separate."
@@ -117,7 +119,7 @@ export function ConnectionsPage() {
           </div>
         }
       />
-      {notice && <div className="alert alert--success" role="status">{notice}</div>}
+      <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
 
       {!data && !error && (

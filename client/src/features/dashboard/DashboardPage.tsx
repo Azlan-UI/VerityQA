@@ -10,6 +10,8 @@ import { useLoad } from '../../hooks/useLoad'
 import { reportsApi } from '../../lib/apiClient'
 import type { PerformanceRunStatus, ReportOverview, TestRunStatus } from '../../types/api'
 import { RUN_STATUS as LOAD_STATUS } from '../performance/labels'
+import { CaseTrail } from '../projects/CaseTrail'
+import { lastProject } from '../projects/lastProject'
 import { ProjectLink } from '../projects/ProjectLink'
 import { describeQuality } from '../reports/labels'
 import { countTests, RUN_STATUS } from '../test-runs/labels'
@@ -17,6 +19,7 @@ import { countTests, RUN_STATUS } from '../test-runs/labels'
 export function DashboardPage() {
   const { user } = useAuth()
   const { data, error } = useLoad(reportsApi.overview)
+  const current = data && (data.projects.find(({ id }) => id === lastProject()) ?? data.projects.at(0))
 
   return (
     <section>
@@ -26,7 +29,7 @@ export function DashboardPage() {
           eyebrow="Dashboard"
           title={`Welcome${user?.name ? `, ${user.name}` : ''}`}
           description="Know what works, what broke and why, before your users tell you."
-          actions={<Link className="button button--secondary" to="/projects">All projects</Link>}
+          actions={<Link viewTransition className="button button--secondary" to="/projects">All projects</Link>}
         />
       </div>
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
@@ -36,10 +39,11 @@ export function DashboardPage() {
           <div className="card empty-state">
             <h2 className="card__title">No projects yet</h2>
             <p className="muted">Create a project, connect your application and run your first tests.</p>
-            <div className="row-actions row-actions--center"><Link className="button" to="/projects" state={{ create: true }}>Create a project</Link></div>
+            <div className="row-actions row-actions--center"><Link viewTransition className="button" to="/projects" state={{ create: true }}>Create a project</Link></div>
           </div>
         ) : (
           <div className="stack">
+            {current && <CaseTrail key={current.id} projectId={current.id} name={current.name} />}
             <Totals projects={data.projects} />
             <div className="card-grid">
               {data.projects.map((project) => <ProjectCard key={project.id} project={project} />)}
@@ -121,7 +125,7 @@ function RecentRuns({ runs }: { runs: ReportOverview['recentRuns'] }) {
                 return (
                   <tr key={id}>
                     <td>
-                      <Link className="table-link" to={`/projects/${projectId}/${isTest ? 'test-runs' : 'performance-runs'}/${id}`}>{projectName}</Link>
+                      <Link viewTransition className="table-link" to={`/projects/${projectId}/${isTest ? 'test-runs' : 'performance-runs'}/${id}`}>{projectName}</Link>
                       <div className="table-subtext">{environmentName}</div>
                     </td>
                     <td>{isTest ? 'Test run' : 'Performance test'}</td>

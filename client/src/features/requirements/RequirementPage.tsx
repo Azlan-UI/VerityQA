@@ -78,11 +78,11 @@ export function RequirementPage() {
     }
   }
 
-  const back = <Link className="button button--secondary" to={`/projects/${projectId}/requirements`}>All requirements</Link>
+  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/requirements`}>All requirements</Link>
   if (!requirement) {
     return (
       <section>
-        <PageHeader eyebrow="Requirements" title="Requirement" description="" actions={back} />
+        <PageHeader icon="requirements" eyebrow="Requirements" title="Requirement" description="" actions={back} />
         {error ? (
           <div className="alert alert--danger" role="alert">{error}</div>
         ) : (
@@ -114,6 +114,7 @@ export function RequirementPage() {
   return (
     <section>
       <PageHeader
+        icon="requirements"
         eyebrow="Requirements"
         title="Requirement"
         description="Check the scope, decide on the suggestions, then approve it."

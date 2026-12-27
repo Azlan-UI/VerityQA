@@ -4,6 +4,7 @@ import { ApiError } from '../../lib/apiClient'
 interface FormDialogProps {
   title: string
   submitLabel: string
+  savingLabel?: string
   danger?: boolean
   wide?: boolean
   children: ReactNode
@@ -13,7 +14,7 @@ interface FormDialogProps {
 }
 
 /** Modal form on the native dialog element, which traps focus and closes on Escape. */
-export function FormDialog({ title, submitLabel, danger, wide, children, onSubmit, onClose }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, savingLabel = 'Saving...', danger, wide, children, onSubmit, onClose }: FormDialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [saving, setSaving] = useState(false)
@@ -56,7 +57,7 @@ export function FormDialog({ title, submitLabel, danger, wide, children, onSubmi
         <div className="dialog-actions">
           <button type="button" className="button button--secondary" onClick={onClose} disabled={saving}>Cancel</button>
           <button type="submit" className={danger ? 'button button--danger' : 'button'} disabled={saving}>
-            {saving ? 'Saving...' : submitLabel}
+            {saving ? savingLabel : submitLabel}
           </button>
         </div>
       </form>

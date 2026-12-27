@@ -75,7 +75,7 @@ const services = {
     if (users === null) throw new Error('It has no tables yet. Deploy the API first.')
     return `${users} accounts`
   },
-  'Job queue (Render)': async (env) => {
+  'Job queue (Aiven)': async (env) => {
     const Redis = need('ioredis').default
     const { redisConnection } = need('./dist/jobs/jobs.module.js')
     const redis = new Redis({ ...redisConnection(asConfig(env)), lazyConnect: true, connectTimeout: 15_000, retryStrategy: null, maxRetriesPerRequest: 0 })

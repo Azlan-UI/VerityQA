@@ -15,11 +15,11 @@ The commands are for PowerShell on Windows. On macOS and Linux, use `cp` instead
 ## How the online version works
 
 ```text
-Browser --> Website (Render) --/api--> API (Render) --> Database (Neon)
+Browser --> Website (Vercel) --/api--> API (Vercel) --> Database (Neon)
                                         |   |
                                         |   +--------> Evidence files (Backblaze B2)
                                         v                  ^
-                                   Job queue (Render)      |
+                                   Job queue (Aiven)       |
                                         ^                  |
                                         +--- Worker on a team member's computer
                                              Chromium, k6 and Ollama
@@ -181,34 +181,55 @@ Members of this team use this repository. Everybody else opens
 | `S3_ACCESS_KEY_ID` | `keyID` |
 | `S3_SECRET_ACCESS_KEY` | `applicationKey` |
 
-### 4. Website, API and job queue: Render
+### 4. Job queue: Aiven
 
-1. Sign up at [render.com](https://render.com) with GitHub.
-2. Choose **New > Blueprint** and select the repository. Render reads `render.yaml`.
-3. Fill in the values that it asks for:
+1. Sign up at [aiven.io](https://console.aiven.io/signup).
+2. Create a **Valkey** service with the **Free** plan, in the offered region nearest to
+   Singapore. Valkey is an open-source Redis.
+3. When it is running, copy its **Service URI**. It starts with `rediss://`. This is
+   `REDIS_URL`.
+
+### 5. Website and API: Vercel
+
+1. Sign up at [vercel.com](https://vercel.com/signup) with GitHub, plan **Hobby**.
+2. Choose **Add New > Project** and import the repository. Vercel reads `vercel.json`. Keep
+   the root directory as it is.
+3. Under **Environment Variables**, paste this block, complete it, and choose only the
+   environment **Production**:
+
+   ```text
+   DATABASE_URL=
+   REDIS_URL=
+   S3_ENDPOINT=
+   S3_BUCKET=
+   S3_ACCESS_KEY_ID=
+   S3_SECRET_ACCESS_KEY=
+   CREDENTIALS_ENCRYPTION_KEY=
+   JWT_SECRET=
+   CLIENT_ORIGIN=https://your-project.vercel.app
+   TRUST_PROXY=1
+   AI_ON_WORKER=true
+   DATABASE_POOL_SIZE=5
+   ```
 
    | Setting | Value |
    | --- | --- |
-   | `DATABASE_URL` and the four `S3_` settings | From steps 2 and 3 |
-   | `CREDENTIALS_ENCRYPTION_KEY` | The same as in your `.env` if you want to copy your data in step 6. Otherwise a new one from the command in Part 1, step 3 |
+   | The first six | From steps 2 to 4 |
+   | `CREDENTIALS_ENCRYPTION_KEY` | The same as in your `.env` if you want to copy your data in step 7. Otherwise a new one from the command in Part 1, step 3 |
+   | `JWT_SECRET` | A new one from the same command, not the one of your `.env` |
 
-4. Choose **Deploy Blueprint** and wait until every service is live. The API creates the
-   tables by itself.
-5. Compare the addresses. If yours are not `https://verityqa.onrender.com` and
-   `https://verityqa-api.onrender.com`, change `CLIENT_ORIGIN` and the `destination` of
-   `/api/*` in `render.yaml` of your copy, and push that change.
+4. Choose **Deploy**. This also creates the tables. It takes a few minutes.
+5. Vercel shows the address of the website. Put exactly that in `CLIENT_ORIGIN` under
+   **Settings > Environment Variables**, and choose **Settings > Functions > Function Region >
+   Singapore**, so that the API is next to the database. Then choose **Redeploy** under
+   **Deployments**.
 
-If Render asks for a bank card, create the services by hand instead: **New > Key Value**,
-**New > Web Service** and **New > Static Site**, each with the plan **Free** and the values
-from `render.yaml`.
-
-### 5. Connect a worker
+### 6. Connect a worker
 
 Create `.env.online` as in [Part 2](#part-2-run-the-worker-for-the-online-version) with the
-same values. `REDIS_URL` is in Render under **verityqa-queue > Connect > External** and
-starts with `rediss://`. Then run `npm run online:check` and `npm run online:worker`.
+same values. Then run `npm run online:check` and `npm run online:worker`.
 
-### 6. Copy your data (optional)
+### 7. Copy your data (optional)
 
 This copies all accounts, projects, results and evidence files from your computer. It
 needs the PostgreSQL tools (`pg_dump`), refuses to overwrite accounts that are already
@@ -225,49 +246,55 @@ this: set `ADMIN_SEED_EMAIL` and `ADMIN_SEED_PASSWORD` in `.env`, then run
 npm run online:admin
 ```
 
-### 7. Google sign-in and codes by email (optional)
+### 8. Google sign-in and codes by email (optional)
+
+Add the settings under **Settings > Environment Variables** on Vercel, then redeploy.
 
 - **Google:** add `https://<your website>/login` to the authorized redirect URIs of the
   client in the [Google Cloud console](https://console.cloud.google.com/auth/clients), and
-  add `GOOGLE_CLIENT_ID` with the client ID under **verityqa-api > Environment** on Render. While the app is in "Testing", only the
-  test users listed there can sign in; **Audience > Publish app** opens it for everybody.
-- **Codes that confirm new email addresses:** Render's free plan blocks the usual mail ports,
-  so Gmail does not work there. Use a mail service with port 2525, and set `SMTP_HOST`,
-  `SMTP_PORT=2525`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in the same place.
+  set `GOOGLE_CLIENT_ID` to the client ID. While the app is in "Testing", only the test users
+  listed there can sign in; **Audience > Publish app** opens it for everybody.
+- **Codes that confirm new email addresses:** set `SMTP_HOST`, `SMTP_USER` and
+  `SMTP_PASSWORD`. A Gmail account works with an
+  [app password](https://myaccount.google.com/apppasswords).
 
-### 8. The online demo shop (optional)
+### 9. The online demo shop (optional)
 
-`demo-shop.test` exists only on your own computer. Online, `verityqa-demo-shop` is a real
-website with the same pages and the same two bugs:
+`demo-shop.test` exists only on your own computer. Online, the shop is a real website with
+the same pages and the same two bugs. It is a project of its own, so that it never gets the
+settings of VerityQA:
 
-1. Create a connection with the allowed host `verityqa-demo-shop.onrender.com` and an
-   environment with the base URL `https://verityqa-demo-shop.onrender.com`. Add the account
-   `shopper@demo-shop.test`, `Demo-shopper-1`.
-2. **Verify ownership** shows a text for a file. On Render, add it as
-   `SHOP_OWNERSHIP_TOKEN` under **verityqa-demo-shop > Environment**, wait until it is live again, then choose
-   **Check now**.
-3. To import its API, replace `http://demo-shop.test` in a copy of
+1. On Vercel, choose **Add New > Project** and import the same repository again. Choose
+   `server/demo` as **Root Directory** and **Container** as **Framework Preset**, then deploy.
+2. In VerityQA, create a connection with the shop's host as allowed host, and an environment
+   with its address as base URL. Add the account `shopper@demo-shop.test`, `Demo-shopper-1`.
+3. **Verify ownership** shows a text for a file. Add it to the shop's project as the
+   environment variable `SHOP_OWNERSHIP_TOKEN`, redeploy the shop, then choose **Check now**.
+4. To import its API, replace `http://demo-shop.test` in a copy of
    `server/demo/demo-shop.postman_collection.json` with the new address.
 
-Open the shop once before testing it, because it also falls asleep. Its small server gives
-other load test results than your computer.
+Keep its load tests small: they use up the free limits below, and they measure Vercel's
+servers, not your computer.
 
 ## Good to know
 
-- **The first visit after a quiet time takes about a minute.** The free API sleeps after 15
-  minutes without visitors. The website shows a notice while it starts.
+- **The first visit after a quiet time takes a few seconds,** because the API and the
+  database sleep when nobody uses them. The website shows a notice if it takes longer.
+- **Imported files can be up to 4.5 MB online,** and 5 MB on your own computer.
 - **Limits of the free plans** (December 2026; they can change):
 
   | Host | Limit |
   | --- | --- |
-  | [Render](https://render.com/docs/free) | 750 hours a month for all web services together. Without a card, services pause instead of costing money |
+  | [Vercel](https://vercel.com/docs/plans/hobby) | 4 hours of computing time and 1 million requests a month, for personal, non-commercial use. Beyond that the website pauses; it never costs money without a card |
+  | [Aiven](https://aiven.io/docs/products/valkey/concepts/valkey-free-tier) | 1 GB. A service that nobody uses is switched off after an email; switch it on again in the console. Waiting jobs are then queued again |
   | [Neon](https://neon.com/faqs/free-plan-limits-and-quotas) | 1 GB and 100 compute hours a month; sleeps after 5 minutes |
   | [Backblaze B2](https://www.backblaze.com/cloud-storage/pricing) | 10 GB. VerityQA deletes evidence after 30 days |
 
 - **Backups:** `npm run online:backup` saves the online database in `backups/online/`. Do it
   regularly, because free plans keep little history.
-- **Updates:** Render deploys every change of `main` after its checks passed. Restart the
-  workers with the same version.
+- **Updates:** Vercel deploys every change of `main`, so merge only after the checks passed.
+  Database changes run first, while the previous version is still online: they must work
+  with both. Restart the workers with the same version.
 - **Your local version stays separate.** It has its own database and job queue, and can run
   at the same time.
 
@@ -280,7 +307,8 @@ other load test results than your computer.
 | A run stays on "Waiting" online | No worker runs. Start one (Part 2). |
 | "No computer that runs the AI model is connected" | The same. Give the worker half a minute after it started. |
 | `online:check`: the database cannot be reached | Copy the address from Neon again, with connection pooling off. |
-| `online:check`: `AUTH failed: Client IP address is not in the allowlist` | On Render, allow `0.0.0.0/0` under **verityqa-queue > Networking**. |
-| "This address may not use your session" | `CLIENT_ORIGIN` on Render is not exactly the website's address. |
-| Google: `redirect_uri_mismatch` | Add the website's address with `/login` (step 7). |
-| Stored test accounts cannot be read | `CREDENTIALS_ENCRYPTION_KEY` differs between Render and `.env.online`. |
+| `online:check`: the job queue cannot be reached | In the Aiven console, switch the service on, and allow `0.0.0.0/0` under **Allowed IP addresses**. |
+| Vercel stops the deployment at "migration:run" | `DATABASE_URL` is missing for **Production**, or not the address from Neon. |
+| "This address may not use your session" | `CLIENT_ORIGIN` on Vercel is not exactly the website's address. |
+| Google: `redirect_uri_mismatch` | Add the website's address with `/login` (step 8). |
+| Stored test accounts cannot be read | `CREDENTIALS_ENCRYPTION_KEY` differs between Vercel and `.env.online`. |

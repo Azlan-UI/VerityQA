@@ -7,8 +7,8 @@ quality-assurance platform. All planned phases (0–13) are implemented:
   TypeORM migrations, Docker Compose, CI.
 - **Authentication:** registration, login, JWT access tokens, `ADMIN` and
   `DEVELOPER` roles enforced by global guards.
-- **Projects:** owner-scoped create, list/search, view, edit and archive, in the
-  API and the UI.
+- **Projects:** owner-scoped create, list/search, view, edit, archive and
+  delete, in the API and the UI.
 - **Connections:** websites and APIs a developer is authorized to test, with
   development, staging, testing and production environments, SSRF checks and
   encrypted test accounts.

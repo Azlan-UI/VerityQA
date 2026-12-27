@@ -21,7 +21,7 @@ NestJS API :3000
   | global JwtAuthGuard + RolesGuard (@Public, @Roles)
   |
   +--> AuthModule      /api/auth/*, /api/users/me
-  +--> ProjectsModule  /api/projects (owner-scoped CRUD, archive)
+  +--> ProjectsModule  /api/projects (owner-scoped CRUD, archive, delete)
   +--> ConnectionsModule  /api/projects/:id/connections (targets, environments)
   |      +--> TargetSafetyModule  SSRF gate: URL, allowlist and DNS checks
   +--> ApiImportsModule  /api/projects/:id/api-imports, /api-endpoints

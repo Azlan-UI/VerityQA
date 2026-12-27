@@ -11,7 +11,7 @@ Requests that start with a number are the cases of `docs/PROJECT_SPEC.md` §16.1
 | Connection and discovery | Case 9: connect, refuse a private address, discover pages |
 | Test case to result | Case 10: write, review, run, read the result and the report |
 | Administration | Cases 5, 13: roles, and an audit log without refused attempts |
-| Clean up | Archives the project |
+| Clean up | Archives the project, then deletes it for good |
 
 ## Run
 
@@ -28,7 +28,7 @@ In the Postman app, import the collection, set `adminEmail` and `adminPassword` 
 an environment of your own, and run the whole collection in order: later requests
 use IDs from earlier ones. Never commit a password.
 
-Every run creates two accounts and an archived project with new names, so it can be
+Every run creates two accounts with new names and deletes its project again, so it can be
 repeated. `targetHost` and `targetPath` choose what is tested; by default the demo
 shop.
 

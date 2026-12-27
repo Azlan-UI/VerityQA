@@ -1,7 +1,6 @@
 import {
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -11,13 +10,12 @@ import {
   FindOptionsWhere,
   Repository,
 } from 'typeorm';
-import { ArtifactStore } from '../artifacts/artifact-store';
+import { EvidenceFiles } from '../artifacts/evidence-files';
 import { AuditService } from '../audit/audit.service';
 import { AuthUser } from '../auth/auth.types';
 import { escapeLike } from '../common/escape-like';
 import { AuditAction } from '../database/entities/audit-action.enum';
 import { Project } from '../database/entities/project.entity';
-import { EvidenceArtifact } from '../database/entities/evidence-artifact.entity';
 import { User } from '../database/entities/user.entity';
 import { UserRole } from '../database/entities/user-role.enum';
 import { UserStatus } from '../database/entities/user-status.enum';
@@ -38,15 +36,13 @@ export type AdminProjectView = Omit<Project, 'owner'> & {
 
 @Injectable()
 export class AdminAccountsService {
-  private readonly logger = new Logger(AdminAccountsService.name);
-
   constructor(
     @InjectRepository(User) private readonly users: Repository<User>,
     @InjectRepository(Project) private readonly projects: Repository<Project>,
     private readonly dataSource: DataSource,
     private readonly projectsService: ProjectsService,
     private readonly audit: AuditService,
-    private readonly store: ArtifactStore,
+    private readonly evidence: EvidenceFiles,
   ) {}
 
   async findUsers({
@@ -132,19 +128,7 @@ export class AdminAccountsService {
           'Disable this account before you delete it',
         );
       }
-      const evidence = await manager
-        .createQueryBuilder(EvidenceArtifact, 'artifact')
-        .select('artifact.storagePath', 'path')
-        .leftJoin('artifact.testResult', 'result')
-        .leftJoin('result.testRun', 'testRun')
-        .leftJoin('artifact.performanceRun', 'performanceRun')
-        .innerJoin(
-          Project,
-          'project',
-          'project.id IN (testRun.projectId, performanceRun.projectId)',
-        )
-        .where('project.ownerId = :id', { id })
-        .getRawMany<{ path: string }>();
+      const evidence = await this.evidence.find(manager, { ownerId: id });
       const projects = await manager.countBy(Project, { ownerId: id });
       // The database deletes everything that belongs to the account.
       await manager.delete(User, id);
@@ -157,12 +141,7 @@ export class AdminAccountsService {
       });
       return evidence;
     });
-    // Only now is it certain that no record refers to the files.
-    for (const { path } of files) {
-      await this.store.remove(path).catch((error: unknown) => {
-        this.logger.error(`Could not delete evidence: ${String(error)}`);
-      });
-    }
+    await this.evidence.remove(files);
     return { message: 'Account deleted' };
   }
 

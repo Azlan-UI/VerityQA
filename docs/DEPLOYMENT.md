@@ -163,7 +163,7 @@ Members of this team use this repository. Everybody else opens
 1. Sign up at [neon.com](https://neon.com), for example with GitHub.
 2. Create a project: PostgreSQL **18**, region **AWS Asia Pacific (Singapore)**.
 3. Choose **Connect**, switch **Connection pooling off**, and copy the address. It starts
-   with `postgresql://`. This is `DATABASE_URL`.
+   with `postgresql://`, and its host must not contain `-pooler`. This is `DATABASE_URL`.
 
 ### 3. Evidence files: Backblaze B2
 
@@ -172,7 +172,7 @@ Members of this team use this repository. Everybody else opens
 3. In the bucket's **Lifecycle Settings**, choose **Keep only the last version of the
    file**. Otherwise deleted files keep using space.
 4. **Application Keys > Add a New Application Key**: only this bucket, **Read and Write**.
-   The key is shown only once.
+   The key is shown only once. The *master* application key does not work.
 
 | Setting | Value |
 | --- | --- |
@@ -193,7 +193,8 @@ Members of this team use this repository. Everybody else opens
 
 1. Sign up at [vercel.com](https://vercel.com/signup) with GitHub, plan **Hobby**.
 2. Choose **Add New > Project** and import the repository. Vercel reads `vercel.json`. Keep
-   the root directory as it is.
+   the root directory as it is. Vercel's GitHub app asks for write access to the code: give it
+   only this repository.
 3. Under **Environment Variables**, paste this block, complete it, and choose only the
    environment **Production**:
 
@@ -293,6 +294,7 @@ servers, not your computer.
 - **Backups:** `npm run online:backup` saves the online database in `backups/online/`. Do it
   regularly, because free plans keep little history.
 - **Updates:** Vercel deploys every change of `main`, so merge only after the checks passed.
+  This team's own website is not connected to GitHub, and its owner starts each deployment.
   Database changes run first, while the previous version is still online: they must work
   with both. Restart the workers with the same version.
 - **Your local version stays separate.** It has its own database and job queue, and can run

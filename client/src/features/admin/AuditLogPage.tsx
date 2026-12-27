@@ -1,11 +1,12 @@
-import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback } from 'react'
 import { Pagination } from '../../components/common/Pagination'
 import { Loading } from '../../components/common/Loading'
+import { useFilters } from '../../hooks/useFilters'
 import { useList } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
 
 const LIMIT = 20
+const NO_FILTERS = { actorId: '', action: '', entityType: '', from: '', to: '', page: 1 }
 
 const ACTIONS = { CREATE: 'Created', UPDATE: 'Changed', DELETE: 'Deleted' }
 
@@ -23,32 +24,26 @@ const ENTITIES: Record<string, string> = {
   User: 'User account',
 }
 
-/** A day of the user's own time zone as an exact moment. */
-const toMoment = (day: string, time: string) => (day ? new Date(`${day}T${time}`).toISOString() : '')
+/** A day of the user's own time zone as an exact moment. The address may hold something that is no day. */
+function toMoment(day: string, time: string): string {
+  const moment = new Date(`${day}T${time}`)
+  return Number.isNaN(moment.getTime()) ? '' : moment.toISOString()
+}
 
 export function AuditLogPage() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const actorId = searchParams.get('actorId') ?? ''
-  const [filters, setFilters] = useState({ action: '', entityType: '', from: '', to: '', page: 1 })
+  const [filters, filter] = useFilters(NO_FILTERS)
+  const { actorId } = filters
   const { data, error } = useList(
     useCallback(() => {
       const { from, to, ...rest } = filters
       return adminApi.auditLogs({
         ...rest,
-        actorId,
         from: toMoment(from, '00:00:00'),
         to: toMoment(to, '23:59:59.999'),
         limit: LIMIT,
       })
-    }, [filters, actorId]),
+    }, [filters]),
   )
-
-  const filter = (change: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...change })
-
-  function showEveryone() {
-    setSearchParams({}, { replace: true })
-    filter({})
-  }
 
   return (
     <>
@@ -77,7 +72,7 @@ export function AuditLogPage() {
             <span>To</span>
             <input className="input" type="date" min={filters.from} value={filters.to} onChange={(e) => filter({ to: e.target.value })} />
           </label>
-          {actorId && <button className="button button--secondary" onClick={showEveryone}>Show all users</button>}
+          {actorId && <button className="button button--secondary" onClick={() => filter({ actorId: '' })}>Show all users</button>}
         </div>
         {actorId && <p className="muted">Only what {data?.items[0]?.actor?.name ?? 'one user'} did.</p>}
         {!data && !error && <Loading label="Loading the audit log…" shape="table" />}

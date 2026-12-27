@@ -54,6 +54,8 @@ secrets in them.
   the same in one line above every other page of the project, and the dashboard shows it for
   the project that was opened last in this browser. Both load again after every change
   (`DATA_CHANGED`) and every few seconds while something runs.
+- `useFilters` keeps the search, filters and page number of a list in the address, so that the
+  Back button and a copied address show the same list.
 - `Toast` says that something worked, without moving the page. Errors stay on the page.
 - `PageHeader` also names the browser tab.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the

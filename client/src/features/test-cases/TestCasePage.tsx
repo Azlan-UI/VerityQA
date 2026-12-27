@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { listAddress } from '../../hooks/useFilters'
 import { ApiError, testCasesApi } from '../../lib/apiClient'
 import type { TestCaseDetails } from '../../types/api'
 import { TEST_TYPES } from '../requirements/labels'
@@ -63,7 +64,7 @@ export function TestCasePage() {
     setDialog(null)
   }
 
-  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/test-cases`}>All test cases</Link>
+  const back = <Link viewTransition className="button button--secondary" to={listAddress(`/projects/${projectId}/test-cases`)}>All test cases</Link>
   if (!testCase) {
     return (
       <section>

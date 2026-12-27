@@ -6,12 +6,14 @@ import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
+import { useFilters } from '../../hooks/useFilters'
 import { useList } from '../../hooks/useLoad'
 import { adminApi, ApiError } from '../../lib/apiClient'
 import type { Account, UserRole } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
 
 const LIMIT = 20
+const NO_FILTERS = { search: '', role: '', status: '', page: 1 }
 
 /** Whose accounts are disabled at once. */
 const GROUPS: { role: UserRole | 'ALL'; label: string }[] = [
@@ -22,15 +24,13 @@ const GROUPS: { role: UserRole | 'ALL'; label: string }[] = [
 
 export function AdminUsersPage() {
   const { user: me } = useAuth()
-  const [filters, setFilters] = useState({ search: '', role: '', status: '', page: 1 })
+  const [filters, filter] = useFilters(NO_FILTERS)
   const { data, error, reload } = useList(useCallback(() => adminApi.users({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<Account | null>(null)
   const [deleting, setDeleting] = useState<Account | null>(null)
   const [confirmation, setConfirmation] = useState('')
   const [group, setGroup] = useState<number | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  const filter = (change: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...change })
 
   async function changeStatus(account: Account) {
     const { name, status } = await adminApi.setUserStatus(account.id, account.status === 'ACTIVE' ? 'DISABLED' : 'ACTIVE')
@@ -65,7 +65,7 @@ export function AdminUsersPage() {
       <Toast text={notice} onClose={() => setNotice(null)} />
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <div className="card table-card">
-        <ListToolbar label="Search by name or email" onSearch={(search) => filter({ search })}>
+        <ListToolbar label="Search by name or email" search={filters.search} onSearch={(search) => filter({ search })}>
           <label className="field">
             <span className="sr-only">Role</span>
             <select className="input" value={filters.role} onChange={(e) => filter({ role: e.target.value })}>

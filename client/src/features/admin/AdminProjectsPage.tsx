@@ -6,22 +6,22 @@ import { Loading } from '../../components/common/Loading'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
+import { useFilters } from '../../hooks/useFilters'
 import { useList } from '../../hooks/useLoad'
 import { adminApi } from '../../lib/apiClient'
 import type { AdminProject } from '../../types/api'
 import { ListToolbar } from './ListToolbar'
 
 const LIMIT = 20
+const NO_FILTERS = { search: '', status: '', page: 1 }
 
 /** Only the owner can open a project, so the others have no link. */
 export function AdminProjectsPage() {
   const { user: me } = useAuth()
-  const [filters, setFilters] = useState({ search: '', status: '', page: 1 })
+  const [filters, filter] = useFilters(NO_FILTERS)
   const { data, error, reload } = useList(useCallback(() => adminApi.projects({ ...filters, limit: LIMIT }), [filters]))
   const [changing, setChanging] = useState<AdminProject | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-
-  const filter = (change: Partial<typeof filters>) => setFilters({ ...filters, page: 1, ...change })
 
   async function changeStatus({ id, name, status }: AdminProject) {
     await adminApi.setProjectStatus(id, status === 'ACTIVE' ? 'ARCHIVED' : 'ACTIVE')
@@ -36,7 +36,7 @@ export function AdminProjectsPage() {
       {error && <div className="alert alert--danger" role="alert">{error}</div>}
       <p className="muted">You can see and archive every project, but only its owner can open it, change it or run tests.</p>
       <div className="card table-card">
-        <ListToolbar label="Search by project or owner" onSearch={(search) => filter({ search })}>
+        <ListToolbar label="Search by project or owner" search={filters.search} onSearch={(search) => filter({ search })}>
           <label className="field">
             <span className="sr-only">Status</span>
             <select className="input" value={filters.status} onChange={(e) => filter({ status: e.target.value })}>

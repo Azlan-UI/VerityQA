@@ -4,17 +4,27 @@ const WAIT_MS = 300
 
 interface SearchFieldProps {
   label: string
+  /** What is searched for now. It changes from outside too, such as with the Back button. */
+  value: string
   /** Called with the trimmed text when typing pauses, or at once on Enter. */
   onSearch: (search: string) => void
 }
 
 /** Searches while you type, but not for every single letter. */
-export function SearchField({ label, onSearch }: SearchFieldProps) {
-  const [input, setInput] = useState('')
-  const sent = useRef('')
+export function SearchField({ label, value, onSearch }: SearchFieldProps) {
+  const [input, setInput] = useState(value)
+  const sent = useRef(value)
   const timer = useRef<number>(undefined)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  useEffect(() => {
+    // The answer to what was typed here must not replace what was typed since.
+    if (value === sent.current) return
+    window.clearTimeout(timer.current)
+    sent.current = value
+    setInput(value)
+  }, [value])
 
   function search(text: string) {
     window.clearTimeout(timer.current)

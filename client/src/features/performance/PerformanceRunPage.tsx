@@ -5,6 +5,7 @@ import { ExportButtons } from '../../components/common/ExportButtons'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { listAddress } from '../../hooks/useFilters'
 import { ApiError, performanceApi, testRunsApi } from '../../lib/apiClient'
 import { saveFile } from '../../lib/saveFile'
 import type { LoadStats, PerformanceRun, PerformanceRunResults } from '../../types/api'
@@ -105,7 +106,7 @@ function RunDetails({ runId }: { runId: string }) {
     }
   }
 
-  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/performance-runs`}>All performance tests</Link>
+  const back = <Link viewTransition className="button button--secondary" to={listAddress(`/projects/${projectId}/performance-runs`)}>All performance tests</Link>
   if (!loaded) {
     return (
       <section>

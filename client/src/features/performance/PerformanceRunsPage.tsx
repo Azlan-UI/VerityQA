@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, performanceApi, projectsApi } from '../../lib/apiClient'
 import type { Paginated, PerformanceRun } from '../../types/api'
 import { countUsers, formatRate, isActive, LOAD_TYPES, RUN_STATUS } from './labels'
@@ -10,13 +11,13 @@ import { StartPerformanceDialog } from './StartPerformanceDialog'
 
 const PAGE_SIZE = 20
 const POLL_MS = 3000
+const NO_FILTERS = { status: '', page: 1 }
 
 export function PerformanceRunsPage() {
   const { id: projectId = '' } = useParams<{ id: string }>()
   const [projectName, setProjectName] = useState('')
   const [runs, setRuns] = useState<Paginated<PerformanceRun> | null>(null)
-  const [status, setStatus] = useState('')
-  const [page, setPage] = useState(1)
+  const [{ status, page }, filter] = useFilters(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
@@ -82,10 +83,7 @@ export function PerformanceRunsPage() {
               <select
                 className="input"
                 value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value)
-                  setPage(1)
-                }}
+                onChange={(e) => filter({ status: e.target.value })}
               >
                 <option value="">Any status</option>
                 {Object.entries(RUN_STATUS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
@@ -129,8 +127,8 @@ export function PerformanceRunsPage() {
             <span className="muted">Page {page} of {totalPages} · {runs.total} {status ? 'matching' : 'total'}</span>
             {totalPages > 1 && (
               <div className="row-actions">
-                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
+                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => filter({ page: page - 1 })}>Previous</button>
+                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => filter({ page: page + 1 })}>Next</button>
               </div>
             )}
           </div>

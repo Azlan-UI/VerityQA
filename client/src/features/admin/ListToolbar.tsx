@@ -3,15 +3,16 @@ import { SearchField } from '../../components/common/SearchField'
 
 interface ListToolbarProps {
   label: string
+  search: string
   onSearch: (search: string) => void
   /** Filters that apply at once. */
   children: ReactNode
 }
 
-export function ListToolbar({ label, onSearch, children }: ListToolbarProps) {
+export function ListToolbar({ label, search, onSearch, children }: ListToolbarProps) {
   return (
     <div className="toolbar">
-      <SearchField label={label} onSearch={onSearch} />
+      <SearchField label={label} value={search} onSearch={onSearch} />
       {children}
     </div>
   )

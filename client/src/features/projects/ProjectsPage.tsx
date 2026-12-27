@@ -7,6 +7,7 @@ import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { Toast } from '../../components/common/Toast'
 import { useAuth } from '../../context/AuthContext'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, projectsApi } from '../../lib/apiClient'
 import type { Project, ProjectStatus } from '../../types/api'
 import { canDelete } from './canDelete'
@@ -19,6 +20,8 @@ interface ProjectFormState {
   status: ProjectStatus
 }
 
+const NO_FILTERS = { search: '', status: '' as ProjectStatus | '', page: 1 }
+
 const emptyForm: ProjectFormState = { name: '', description: '', status: 'ACTIVE' }
 
 export function ProjectsPage() {
@@ -28,10 +31,8 @@ export function ProjectsPage() {
   const wantsNew = (useLocation().state as { create?: boolean } | null)?.create === true
   const [items, setItems] = useState<Project[]>([])
   const [total, setTotal] = useState(0)
-  const [page, setPage] = useState(1)
+  const [{ search, status, page }, filter] = useFilters(NO_FILTERS)
   const [limit] = useState(10)
-  const [search, setSearch] = useState('')
-  const [status, setStatus] = useState<ProjectStatus | ''>('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -125,7 +126,7 @@ export function ProjectsPage() {
     setError(null)
     setDeleting(null)
     // The last project of the last page may be gone.
-    if (items.length === 1 && page > 1) setPage(page - 1)
+    if (items.length === 1 && page > 1) filter({ page: page - 1 })
     else void load()
   }
 
@@ -149,10 +150,10 @@ export function ProjectsPage() {
 
       <div className="card toolbar-card">
         <div className="toolbar">
-          <SearchField label="Search by name or description" onSearch={(text) => { setPage(1); setSearch(text) }} />
+          <SearchField label="Search by name or description" value={search} onSearch={(text) => filter({ search: text })} />
           <label className="field">
             <span className="sr-only">Status filter</span>
-            <select className="input" value={status} onChange={(e) => { setPage(1); setStatus(e.target.value as ProjectStatus | '') }}>
+            <select className="input" value={status} onChange={(e) => filter({ status: e.target.value as ProjectStatus | '' })}>
               <option value="">All statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="ARCHIVED">Archived</option>
@@ -214,8 +215,8 @@ export function ProjectsPage() {
             <div className="pagination">
               <span className="muted">Page {page} of {totalPages} · {total} total</span>
               <div className="row-actions">
-                <button className="button button--secondary button--sm" disabled={!pagination.canPrev} onClick={() => setPage((p) => p - 1)}>Previous</button>
-                <button className="button button--secondary button--sm" disabled={!pagination.canNext} onClick={() => setPage((p) => p + 1)}>Next</button>
+                <button className="button button--secondary button--sm" disabled={!pagination.canPrev} onClick={() => filter({ page: page - 1 })}>Previous</button>
+                <button className="button button--secondary button--sm" disabled={!pagination.canNext} onClick={() => filter({ page: page + 1 })}>Next</button>
               </div>
             </div>
           </>

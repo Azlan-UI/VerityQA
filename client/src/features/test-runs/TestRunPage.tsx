@@ -5,6 +5,7 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { PassRing } from '../../components/visuals/PassRing'
+import { listAddress } from '../../hooks/useFilters'
 import { ApiError, DATA_CHANGED, testRunsApi } from '../../lib/apiClient'
 import type { StartedTestRun, TestResult, TestRun } from '../../types/api'
 import { countTests, formatDuration, isActive, RUN_STATUS, summarize } from './labels'
@@ -79,7 +80,7 @@ function RunDetails({ runId }: { runId: string }) {
     }
   }
 
-  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/test-runs`}>All test runs</Link>
+  const back = <Link viewTransition className="button button--secondary" to={listAddress(`/projects/${projectId}/test-runs`)}>All test runs</Link>
   if (!loaded) {
     return (
       <section>

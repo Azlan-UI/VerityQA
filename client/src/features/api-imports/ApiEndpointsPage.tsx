@@ -4,12 +4,14 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, apiImportsApi, connectionsApi, projectsApi } from '../../lib/apiClient'
 import type { ApiEndpoint, ApiImportResult, Connection, HttpMethod, PaginatedApiEndpoints } from '../../types/api'
 import { EndpointDialog } from './EndpointDialog'
 import { ImportDialog } from './ImportDialog'
 
 const PAGE_SIZE = 20
+const NO_FILTERS = { search: '', method: '' as HttpMethod | '', connectionId: '', page: 1 }
 const METHODS: HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 const SOURCE_LABELS = { POSTMAN: 'Postman', OPENAPI: 'OpenAPI', OBSERVED: 'Observed' }
 
@@ -18,7 +20,7 @@ export function ApiEndpointsPage() {
   const [projectName, setProjectName] = useState('')
   const [connections, setConnections] = useState<Connection[] | null>(null)
   const [data, setData] = useState<PaginatedApiEndpoints | null>(null)
-  const [filters, setFilters] = useState({ search: '', method: '' as HttpMethod | '', connectionId: '', page: 1 })
+  const [filters, filter] = useFilters(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<ApiImportResult | null>(null)
@@ -58,14 +60,11 @@ export function ApiEndpointsPage() {
     }
   }, [projectId, filters, version])
 
-  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
-
   const active = connections?.filter((connection) => connection.status === 'ACTIVE') ?? []
   const nameOf = (id: string) => connections?.find((connection) => connection.id === id)?.name ?? 'Unknown'
   const filtered = Boolean(filters.search || filters.method || filters.connectionId)
   const loaded = data !== null && connections !== null
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
-  const setPage = (page: number) => setFilters((f) => ({ ...f, page }))
 
   return (
     <section>
@@ -123,17 +122,17 @@ export function ApiEndpointsPage() {
         <>
           <div className="card toolbar-card">
             <div className="toolbar">
-              <SearchField label="Search by path or description" onSearch={onSearch} />
+              <SearchField label="Search by path or description" value={filters.search} onSearch={(search) => filter({ search })} />
               <label className="field">
                 <span className="sr-only">Method filter</span>
-                <select className="input" value={filters.method} onChange={(e) => setFilters((f) => ({ ...f, method: e.target.value as HttpMethod | '', page: 1 }))}>
+                <select className="input" value={filters.method} onChange={(e) => filter({ method: e.target.value as HttpMethod | '' })}>
                   <option value="">All methods</option>
                   {METHODS.map((method) => <option key={method}>{method}</option>)}
                 </select>
               </label>
               <label className="field">
                 <span className="sr-only">Connection filter</span>
-                <select className="input" value={filters.connectionId} onChange={(e) => setFilters((f) => ({ ...f, connectionId: e.target.value, page: 1 }))}>
+                <select className="input" value={filters.connectionId} onChange={(e) => filter({ connectionId: e.target.value })}>
                   <option value="">All connections</option>
                   {connections.map((connection) => <option key={connection.id} value={connection.id}>{connection.name}</option>)}
                 </select>
@@ -178,8 +177,8 @@ export function ApiEndpointsPage() {
               <div className="pagination">
                 <span className="muted">Page {filters.page} of {totalPages} · {data.total} total</span>
                 <div className="row-actions">
-                  <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => setPage(filters.page - 1)}>Previous</button>
-                  <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => setPage(filters.page + 1)}>Next</button>
+                  <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => filter({ page: filters.page - 1 })}>Previous</button>
+                  <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => filter({ page: filters.page + 1 })}>Next</button>
                 </div>
               </div>
             )}

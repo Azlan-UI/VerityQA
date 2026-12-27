@@ -4,6 +4,7 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, connectionsApi, discoveryApi, projectsApi } from '../../lib/apiClient'
 import type { DiscoveredPage, DiscoveredPageStatus, DiscoveryRun, Paginated } from '../../types/api'
 import { PageDialog } from './PageDialog'
@@ -14,7 +15,7 @@ import { isActive, PAGE_STATUS } from './status'
 const PAGE_SIZE = 20
 const POLL_MS = 2000
 const SETTLE_MS = 30_000
-const NO_FILTERS = { search: '', status: '' as DiscoveredPageStatus | '', page: 1 }
+const NO_FILTERS = { run: '', search: '', status: '' as DiscoveredPageStatus | '', page: 1 }
 
 const messageOf = (err: unknown, fallback: string) => (err instanceof ApiError ? err.message : fallback)
 
@@ -23,15 +24,14 @@ export function DiscoveryPage() {
   const [projectName, setProjectName] = useState('')
   const [targets, setTargets] = useState<DiscoveryTarget[] | null>(null)
   const [runs, setRuns] = useState<DiscoveryRun[] | null>(null)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [pages, setPages] = useState<(Paginated<DiscoveredPage> & { runId: string }) | null>(null)
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [filters, filter] = useFilters(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const [viewing, setViewing] = useState<DiscoveredPage | null>(null)
 
-  const run = runs?.find(({ id }) => id === selectedId) ?? runs?.[0]
+  const run = runs?.find(({ id }) => id === filters.run) ?? runs?.[0]
   const runId = run?.id
   const active = run ? isActive(run) : false
   // A cancelled run gets its summary a moment later, when the worker stops.
@@ -106,19 +106,13 @@ export function DiscoveryPage() {
     }
   }, [active, settling])
 
-  function select(id: string | null) {
-    setSelectedId(id)
-    setFilters(NO_FILTERS)
-  }
-
-  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
+  const select = (id: string) => filter({ ...NO_FILTERS, run: id })
 
   const loaded = runs !== null && targets !== null
   const canStart = targets !== null && targets.length > 0
   const shown = pages?.runId === runId ? pages : null
   const filtered = Boolean(filters.search || filters.status)
   const totalPages = shown ? Math.max(1, Math.ceil(shown.total / PAGE_SIZE)) : 1
-  const setPage = (page: number) => setFilters((f) => ({ ...f, page }))
 
   return (
     <section>
@@ -175,10 +169,10 @@ export function DiscoveryPage() {
           {shown && (shown.total > 0 || filtered) && (
             <div className="card table-card">
               <div className="toolbar">
-                <SearchField label="Search by path or title" onSearch={onSearch} />
+                <SearchField label="Search by path or title" value={filters.search} onSearch={(search) => filter({ search })} />
                 <label className="field">
                   <span className="sr-only">Result filter</span>
-                  <select className="input" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as DiscoveredPageStatus | '', page: 1 }))}>
+                  <select className="input" value={filters.status} onChange={(e) => filter({ status: e.target.value as DiscoveredPageStatus | '' })}>
                     <option value="">All results</option>
                     {Object.entries(PAGE_STATUS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
                   </select>
@@ -218,8 +212,8 @@ export function DiscoveryPage() {
                 <span className="muted">Page {filters.page} of {totalPages} · {shown.total} {filtered ? 'matching' : 'found'}</span>
                 {totalPages > 1 && (
                   <div className="row-actions">
-                    <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => setPage(filters.page - 1)}>Previous</button>
-                    <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => setPage(filters.page + 1)}>Next</button>
+                    <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => filter({ page: filters.page - 1 })}>Previous</button>
+                    <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => filter({ page: filters.page + 1 })}>Next</button>
                   </div>
                 )}
               </div>

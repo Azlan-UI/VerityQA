@@ -4,6 +4,7 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, projectsApi, requirementsApi, testCasesApi } from '../../lib/apiClient'
 import type { Paginated, Requirement, TestCase } from '../../types/api'
 import { MODULES, TEST_TYPES } from '../requirements/labels'
@@ -28,7 +29,7 @@ export function TestCasesPage() {
   const [projectName, setProjectName] = useState('')
   const [requirement, setRequirement] = useState<Requirement | null>(null)
   const [list, setList] = useState<Paginated<TestCase> | null>(null)
-  const [filters, setFilters] = useState(NO_FILTERS)
+  const [filters, filter] = useFilters(NO_FILTERS)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
@@ -54,12 +55,9 @@ export function TestCasesPage() {
     }
   }, [projectId, requirementId, filters])
 
-  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
-
   const { page, ...conditions } = filters
   const filtered = Object.values(conditions).some(Boolean)
   const totalPages = list ? Math.max(1, Math.ceil(list.total / PAGE_SIZE)) : 1
-  const setPage = (next: number) => setFilters((f) => ({ ...f, page: next }))
   const canCreate = projectName !== '' && (!requirement || requirement.status === 'APPROVED')
 
   return (
@@ -96,7 +94,7 @@ export function TestCasesPage() {
           <p className="muted">Open an approved requirement to draft tests from what VerityQA found, or write one yourself.</p>
           <div className="row-actions row-actions--center">
             <Link viewTransition className="button" to={`/projects/${projectId}/requirements`}>Go to requirements</Link>
-            <button className="button button--secondary" onClick={() => setFilters((f) => ({ ...f, status: 'ARCHIVED' }))}>Show archived</button>
+            <button className="button button--secondary" onClick={() => filter({ status: 'ARCHIVED' })}>Show archived</button>
           </div>
         </div>
       )}
@@ -104,11 +102,11 @@ export function TestCasesPage() {
       {list && (list.total > 0 || filtered) && (
         <div className="card table-card">
           <div className="toolbar">
-            <SearchField label="Search test cases" onSearch={onSearch} />
+            <SearchField label="Search test cases" value={filters.search} onSearch={(search) => filter({ search })} />
             {FILTERS.map(({ name, label, options }) => (
               <label className="field" key={name}>
                 <span className="sr-only">{label}</span>
-                <select className="input" value={filters[name]} onChange={(e) => setFilters((f) => ({ ...f, [name]: e.target.value, page: 1 }))}>
+                <select className="input" value={filters[name]} onChange={(e) => filter({ [name]: e.target.value })}>
                   {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
                 </select>
               </label>
@@ -141,8 +139,8 @@ export function TestCasesPage() {
             <span className="muted">Page {page} of {totalPages} · {list.total} {filtered ? 'matching' : 'total'}</span>
             {totalPages > 1 && (
               <div className="row-actions">
-                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
+                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => filter({ page: page - 1 })}>Previous</button>
+                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => filter({ page: page + 1 })}>Next</button>
               </div>
             )}
           </div>

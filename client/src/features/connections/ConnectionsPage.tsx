@@ -5,12 +5,14 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { Toast } from '../../components/common/Toast'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, connectionsApi, projectsApi } from '../../lib/apiClient'
 import type { Connection, Environment, PaginatedConnections } from '../../types/api'
 import { ConnectionDialog, CredentialsDialog, EnvironmentDialog } from './ConnectionDialogs'
 import { OwnershipDialog } from './OwnershipDialog'
 
 const PAGE_SIZE = 10
+const NO_FILTERS = { page: 1 }
 const KIND_LABELS = { WEBSITE: 'Website', API: 'API', BOTH: 'Website and API' }
 const TYPE_LABELS = { DEVELOPMENT: 'Development', STAGING: 'Staging', TESTING: 'Testing', PRODUCTION: 'Production' }
 
@@ -25,7 +27,7 @@ export function ConnectionsPage() {
   const { id: projectId = '' } = useParams<{ id: string }>()
   const [projectName, setProjectName] = useState('')
   const [data, setData] = useState<PaginatedConnections | null>(null)
-  const [page, setPage] = useState(1)
+  const [{ page }, filter] = useFilters(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -249,8 +251,8 @@ export function ConnectionsPage() {
         <div className="pagination">
           <span className="muted">Page {page} of {totalPages} · {data.total} total</span>
           <div className="row-actions">
-            <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</button>
-            <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</button>
+            <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => filter({ page: page - 1 })}>Previous</button>
+            <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => filter({ page: page + 1 })}>Next</button>
           </div>
         </div>
       )}

@@ -4,6 +4,7 @@ import { FormDialog } from '../../components/common/FormDialog'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { listAddress } from '../../hooks/useFilters'
 import { ApiError, requirementsApi } from '../../lib/apiClient'
 import type { ApplicationModule, RequirementDetails, ScopedModule } from '../../types/api'
 import { DraftingCard } from '../test-cases/DraftingCard'
@@ -78,7 +79,7 @@ export function RequirementPage() {
     }
   }
 
-  const back = <Link viewTransition className="button button--secondary" to={`/projects/${projectId}/requirements`}>All requirements</Link>
+  const back = <Link viewTransition className="button button--secondary" to={listAddress(`/projects/${projectId}/requirements`)}>All requirements</Link>
   if (!requirement) {
     return (
       <section>

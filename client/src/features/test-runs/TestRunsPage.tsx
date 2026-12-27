@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, projectsApi, testCasesApi, testRunsApi } from '../../lib/apiClient'
 import type { Paginated, TestRun } from '../../types/api'
 import { countTests, isActive, RUN_STATUS, summarize } from './labels'
@@ -10,6 +11,7 @@ import { StartRunDialog } from './StartRunDialog'
 
 const PAGE_SIZE = 20
 const POLL_MS = 3000
+const NO_FILTERS = { status: '', page: 1 }
 
 export function TestRunsPage() {
   const { id: projectId = '' } = useParams<{ id: string }>()
@@ -18,8 +20,7 @@ export function TestRunsPage() {
   const [projectName, setProjectName] = useState('')
   const [approved, setApproved] = useState<number | null>(null)
   const [runs, setRuns] = useState<Paginated<TestRun> | null>(null)
-  const [status, setStatus] = useState('')
-  const [page, setPage] = useState(1)
+  const [{ status, page }, filter] = useFilters(NO_FILTERS)
   const [version, setVersion] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
@@ -66,7 +67,12 @@ export function TestRunsPage() {
 
   function closeDialog() {
     setStarting(false)
-    if (testCaseId) setSearchParams({}, { replace: true })
+    if (!testCaseId) return
+    setSearchParams((now) => {
+      const rest = new URLSearchParams(now)
+      rest.delete('testCaseId')
+      return rest
+    }, { replace: true })
   }
 
   const totalPages = runs ? Math.max(1, Math.ceil(runs.total / PAGE_SIZE)) : 1
@@ -113,10 +119,7 @@ export function TestRunsPage() {
               <select
                 className="input"
                 value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value)
-                  setPage(1)
-                }}
+                onChange={(e) => filter({ status: e.target.value })}
               >
                 <option value="">Any status</option>
                 {Object.entries(RUN_STATUS).map(([value, { label }]) => <option key={value} value={value}>{label}</option>)}
@@ -156,8 +159,8 @@ export function TestRunsPage() {
             <span className="muted">Page {page} of {totalPages} · {runs.total} {status ? 'matching' : 'total'}</span>
             {totalPages > 1 && (
               <div className="row-actions">
-                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
+                <button className="button button--secondary button--sm" disabled={page <= 1} onClick={() => filter({ page: page - 1 })}>Previous</button>
+                <button className="button button--secondary button--sm" disabled={page >= totalPages} onClick={() => filter({ page: page + 1 })}>Next</button>
               </div>
             )}
           </div>

@@ -4,19 +4,21 @@ import { Loading } from '../../components/common/Loading'
 import { PageHeader } from '../../components/common/PageHeader'
 import { SearchField } from '../../components/common/SearchField'
 import { StatusBadge } from '../../components/common/StatusBadge'
+import { useFilters } from '../../hooks/useFilters'
 import { ApiError, projectsApi, requirementsApi } from '../../lib/apiClient'
 import type { Paginated, Requirement, RequirementStatus } from '../../types/api'
 import { statusOf, TEST_TYPES } from './labels'
 import { RequirementDialog } from './RequirementDialog'
 
 const PAGE_SIZE = 20
+const NO_FILTERS = { search: '', status: '' as RequirementStatus | '', page: 1 }
 
 export function RequirementsPage() {
   const { id: projectId = '' } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [projectName, setProjectName] = useState('')
   const [list, setList] = useState<Paginated<Requirement> | null>(null)
-  const [filters, setFilters] = useState({ search: '', status: '' as RequirementStatus | '', page: 1 })
+  const [filters, filter] = useFilters(NO_FILTERS)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
 
@@ -37,11 +39,8 @@ export function RequirementsPage() {
     }
   }, [projectId, filters])
 
-  const onSearch = (search: string) => setFilters((f) => ({ ...f, search, page: 1 }))
-
   const filtered = Boolean(filters.search || filters.status)
   const totalPages = list ? Math.max(1, Math.ceil(list.total / PAGE_SIZE)) : 1
-  const setPage = (page: number) => setFilters((f) => ({ ...f, page }))
 
   return (
     <section>
@@ -67,17 +66,17 @@ export function RequirementsPage() {
           <h2 className="card__title">No requirements yet</h2>
           <p className="muted">Start with one thing your application must do, such as adding products to a cart.</p>
           <button className="button" onClick={() => setCreating(true)}>New requirement</button>
-          <p><button className="button button--secondary button--sm" onClick={() => setFilters((f) => ({ ...f, status: 'ARCHIVED' }))}>Show archived</button></p>
+          <p><button className="button button--secondary button--sm" onClick={() => filter({ status: 'ARCHIVED' })}>Show archived</button></p>
         </div>
       )}
 
       {list && (list.total > 0 || filtered) && (
         <div className="card table-card">
           <div className="toolbar">
-            <SearchField label="Search requirements" onSearch={onSearch} />
+            <SearchField label="Search requirements" value={filters.search} onSearch={(search) => filter({ search })} />
             <label className="field">
               <span className="sr-only">Status filter</span>
-              <select className="input" value={filters.status} onChange={(e) => setFilters((f) => ({ ...f, status: e.target.value as RequirementStatus | '', page: 1 }))}>
+              <select className="input" value={filters.status} onChange={(e) => filter({ status: e.target.value as RequirementStatus | '' })}>
                 <option value="">Not archived</option>
                 <option value="DRAFT">Not approved</option>
                 <option value="APPROVED">Approved</option>
@@ -116,8 +115,8 @@ export function RequirementsPage() {
             <span className="muted">Page {filters.page} of {totalPages} · {list.total} {filtered ? 'matching' : 'total'}</span>
             {totalPages > 1 && (
               <div className="row-actions">
-                <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => setPage(filters.page - 1)}>Previous</button>
-                <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => setPage(filters.page + 1)}>Next</button>
+                <button className="button button--secondary button--sm" disabled={filters.page <= 1} onClick={() => filter({ page: filters.page - 1 })}>Previous</button>
+                <button className="button button--secondary button--sm" disabled={filters.page >= totalPages} onClick={() => filter({ page: filters.page + 1 })}>Next</button>
               </div>
             )}
           </div>

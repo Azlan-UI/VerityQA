@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import { CountUp } from '../../components/visuals/CountUp'
 import { PassRing } from '../../components/visuals/PassRing'
@@ -8,9 +7,11 @@ import { formatMs, LOAD_TYPES, RUN_STATUS } from '../performance/labels'
 import { countTests, RESULT_STATUS } from '../test-runs/labels'
 import { StartRunDialog } from '../test-runs/StartRunDialog'
 import { describeLoad, describeQuality } from './labels'
+import { ReportLink } from './ReportLink'
 
 interface CurrentStateProps {
-  projectId: string
+  /** Null in the public sample report: nothing can be opened or run. */
+  projectId: string | null
   environmentId: string
   summary: ReportSummary
 }
@@ -46,7 +47,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
         <article className="card">
           <div className="card-heading">
             <h2 className="card__title">Needs attention</h2>
-            <button className="button button--sm" onClick={() => setRerunning(true)}>Run {countTests(problems.length)} again</button>
+            {projectId !== null && <button className="button button--sm" onClick={() => setRerunning(true)}>Run {countTests(problems.length)} again</button>}
           </div>
           <div className="table-wrap" tabIndex={0} role="group" aria-label="Table, scrolls sideways">
             <table className="data-table">
@@ -55,7 +56,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
                 {problems.map((problem) => (
                   <tr key={problem.testCaseId}>
                     <td>
-                      <Link viewTransition className="table-link" to={`/projects/${projectId}/test-runs/${problem.testRunId}`}>{problem.title}</Link>
+                      <ReportLink projectId={projectId} path={`test-runs/${problem.testRunId}`}>{problem.title}</ReportLink>
                       <div className="table-subtext">{problem.module}{problem.errorSummary && `: ${problem.errorSummary}`}</div>
                     </td>
                     <td><StatusBadge tone={RESULT_STATUS[problem.status].tone}>{RESULT_STATUS[problem.status].label}</StatusBadge></td>
@@ -105,15 +106,15 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
           </div>
           <p className="prose">{describeLoad(performance)}</p>
           <p className="field-hint">
-            <Link viewTransition to={`/projects/${projectId}/performance-runs/${performance.id}`}>
+            <ReportLink projectId={projectId} path={`performance-runs/${performance.id}`}>
               {LOAD_TYPES[performance.type].label} test of {new Date(performance.createdAt).toLocaleString()}
-            </Link>
+            </ReportLink>
             . It describes that test only and does not promise how the application behaves in production.
           </p>
         </article>
       )}
 
-      {rerunning && (
+      {rerunning && projectId !== null && (
         <StartRunDialog
           projectId={projectId}
           testCaseIds={problems.map(({ testCaseId }) => testCaseId)}
@@ -125,7 +126,7 @@ export function CurrentState({ projectId, environmentId, summary }: CurrentState
   )
 }
 
-function Endpoints({ projectId, endpoints, total }: { projectId: string; endpoints: EndpointHealth[]; total: number }) {
+function Endpoints({ projectId, endpoints, total }: { projectId: string | null; endpoints: EndpointHealth[]; total: number }) {
   return (
     <article className="card">
       <h2 className="card__title">API endpoints</h2>
@@ -152,7 +153,7 @@ function Endpoints({ projectId, endpoints, total }: { projectId: string; endpoin
                     {performance ? (
                       <>
                         <td>
-                          <Link viewTransition className="table-link" to={`/projects/${projectId}/performance-runs/${performance.runId}`}>{formatMs(performance.p95Ms)}</Link>
+                          <ReportLink projectId={projectId} path={`performance-runs/${performance.runId}`}>{formatMs(performance.p95Ms)}</ReportLink>
                           <div className="table-subtext">Pass mark {performance.passed ? 'met' : 'missed'}</div>
                         </td>
                         <td>{performance.errorPercent}%</td>

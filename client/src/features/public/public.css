@@ -1,0 +1,20 @@
+/* The pages that need no account. */
+.public { display:flex; flex-direction:column; min-height:100vh; min-height:100svh; }
+.public main { flex:1; }
+.public-header { display:flex; align-items:center; justify-content:space-between; gap:12px 20px; flex-wrap:wrap; padding:14px clamp(16px,4vw,40px); border-bottom:1px solid var(--border); background:var(--wood); }
+.public-header .brand { color:inherit; text-decoration:none; }
+.public-page { max-width:1200px; margin:0 auto; padding:40px clamp(16px,4vw,40px) 56px; }
+.public-aside { margin-top:14px; }
+.public-aside h2 { margin:0; font-family:var(--display); font-size:clamp(26px,2.6vw,34px); font-weight:400; line-height:1.18; text-wrap:balance; }
+.public-aside p { max-width:60ch; margin:8px 0 0; color:var(--muted); line-height:1.55; }
+.public-aside--end { display:grid; justify-items:center; gap:18px; padding:30px 0 10px; text-align:center; }
+.public-footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px 24px; padding:20px clamp(16px,4vw,40px); border-top:1px solid var(--border); background:var(--wood); color:var(--muted); font-size:14px; }
+.public-footer nav { display:flex; flex-wrap:wrap; gap:10px 24px; }
+.public-footer a { padding:4px 0; color:var(--text); }
+@media (max-width:480px) {
+  .public-header { padding-block:10px; }
+  .public-header .brand { gap:8px; }
+  .public-header .brand-mark { width:32px; height:32px; }
+  .public-header .brand-name { font-size:21px; }
+  .public-header .button { padding:9px 11px; font-size:13px; }
+}

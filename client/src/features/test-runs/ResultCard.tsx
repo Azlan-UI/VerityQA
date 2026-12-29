@@ -32,13 +32,16 @@ function OutcomeItem({ text, outcome }: { text: string; outcome?: Outcome }) {
 }
 
 interface ResultCardProps {
-  projectId: string
+  projectId?: string
   result: TestResult
-  running: boolean
-  onChange: (result: TestResult) => void
+  running?: boolean
+  /** Shows the details from the start. */
+  open?: boolean
+  /** Gets the result with an AI explanation. Without it, none can be asked for. */
+  onChange?: (result: TestResult) => void
 }
 
-export function ResultCard({ projectId, result, running, onChange }: ResultCardProps) {
+export function ResultCard({ projectId, result, running = false, open, onChange }: ResultCardProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { snapshotJson: test, metricsJson, aiAnalysisJson: analysis, status } = result
@@ -48,7 +51,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
     setBusy(true)
     setError(null)
     try {
-      onChange(await testRunsApi.explain(result.id))
+      onChange?.(await testRunsApi.explain(result.id))
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Something went wrong. Try again.')
     } finally {
@@ -57,7 +60,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
   }
 
   return (
-    <details className="card result-card">
+    <details className="card result-card" open={open}>
       <summary>
         <span className="result-card__title">{test.title}</span>
         <StatusBadge tone={badge ? badge.tone : 'neutral'} live={!badge && running}>{badge ? badge.label : running ? 'Running' : 'Waiting'}</StatusBadge>
@@ -88,7 +91,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
             <h3 className="list-title">AI explanation</h3>
             {error && <div className="alert alert--danger" role="alert">{error}</div>}
             {analysis && <AiAnalysis analysis={analysis} />}
-            {analysis?.status !== 'QUEUED' && (
+            {onChange && analysis?.status !== 'QUEUED' && (
               <div className="row-actions evidence-actions">
                 <button className="button button--secondary button--sm" disabled={busy} onClick={() => void explain()}>
                   {analysis ? 'Ask again' : 'Explain with AI'}
@@ -97,7 +100,7 @@ export function ResultCard({ projectId, result, running, onChange }: ResultCardP
             )}
           </div>
         )}
-        {result.testCaseId && (
+        {projectId && result.testCaseId && (
           <Link viewTransition className="table-link no-print" to={`/projects/${projectId}/test-cases/${result.testCaseId}`}>Open the test case</Link>
         )}
       </div>

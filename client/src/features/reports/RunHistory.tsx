@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { LineChart } from '../../components/charts/LineChart'
 import { StatusBadge } from '../../components/common/StatusBadge'
 import type { ReportHistory, ReportPerformanceRun, ReportTestRun } from '../../types/api'
@@ -7,6 +6,7 @@ import { countUsers, formatMs, formatNumber, LOAD_TYPES, RUN_STATUS as LOAD_STAT
 import { countTests, formatDuration, RUN_STATUS, summarize } from '../test-runs/labels'
 import { PerformanceComparison, RunPicker, TestRunComparison } from './Comparison'
 import { namePerformanceRun, nameTestRun } from './labels'
+import { ReportLink } from './ReportLink'
 
 interface TrendProps {
   title: string
@@ -42,7 +42,8 @@ function findEarlier<T extends { id: string }>([newest, ...earlier]: T[], isAlik
 }
 
 interface TestHistoryProps {
-  projectId: string
+  /** Null in the public sample report: runs cannot be opened or compared. */
+  projectId: string | null
   runs: ReportTestRun[]
   frequentFailures: ReportHistory['frequentFailures']
 }
@@ -65,7 +66,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
             <tbody>
               {runs.map((run) => (
                 <tr key={run.id}>
-                  <td><Link viewTransition className="table-link" to={`/projects/${projectId}/test-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
+                  <td><ReportLink projectId={projectId} path={`test-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</ReportLink></td>
                   <td><StatusBadge tone={RUN_STATUS[run.status].tone}>{RUN_STATUS[run.status].label}</StatusBadge></td>
                   <td>{countTests(run.totalTests)}<div className="table-subtext">{summarize(run)}</div></td>
                   <td>{run.startedAt && run.completedAt ? formatDuration(Date.parse(run.completedAt) - Date.parse(run.startedAt)) : 'Did not start'}</td>
@@ -74,7 +75,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
             </tbody>
           </table>
         </div>
-        {runs.length > 1 && <p className="field-hint">The newest {runs.length} runs. Runs can contain different tests, so compare two of them to see what changed.</p>}
+        {runs.length > 1 && <p className="field-hint">The newest {runs.length} runs. Runs can contain different tests{projectId === null ? '.' : ', so compare two of them to see what changed.'}</p>}
       </article>
 
       {frequentFailures.length > 0 && (
@@ -83,7 +84,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
           <ul className="plain-list">
             {frequentFailures.map(({ testCaseId, title, runs: total, failed }) => (
               <li key={testCaseId}>
-                <Link viewTransition className="table-link" to={`/projects/${projectId}/test-cases/${testCaseId}`}>{title}</Link>
+                <ReportLink projectId={projectId} path={`test-cases/${testCaseId}`}>{title}</ReportLink>
                 <div className="table-subtext">Failed in {failed} of {total} runs</div>
               </li>
             ))}
@@ -91,7 +92,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
         </article>
       )}
 
-      {runs.length > 1 && (
+      {projectId !== null && runs.length > 1 && (
         <article className="card stack">
           <h2 className="card__title">What changed between two test runs</h2>
           <RunPicker
@@ -106,7 +107,7 @@ export function TestHistory({ projectId, runs, frequentFailures }: TestHistoryPr
   )
 }
 
-export function PerformanceHistory({ projectId, runs }: { projectId: string; runs: ReportPerformanceRun[] }) {
+export function PerformanceHistory({ projectId, runs }: { projectId: string | null; runs: ReportPerformanceRun[] }) {
   if (runs.length === 0) return null
   return (
     <>
@@ -124,7 +125,7 @@ export function PerformanceHistory({ projectId, runs }: { projectId: string; run
             <tbody>
               {runs.map((run) => (
                 <tr key={run.id}>
-                  <td><Link viewTransition className="table-link" to={`/projects/${projectId}/performance-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</Link></td>
+                  <td><ReportLink projectId={projectId} path={`performance-runs/${run.id}`}>{new Date(run.createdAt).toLocaleString()}</ReportLink></td>
                   <td><StatusBadge tone={LOAD_STATUS[run.status].tone}>{LOAD_STATUS[run.status].label}</StatusBadge></td>
                   <td>{LOAD_TYPES[run.type].label}<div className="table-subtext">Up to {countUsers(run.virtualUsers)}</div></td>
                   <td>{formatMs(run.totals.p95Ms)}</td>
@@ -137,7 +138,7 @@ export function PerformanceHistory({ projectId, runs }: { projectId: string; run
         </div>
       </article>
 
-      {runs.length > 1 && (
+      {projectId !== null && runs.length > 1 && (
         <article className="card stack">
           <h2 className="card__title">What changed between two performance tests</h2>
           <RunPicker

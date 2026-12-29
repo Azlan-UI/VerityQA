@@ -14,6 +14,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', lazy: async () => ({ Component: (await import('../features/auth/RegisterPage')).RegisterPage }) },
+      { path: '/sample-report', lazy: async () => ({ Component: (await import('../features/public/SampleReportPage')).SampleReportPage }) },
       {
         path: '/',
         element: <ProtectedRoute />,

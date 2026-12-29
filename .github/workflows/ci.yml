@@ -127,7 +127,7 @@ jobs:
             --env-var "adminPassword=$DEMO_PASSWORD"
 
   client:
-    name: Client (lint, typecheck, build)
+    name: Client (lint, typecheck, build, browser tests)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -141,6 +141,7 @@ jobs:
         working-directory: .
         run: |
           if [ -f client/package-lock.json ]; then echo "yes=true" >> "$GITHUB_OUTPUT"; else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "No client/ package on this ref; skipping."; fi
+          if [ -f client/playwright.config.ts ]; then echo "browser_tests=true" >> "$GITHUB_OUTPUT"; else echo "No browser tests on this ref; skipping them."; fi
 
       - name: Set up Node.js
         if: steps.present.outputs.yes == 'true'
@@ -165,6 +166,14 @@ jobs:
       - name: Build
         if: steps.present.outputs.yes == 'true'
         run: npm run build
+
+      - name: Install the test browser
+        if: steps.present.outputs.browser_tests == 'true'
+        run: npx playwright install --with-deps --only-shell chromium
+
+      - name: Browser tests
+        if: steps.present.outputs.browser_tests == 'true'
+        run: npm test
 
   deployment:
     name: Deployment (images, load balancer, rollback)

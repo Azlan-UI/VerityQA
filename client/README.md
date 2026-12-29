@@ -60,7 +60,7 @@ secrets in them.
 - `PageHeader` also names the browser tab.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the
   left, so every link inside the app has `viewTransition`. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
-  motion" setting and with the switch in the user menu or on the sign-in page.
+  motion" setting.
 - What leaves at the top while scrolling shrinks (`recede` in `motion.css`). It is CSS only;
   browsers without scroll-driven animations just scroll.
 

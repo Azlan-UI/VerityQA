@@ -635,8 +635,6 @@ main.page-loading p { margin:0 0 8px; color:var(--muted); line-height:1.6; }
 .user-menu__dropdown { position:absolute; right:0; top:calc(100% + 8px); min-width:220px; padding:10px; border:1px solid var(--border); border-radius:12px; background:var(--surface); box-shadow:0 18px 50px rgba(12,8,4,0.45); z-index:20; }
 .user-menu__email { padding:8px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--border); margin-bottom:6px; word-break:break-word; }
 .user-menu__item { width:100%; text-align:left; padding:8px; border:0; border-radius:8px; background:transparent; color:var(--text); font:inherit; font-size:14px; cursor:pointer; }
-.user-menu__switch { display:flex; justify-content:space-between; }
-.user-menu__switch span { color:var(--muted); }
 .user-menu__item:hover { background:color-mix(in srgb, var(--muted) 10%, transparent); }
 .toolbar-card { margin-bottom:18px; }
 .toolbar { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
@@ -901,7 +899,6 @@ code, .endpoint-path, .code-block { font-variant-ligatures:none; }
 @property --open { syntax:"<number>"; inherits:true; initial-value:0; }
 /* Without a mouse nothing can come near, so the rooms stand half open. */
 @media (hover:none) { .room { --open:0.42; } }
-:root[data-motion='off'] .room:hover .room__frame { --open:1; }
 @media (prefers-reduced-motion:reduce) { .room:hover .room__frame { --open:1; } }
 @container (max-width:760px) {
   .house__rooms { grid-template-columns:repeat(2,minmax(0,1fr)); }

@@ -1,6 +1,6 @@
 /*
  * Everything that moves by itself. Each animation ends in the element's normal
- * state, so switching motion off (last rule) leaves a complete page.
+ * state, so the system's "reduce motion" setting (last rule) leaves a complete page.
  */
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -173,10 +173,3 @@
   *, *::before, *::after, ::backdrop,
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important; transition:none !important; }
 }
-:root[data-motion='off'] *,
-:root[data-motion='off'] *::before,
-:root[data-motion='off'] *::after,
-:root[data-motion='off'] ::backdrop,
-:root[data-motion='off']::view-transition-group(*),
-:root[data-motion='off']::view-transition-old(*),
-:root[data-motion='off']::view-transition-new(*) { animation:none !important; transition:none !important; }

@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { useMotion } from '../../hooks/useMotion'
 
 export function UserMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [motionOn, toggleMotion] = useMotion()
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
 
@@ -57,9 +55,6 @@ export function UserMenu() {
       {open && (
         <div className="user-menu__dropdown" role="menu">
           <div className="user-menu__email">{user?.email}</div>
-          <button type="button" role="menuitemcheckbox" aria-checked={motionOn} className="user-menu__item user-menu__switch" onClick={toggleMotion}>
-            Animations <span aria-hidden="true">{motionOn ? 'On' : 'Off'}</span>
-          </button>
           <button type="button" role="menuitem" className="user-menu__item" onClick={() => void onLogout()}>
             Sign out
           </button>

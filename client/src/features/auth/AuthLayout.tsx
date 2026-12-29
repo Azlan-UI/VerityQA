@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { BakerStreet } from '../../components/visuals/BakerStreet'
 import { BrandMark } from '../../components/visuals/CaseIcon'
-import { useMotion } from '../../hooks/useMotion'
 import { usePageTitle } from '../../hooks/usePageTitle'
 import './auth.css'
 import { ProductPreview } from './ProductPreview'
@@ -21,7 +20,6 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ title, description, footer, children, entering }: AuthLayoutProps) {
-  const [motionOn, toggleMotion] = useMotion()
   // Whoever comes from the other form has seen the scene arrive already.
   const settled = (useLocation().state as { settled?: boolean } | null)?.settled
   usePageTitle(title)
@@ -50,7 +48,6 @@ export function AuthLayout({ title, description, footer, children, entering }: A
         <ProductPreview />
       </div>
       <ProductStory />
-      <button type="button" className="motion-switch" onClick={toggleMotion}>{motionOn ? 'Pause animations' : 'Play animations'}</button>
     </main>
   )
 }

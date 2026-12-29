@@ -1,4 +1,4 @@
-import { canAnimate, MOTION_CHANGED } from './motion'
+import { canAnimate } from './motion'
 
 /**
  * Everything that follows the mouse. Elements ask for it in their markup:
@@ -104,5 +104,4 @@ export function followPointer() {
     mouse = null
     wake()
   })
-  window.addEventListener(MOTION_CHANGED, wake)
 }

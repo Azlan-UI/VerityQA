@@ -12,11 +12,22 @@ npm run dev
 npm run typecheck
 npm run build
 npm run lint
+npm test
 npm run preview
 ```
 
 The development server runs at `http://localhost:5173`. Requests to `/api` are
 proxied to the NestJS server at `http://localhost:3000`.
+
+## Browser tests
+
+`npm test` builds the client and walks through it in Chromium with Playwright: from the first
+sign-in over a connection, discovery and an approved test to the report. The first time, run
+`npx playwright install chromium`.
+
+The API is played by `e2e/fakeApi.ts`, so neither the server nor a database is needed. It uses
+the types of `src/types/api.ts`, but it is not the server: the real API has its own tests in
+`server/` and `postman/`. A test also fails if the page logs an error.
 
 ## Configuration
 

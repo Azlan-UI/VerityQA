@@ -63,6 +63,7 @@
 
 /* He stands below the text, and the text stays off the lit windows. */
 .public .baker-street__detective { height:min(40vh,420px); }
+.public .tower-clock { display:none; }
 
 /* Too narrow for the detective beside the text. */
 @media (max-width:1180px) { .baker-street__detective { display:none; } }

@@ -25,7 +25,7 @@ export function BakerStreet({ entering = false }: { entering?: boolean }) {
         <circle cx="1180" cy="215" r="66" fill="#f4e3b4" /></g>
         {/* The far city with the clock tower */}
         <g data-depth="16"><path fill="#4b4a33" d="M0 640l40-26v-60h26v44l70-44 70 50v-70h24v80l60-34 54 36V540h8l10-46 20-52 20 52 10 46h8v80l70-44 60 40v-60h22v70l80-46 90 56 100-50 80 50 90-60 80 56 100-50 90 40 100-60 80 50 188-40v400H0Z" />
-        <circle cx="362" cy="566" r="19" fill="#f6dc98" /><path d="M362 554v12l8 6" stroke="#3a2a16" strokeWidth="3" fill="none" /></g>
+        <g className="tower-clock"><circle cx="362" cy="566" r="19" fill="#f6dc98" /><path d="M362 554v12l8 6" stroke="#3a2a16" strokeWidth="3" fill="none" /></g></g>
         <ellipse className="fog fog--far" cx="700" cy="690" rx="900" ry="120" fill="url(#bs-fog)" />
         <path fill="#2b2318" d="M0 940h1600v60H0Z" />
         {/* The terrace */}

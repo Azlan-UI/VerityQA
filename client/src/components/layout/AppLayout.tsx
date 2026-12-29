@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { NavLink, Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { BrandMark } from '../visuals/CaseIcon'
 import { punchlineFor } from './punchlines'
@@ -27,7 +27,6 @@ export function AppLayout() {
 
   return (
     <div className="app-shell">
-      <ScrollRestoration />
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>

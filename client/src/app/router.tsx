@@ -1,18 +1,18 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router-dom'
 import { AppLayout } from '../components/layout/AppLayout'
 import { LoadErrorPage } from './LoadErrorPage'
 import { NotFoundPage } from './NotFoundPage'
 import { ProjectPages } from '../features/projects/ProjectPages'
-import { LoginPage } from '../features/auth/LoginPage'
 import { ProtectedRoute } from '../features/auth/ProtectedRoute'
 
 /** Each page is downloaded when it is first opened. */
 export const router = createBrowserRouter([
   {
+    element: <><ScrollRestoration /><Outlet /></>,
     errorElement: <LoadErrorPage />,
     hydrateFallbackElement: <p className="page-loading" role="status">Loading…</p>,
     children: [
-      { path: '/login', element: <LoginPage /> },
+      { path: '/login', lazy: async () => ({ Component: (await import('../features/auth/LoginPage')).LoginPage }) },
       { path: '/register', lazy: async () => ({ Component: (await import('../features/auth/RegisterPage')).RegisterPage }) },
       { path: '/sample-report', lazy: async () => ({ Component: (await import('../features/public/SampleReportPage')).SampleReportPage }) },
       {

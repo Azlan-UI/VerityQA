@@ -48,9 +48,16 @@ secrets in them.
 
 - `src/app` - routes. Each page is downloaded when it is first opened.
 - `src/features` - one folder per part of the product, with its pages and dialogs.
+- `src/features/public` - what visitors see without an account: the landing page (`/` for whoever
+  is not signed in) and `/sample-report`. The sample uses the components of the real report with
+  the made-up data in `sampleReport.ts`.
 - `src/components` - the layout, charts and parts that several features share.
 - `src/context`, `src/hooks`, `src/lib` - the signed-in user, data loading and the
   API client.
+
+The card that chats and social networks show for a link is described in `index.html`, with
+`public/share.jpg` as its picture. Both name the address of the live site, so change them if
+it moves.
 
 ## Behaviour that all pages share
 
@@ -70,7 +77,7 @@ secrets in them.
 - `Toast` says that something worked, without moving the page. Errors stay on the page.
 - `PageHeader` also names the browser tab.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the
-  left, so every link inside the app has `viewTransition`. All motion is in `motion.css` and `auth.css`. It stops with the system's "reduce
+  left, so every link inside the app has `viewTransition`. Motion is in `motion.css` and in the styles of the public pages. It stops with the system's "reduce
   motion" setting.
 - What leaves at the top while scrolling shrinks (`recede` in `motion.css`). It is CSS only;
   browsers without scroll-driven animations just scroll.

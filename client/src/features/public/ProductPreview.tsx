@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import './preview.css'
 
 interface Example {
   tab: string

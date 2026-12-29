@@ -1,6 +1,9 @@
+import { Link } from 'react-router-dom'
 import { CaseIcon } from '../../components/visuals/CaseIcon'
 import { RedThread } from '../../components/visuals/RedThread'
 import { ToolLogo, type Tool } from '../../components/visuals/ToolLogo'
+import { PassRing } from '../../components/visuals/PassRing'
+import { SAMPLE_SUMMARY } from './sampleReport'
 
 const STEPS = [
   { icon: 'connections', title: 'Connect', text: 'Add your website, or bring a Postman or OpenAPI file.' },
@@ -30,11 +33,20 @@ const TOOLS: { name: Tool; job: string }[] = [
   { name: 'Ollama', job: 'Runs the AI, with no paid service' },
 ]
 
-/** What VerityQA does, below the form. */
+const CARE = [
+  { name: 'It looks, it does not touch', fact: 'Discovery opens pages and reads them. It never sends a form.' },
+  { name: 'You approve every test', fact: 'A test that nobody has approved cannot run, whoever wrote it.' },
+  { name: 'Load only on your own site', fact: 'A load test starts only after you have proved that the site is yours.' },
+  { name: 'Test accounts are encrypted', fact: 'The sign-in you give for a site is stored with AES-256-GCM.' },
+  { name: 'Secrets stay out of reports', fact: 'Passwords, tokens and cookies are removed from logs and from what the AI reads.' },
+  { name: 'Evidence does not pile up', fact: 'Screenshots, logs and traces are deleted after 30 days.' },
+]
+
+/** What VerityQA does, below the first screen. */
 export function ProductStory() {
   return (
     <div className="story">
-      <section id="how-it-works" className="story__part" aria-labelledby="story-steps">
+      <section className="story__part" aria-labelledby="story-steps">
         <h2 id="story-steps">From “I think it works” to “here is the proof”</h2>
         <div className="story__board">
           <RedThread />
@@ -53,6 +65,24 @@ export function ProductStory() {
           ))}
         </dl>
       </section>
+      <section className="story__part" aria-labelledby="story-sample">
+        <div className="card story__proof">
+          <PassRing tests={SAMPLE_SUMMARY.tests} />
+          <div>
+            <h2 id="story-sample">See the proof before you sign up</h2>
+            <p>A made-up shop, tested for a week: what passed, what broke, how fast it was and what the AI made of the failures.</p>
+          </div>
+          <Link viewTransition className="button" to="/sample-report">Open the sample report</Link>
+        </div>
+      </section>
+      <section className="story__part" aria-labelledby="story-care">
+        <h2 id="story-care">Careful with your site and your secrets</h2>
+        <dl className="story__checks">
+          {CARE.map(({ name, fact }) => (
+            <div key={name}><dt>{name}</dt><dd>{fact}</dd></div>
+          ))}
+        </dl>
+      </section>
       <section className="story__part" aria-labelledby="story-tools">
         <h2 id="story-tools">Built on tools developers already trust</h2>
         <ul className="story__tools">
@@ -63,7 +93,7 @@ export function ProductStory() {
       </section>
       <section className="story__part story__end">
         <h2>Stop guessing. Start proving.</h2>
-        <a className="button" href="#account">Get started</a>
+        <Link viewTransition className="button" to="/register">Create account</Link>
       </section>
     </div>
   )

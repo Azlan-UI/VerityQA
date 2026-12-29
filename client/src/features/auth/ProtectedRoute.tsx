@@ -1,5 +1,8 @@
-﻿import { Navigate, Outlet, useLocation } from 'react-router-dom'
+﻿import { lazy, Suspense } from 'react'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+
+const LandingPage = lazy(async () => ({ default: (await import('../public/LandingPage')).LandingPage }))
 
 export function ProtectedRoute() {
   const { isAuthenticated, loading, mayBeSignedIn } = useAuth()
@@ -25,6 +28,7 @@ export function ProtectedRoute() {
   }
 
   if (!isAuthenticated) {
+    if (location.pathname === '/') return <Suspense fallback={null}><LandingPage /></Suspense>
     return <Navigate to="/login" replace state={{ from: location }} />
   }
 

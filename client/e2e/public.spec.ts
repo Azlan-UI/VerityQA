@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
 import { devices, type Page } from '@playwright/test'
+import { ACCOUNT } from './fakeApi'
 import { expect, test } from './test'
 
 const PAGES = [
+  { path: '/', heading: 'Find the bugs before your users do' },
   { path: '/sample-report', heading: 'Corner Shop' },
   { path: '/login', heading: 'Sign in' },
   { path: '/register', heading: 'Create account' },
@@ -47,4 +49,24 @@ test('the sample report needs no account and asks the server for nothing about a
 
   await page.getByRole('link', { name: 'Test your own site' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible()
+})
+
+test('a visitor finds the way from the first page to an account', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'See a sample report' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Corner Shop' })).toBeVisible()
+  await page.getByRole('link', { name: 'VerityQA', exact: true }).click()
+  await page.getByRole('link', { name: 'Create account' }).last().click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible()
+  expect(await page.evaluate(() => window.scrollY)).toBe(0)
+})
+
+test('other addresses ask for a sign-in first and open afterwards', async ({ page, api }) => {
+  const { id } = api.addProject('Corner Shop')
+  await page.goto(`/projects/${id}/test-cases`)
+  await expect(page).toHaveURL('/login')
+  await page.getByLabel('Email').fill(ACCOUNT.email)
+  await page.getByLabel('Password', { exact: true }).fill(ACCOUNT.password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Test cases' })).toBeVisible()
 })

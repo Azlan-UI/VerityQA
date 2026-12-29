@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
+import { isCompact, setCompact } from '../../lib/density'
 
 export function UserMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [compact, setCompactShown] = useState(isCompact)
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
 
@@ -26,6 +28,11 @@ export function UserMenu() {
       document.removeEventListener('keydown', onKeyDown)
     }
   }, [open])
+
+  function toggleCompact() {
+    setCompact(!compact)
+    setCompactShown(!compact)
+  }
 
   async function onLogout() {
     setOpen(false)
@@ -55,6 +62,9 @@ export function UserMenu() {
       {open && (
         <div className="user-menu__dropdown" role="menu">
           <div className="user-menu__email">{user?.email}</div>
+          <button type="button" role="menuitemcheckbox" aria-checked={compact} className="user-menu__item user-menu__switch" onClick={toggleCompact}>
+            Compact view <span aria-hidden="true">{compact ? 'On' : 'Off'}</span>
+          </button>
           <button type="button" role="menuitem" className="user-menu__item" onClick={() => void onLogout()}>
             Sign out
           </button>

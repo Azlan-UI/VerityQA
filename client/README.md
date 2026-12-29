@@ -74,6 +74,8 @@ it moves.
   (`DATA_CHANGED`) and every few seconds while something runs.
 - `useFilters` keeps the search, filters and page number of a list in the address, so that the
   Back button and a copied address show the same list.
+- "Compact view" in the user menu puts the rows of lists closer together (`lib/density.ts` and
+  `data-density` in `index.css`). The browser remembers it.
 - `Toast` says that something worked, without moving the page. Errors stay on the page.
 - `PageHeader` also names the browser tab.
 - Pages further along the way (`travel.ts`) arrive from the right, earlier ones from the

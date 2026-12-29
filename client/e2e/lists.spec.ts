@@ -33,6 +33,22 @@ test('a copied address opens the same list', async ({ page, api }) => {
   await expect(page.getByLabel('Test type')).toHaveValue('NEGATIVE')
 })
 
+test('the compact view shows more rows and is remembered', async ({ page, api }) => {
+  await page.goto(`/projects/${api.projects[0].id}/test-cases`)
+  const row = page.getByRole('row', { name: /^Cart rule 45/ })
+  const height = async () => (await row.boundingBox())?.height ?? 0
+  await expect(row).toBeVisible()
+  const usual = await height()
+
+  await page.getByRole('button', { name: /Test Developer/ }).click()
+  await page.getByRole('menuitemcheckbox', { name: 'Compact view' }).click()
+  await expect.poll(height).toBeLessThan(usual * 0.8)
+
+  await page.reload()
+  await expect(row).toBeVisible()
+  expect(await height()).toBeLessThan(usual * 0.8)
+})
+
 test('a page number that makes no sense opens the first page', async ({ page, api }) => {
   await page.goto(`/projects/${api.projects[0].id}/test-cases?page=-4`)
   await expect(page.getByText('Page 1 of 3 · 46 total')).toBeVisible()
